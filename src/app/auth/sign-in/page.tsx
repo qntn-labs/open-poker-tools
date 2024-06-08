@@ -1,13 +1,14 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+
 import { signIn } from '@/app/actions/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { signInSchema } from '@/lib/zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
 
 interface SignInFormValues {
   email: string;
@@ -56,7 +57,7 @@ export default function SignInPage() {
   };
 
   return (
-    <div className='flex min-h-screen items-center justify-center'>
+    <div className='flex flex-grow items-center justify-center'>
       <div className='w-full max-w-md space-y-8 rounded-lg'>
         <div className='text-center'>
           <h2 className='text-3xl font-bold tracking-tight'>Sign in</h2>

@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
+import '@/app/globals.css';
+
 import { Inter } from 'next/font/google';
-import './globals.css';
-import MaxWidthWrapper from '@/components/ui/MaxWidthWrapper';
+
+import Header from '@/components/Header';
+import MaxWidthWrapper from '@/components/MaxWidthWrapper';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -18,7 +21,10 @@ export default function RootLayout({
   return (
     <html lang='en'>
       <body className={inter.className}>
-        <MaxWidthWrapper>{children}</MaxWidthWrapper>
+        <MaxWidthWrapper className='min-h-dvh flex flex-col'>
+          <Header />
+          {children}
+        </MaxWidthWrapper>
       </body>
     </html>
   );

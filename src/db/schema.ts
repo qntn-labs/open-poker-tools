@@ -1,12 +1,12 @@
 import {
+  boolean,
   integer,
+  pgEnum,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
-  pgEnum,
-  boolean,
-  primaryKey,
 } from 'drizzle-orm/pg-core';
 
 // Table of players, a player is someone who can participate in a tournament

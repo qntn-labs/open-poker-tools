@@ -1,7 +1,9 @@
 import { Lucia } from 'lucia';
-import { DrizzlePostgreSQLAdapter } from '@lucia-auth/adapter-drizzle';
-import { sessionTable, usersTable } from './db/schema';
+
 import { db } from '@/db';
+import { DrizzlePostgreSQLAdapter } from '@lucia-auth/adapter-drizzle';
+
+import { sessionTable, usersTable } from './db/schema';
 
 const adapter = new DrizzlePostgreSQLAdapter(db, sessionTable, usersTable);
 
@@ -15,7 +17,15 @@ export const lucia = new Lucia(adapter, {
   getUserAttributes: (attributes) => {
     return {
       // attributes has the type of DatabaseUserAttributes
+      id: attributes.id,
       username: attributes.email,
+      nickname: attributes.nickname,
+    };
+  },
+  getSessionAttributes: (attributes) => {
+    return {
+      id: attributes.id,
+      email: attributes.email,
       nickname: attributes.nickname,
     };
   },
@@ -27,10 +37,14 @@ declare module 'lucia' {
     Lucia: typeof lucia;
     UserId: number;
     DatabaseUserAttributes: DatabaseUserAttributes;
+    DatabaseSessionAttributes: DatabaseSessionAttributes;
   }
 }
 
 interface DatabaseUserAttributes {
+  id: number;
   email: string;
   nickname: string;
 }
+
+interface DatabaseSessionAttributes extends DatabaseUserAttributes {}

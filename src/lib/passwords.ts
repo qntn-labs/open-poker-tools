@@ -14,7 +14,7 @@ export async function comparePasswords(
   password: string,
   hash: string
 ): Promise<boolean> {
-  return await verify(password, hash, {
+  return await verify(hash, password, {
     memoryCost: 19456,
     timeCost: 10,
     outputLen: 64,

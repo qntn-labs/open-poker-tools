@@ -1,4 +1,4 @@
-# Quinta Poker Tools
+# Open Poker Tools
 
 ## Introduction
 

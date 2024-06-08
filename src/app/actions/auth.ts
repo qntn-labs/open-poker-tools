@@ -8,6 +8,8 @@ import { lucia } from '@/auth';
 import { db } from '@/db';
 import { playersTable, usersTable } from '@/db/schema';
 import { comparePasswords, hashPassword } from '@/lib/passwords';
+import { validateRequest } from '@/lib/auth';
+import { redirect } from 'next/navigation';
 
 const createUserSchema = z
   .object({
@@ -87,7 +89,11 @@ export async function signUpUser(
       })
       .returning({ id: usersTable.id });
 
-    const session = await lucia.createSession(createdUser.id, {});
+    const session = await lucia.createSession(createdUser.id, {
+      id: createdUser.id,
+      email,
+      nickname,
+    });
     const sessionCookie = lucia.createSessionCookie(session.id);
     cookies().set(
       sessionCookie.name,
@@ -106,17 +112,8 @@ export async function signUpUser(
         })),
       };
     }
-    if (error instanceof Error) {
-      return {
-        success: false,
-        errors: [
-          {
-            message: error.message,
-            path: 'root',
-          },
-        ],
-      };
-    }
+    // TODO: Logger
+    console.error('Sign up error', error);
     return {
       success: false,
       errors: [
@@ -151,11 +148,17 @@ export async function signIn(credentials: {
 }): Promise<SignInResult> {
   try {
     const { email, password } = await signInUserSchema.parseAsync(credentials);
-    const [user] = await db
-      .select({ id: usersTable.id, password: usersTable.password })
-      .from(usersTable)
-      .where(eq(usersTable.email, email));
 
+    const [user] = await db
+      .select({
+        id: usersTable.id,
+        email: usersTable.email,
+        nickname: playersTable.nickname,
+        password: usersTable.password,
+      })
+      .from(usersTable)
+      .innerJoin(playersTable, eq(usersTable.playerId, playersTable.id))
+      .where(eq(usersTable.email, email));
     if (!user) {
       return {
         success: false,
@@ -172,7 +175,11 @@ export async function signIn(credentials: {
       };
     }
 
-    const session = await lucia.createSession(user.id, {});
+    const session = await lucia.createSession(user.id, {
+      id: user.id,
+      email: user.email,
+      nickname: user.nickname,
+    });
     const sessionCookie = lucia.createSessionCookie(session.id);
     cookies().set(
       sessionCookie.name,
@@ -190,17 +197,8 @@ export async function signIn(credentials: {
         })),
       };
     }
-    if (error instanceof Error) {
-      return {
-        success: false,
-        errors: [
-          {
-            message: error.message,
-            path: 'root',
-          },
-        ],
-      };
-    }
+    // TODO: Logger
+    console.error('Sign in error', error);
     return {
       success: false,
       errors: [
@@ -211,4 +209,23 @@ export async function signIn(credentials: {
       ],
     };
   }
+}
+
+export async function signOut() {
+  const { session } = await validateRequest();
+  if (!session) {
+    return {
+      error: 'Unauthorized',
+    };
+  }
+
+  await lucia.invalidateSession(session.id);
+
+  const sessionCookie = lucia.createBlankSessionCookie();
+  cookies().set(
+    sessionCookie.name,
+    sessionCookie.value,
+    sessionCookie.attributes
+  );
+  return redirect('/');
 }
