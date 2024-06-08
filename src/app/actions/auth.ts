@@ -1,0 +1,214 @@
+'use server';
+
+import { count, eq } from 'drizzle-orm';
+import { cookies } from 'next/headers';
+import { z } from 'zod';
+
+import { lucia } from '@/auth';
+import { db } from '@/db';
+import { playersTable, usersTable } from '@/db/schema';
+import { comparePasswords, hashPassword } from '@/lib/passwords';
+
+const createUserSchema = z
+  .object({
+    email: z
+      .string({
+        message: 'Email is required',
+      })
+      .email({
+        message: 'Invalid email address',
+      })
+      .refine(
+        async (email) => {
+          const [query] = await db
+            .select({ count: count() })
+            .from(usersTable)
+            .where(eq(usersTable.email, email));
+          return query?.count === 0;
+        },
+        {
+          message: 'A user with this email already exists', //! Possible user enumeration vulnerability, to be checked
+        }
+      ),
+    nickname: z
+      .string({
+        message: 'Nickname is required',
+      })
+      .min(3, {
+        message: 'Nickname must be at least 3 characters long',
+      })
+      .refine(
+        async (nickname) => {
+          const [query] = await db
+            .select({ count: count() })
+            .from(playersTable)
+            .where(eq(playersTable.nickname, nickname));
+          return query?.count === 0;
+        },
+        {
+          message: 'A user with this nickname already exists',
+        }
+      ),
+    password: z.string().min(8),
+  })
+  .strict();
+
+type CreateUserResult = {
+  success: boolean;
+  errors?: { message: string; path: string }[];
+};
+
+export async function signUpUser(
+  rawEmail: string,
+  rawNickname: string,
+  rawPassword: string
+): Promise<CreateUserResult> {
+  try {
+    const { email, nickname, password } = await createUserSchema.parseAsync({
+      email: rawEmail,
+      nickname: rawNickname,
+      password: rawPassword,
+    });
+
+    const hashedPassword = await hashPassword(password);
+    // TODO: Need to run the queries in a transaction
+    const [createdPlayer] = await db
+      .insert(playersTable)
+      .values({
+        nickname,
+      })
+      .returning({ id: playersTable.id });
+    const [createdUser] = await db
+      .insert(usersTable)
+      .values({
+        email,
+        password: hashedPassword,
+        playerId: createdPlayer.id,
+      })
+      .returning({ id: usersTable.id });
+
+    const session = await lucia.createSession(createdUser.id, {});
+    const sessionCookie = lucia.createSessionCookie(session.id);
+    cookies().set(
+      sessionCookie.name,
+      sessionCookie.value,
+      sessionCookie.attributes
+    );
+
+    return { success: true };
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return {
+        success: false,
+        errors: error.errors.map((err) => ({
+          message: err.message,
+          path: err.path[0]?.toString(),
+        })),
+      };
+    }
+    if (error instanceof Error) {
+      return {
+        success: false,
+        errors: [
+          {
+            message: error.message,
+            path: 'root',
+          },
+        ],
+      };
+    }
+    return {
+      success: false,
+      errors: [
+        {
+          message: 'An unknown error occurred',
+          path: 'root',
+        },
+      ],
+    };
+  }
+}
+
+const signInUserSchema = z
+  .object({
+    email: z
+      .string({
+        message: 'Email is required',
+      })
+      .email({
+        message: 'Invalid email address',
+      }),
+    password: z.string().min(8),
+  })
+  .strict();
+type SignInResult = {
+  success: boolean;
+  errors?: { message: string; path: string }[];
+};
+export async function signIn(credentials: {
+  email: string;
+  password: string;
+}): Promise<SignInResult> {
+  try {
+    const { email, password } = await signInUserSchema.parseAsync(credentials);
+    const [user] = await db
+      .select({ id: usersTable.id, password: usersTable.password })
+      .from(usersTable)
+      .where(eq(usersTable.email, email));
+
+    if (!user) {
+      return {
+        success: false,
+        errors: [{ message: 'Invalid email or password', path: 'root' }],
+      };
+    }
+
+    const passwordMatch = await comparePasswords(password, user.password);
+
+    if (!passwordMatch) {
+      return {
+        success: false,
+        errors: [{ message: 'Invalid email or password', path: 'root' }],
+      };
+    }
+
+    const session = await lucia.createSession(user.id, {});
+    const sessionCookie = lucia.createSessionCookie(session.id);
+    cookies().set(
+      sessionCookie.name,
+      sessionCookie.value,
+      sessionCookie.attributes
+    );
+    return { success: true };
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return {
+        success: false,
+        errors: error.errors.map((err) => ({
+          message: err.message,
+          path: err.path[0]?.toString(),
+        })),
+      };
+    }
+    if (error instanceof Error) {
+      return {
+        success: false,
+        errors: [
+          {
+            message: error.message,
+            path: 'root',
+          },
+        ],
+      };
+    }
+    return {
+      success: false,
+      errors: [
+        {
+          message: 'An unknown error occurred',
+          path: 'root',
+        },
+      ],
+    };
+  }
+}
