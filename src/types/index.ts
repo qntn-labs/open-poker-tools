@@ -19,3 +19,18 @@ export type Structure = {
   name: string;
   levels: Array<Level>;
 };
+
+export type LocationFormValues = {
+  name: string;
+  address: string;
+  city?: string;
+  zip?: string;
+};
+
+export type Location = {
+  id: number;
+  name: string;
+  address: string;
+  city: string | null;
+  zip: string | null;
+};

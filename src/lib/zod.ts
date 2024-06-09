@@ -72,3 +72,10 @@ export const createStructureSchema = object({
     )
     .array(),
 });
+
+export const createLocationSchema = object({
+  name: string().min(1, 'Name is required'),
+  address: string().min(1, 'Address is required'),
+  city: string().optional(),
+  zip: string().optional(),
+});

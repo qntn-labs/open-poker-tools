@@ -61,10 +61,9 @@ export type SelectSession = typeof sessionTable.$inferSelect;
 // Table of locations, a location is a place where a tournament can be held
 export const locationsTable = pgTable('location', {
   id: serial('id').primaryKey(),
-  name: text('name').unique(),
-  address: text('address'),
+  name: text('name').unique().notNull(),
+  address: text('address').notNull(),
   city: text('city'),
-  state: text('state'),
   zip: text('zip'),
   createdAt: timestamp('created_at', {
     withTimezone: true,
