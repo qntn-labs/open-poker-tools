@@ -1,49 +1,84 @@
-'use client';
-
-import { getStructureData } from '@/app/actions/structure';
-import TableSkeleton from '@/components/TableSkeleton';
-import { useQuery } from '@tanstack/react-query';
-import { readOnlyColumns } from '@/components/structure/levels/Columns';
-import { ReadOnlyDataTable } from '@/components/ReadOnlyDataTable';
 import { notFound } from 'next/navigation';
-import { Skeleton } from '@/components/ui/skeleton';
+import { db } from '@/db';
+import { levelsTable, structuresTable } from '@/db/schema';
+import { eq } from 'drizzle-orm';
+import { Structure } from '@/types';
+import ViewLevelsGrid from '@/components/structure/levels/ViewLevelsGrid';
 
-export default function ViewStructurePage({
+export default async function ViewStructurePage({
   params,
 }: {
   params: { structureId: string };
 }) {
   const structureId = parseInt(params.structureId);
-  const { status, data, error, isFetching } = useQuery({
-    queryKey: [`structure_${structureId}`],
-    queryFn: () => getStructureData(structureId),
-  });
-
-  if (isFetching) {
-    return (
-      <section className='flex flex-col items-center text-center mt-8 gap-6'>
-        <div className='h-8 w-48 flex gap-4 items-center justify-center'>
-          <Skeleton className='w-20 h-6' />
-          <Skeleton className='w-16 h-6' />
-          <Skeleton className='w-12 h-6' />
-        </div>
-        <TableSkeleton colsCount={readOnlyColumns.length} />
-      </section>
-    );
+  if (isNaN(structureId)) {
+    notFound();
   }
 
-  if (status === 'error') {
-    return <div>Error: {error.message}</div>;
-  }
+  const data = await getStructureData(structureId);
 
   if (!data) {
     notFound();
   }
 
+  if (data instanceof Error) {
+    return (
+      <section className='flex flex-col flex-grow items-center justify-center'>
+        <h1 className='text-xl'>
+          Error fetching structure, please try again later.
+        </h1>
+      </section>
+    );
+  }
+
   return (
     <section className='flex flex-col items-stretch text-center mt-8 gap-6 mb-4'>
       <h1 className='text-2xl'>{data!.name}</h1>
-      <ReadOnlyDataTable columns={readOnlyColumns} data={data!.levels} />
+      <ViewLevelsGrid data={data!.levels} />
     </section>
   );
+
+  async function getStructureData(
+    structureId: number
+  ): Promise<Structure | null | Error> {
+    try {
+      const structure = await db
+        .select({
+          id: structuresTable.id,
+          name: structuresTable.name,
+          position: levelsTable.position,
+          sb: levelsTable.sb,
+          bb: levelsTable.bb,
+          ante: levelsTable.ante,
+          isBreak: levelsTable.isBreak,
+          duration: levelsTable.duration,
+        })
+        .from(structuresTable)
+        .innerJoin(levelsTable, eq(structuresTable.id, levelsTable.structureId))
+        .where(eq(structuresTable.id, structureId))
+        .orderBy(levelsTable.position)
+        .execute();
+
+      if (!structure.length) {
+        return null;
+      }
+
+      return {
+        id: structure[0].id,
+        name: structure[0].name,
+        levels: structure.map((level) => ({
+          position: level.position,
+          id: level.id,
+          sb: level.sb,
+          bb: level.bb,
+          ante: level.ante,
+          isBreak: level.isBreak,
+          duration: level.duration,
+        })),
+      };
+    } catch (error) {
+      if (error instanceof Error) return error;
+      return new Error('Unknown error');
+    }
+  }
 }
