@@ -26,7 +26,7 @@ const createUserSchema = z
             .select({ count: count() })
             .from(usersTable)
             .where(eq(usersTable.email, email));
-          return query?.count === 0;
+          return query.count === 0;
         },
         {
           message: 'A user with this email already exists', //! Possible user enumeration vulnerability, to be checked
@@ -45,7 +45,7 @@ const createUserSchema = z
             .select({ count: count() })
             .from(playersTable)
             .where(eq(playersTable.nickname, nickname));
-          return query?.count === 0;
+          return query.count === 0;
         },
         {
           message: 'A user with this nickname already exists',

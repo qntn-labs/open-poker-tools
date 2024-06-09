@@ -16,33 +16,25 @@ export default function NavBar({ isLoggedIn }: { isLoggedIn: boolean }) {
     <NavigationMenu className='flex-end'>
       <NavigationMenuList className='gap-6 sm:gap-4'>
         <NavigationMenuItem>
-          <Link href='#'>
-            <NavigationMenuLink className={navigationMenuTriggerStyle()}>
-              Tournament Manager
-            </NavigationMenuLink>
+          <Link href='#' className={navigationMenuTriggerStyle()}>
+            Tournament Manager
           </Link>
         </NavigationMenuItem>
         <NavigationMenuItem>
-          <Link href='#'>
-            <NavigationMenuLink className={navigationMenuTriggerStyle()}>
-              Equity Calculator
-            </NavigationMenuLink>
+          <Link href='#' className={navigationMenuTriggerStyle()}>
+            Equity Calculator
           </Link>
         </NavigationMenuItem>
         <NavigationMenuItem>
-          <Link href='#'>
-            <NavigationMenuLink className={navigationMenuTriggerStyle()}>
-              Hand Tracker
-            </NavigationMenuLink>
+          <Link href='#' className={navigationMenuTriggerStyle()}>
+            Hand Tracker
           </Link>
         </NavigationMenuItem>
         {isLoggedIn ? (
           <>
             <NavigationMenuItem>
-              <Link href='#'>
-                <NavigationMenuLink className={navigationMenuTriggerStyle()}>
-                  My account
-                </NavigationMenuLink>
+              <Link href='#' className={navigationMenuTriggerStyle()}>
+                My account
               </Link>
             </NavigationMenuItem>
             <NavigationMenuItem>
@@ -59,11 +51,7 @@ export default function NavBar({ isLoggedIn }: { isLoggedIn: boolean }) {
               </Link>
             </NavigationMenuItem>
             <NavigationMenuItem>
-              <Link href='/auth/sign-up'>
-                <NavigationMenuLink className={navigationMenuTriggerStyle()}>
-                  Sign Up
-                </NavigationMenuLink>
-              </Link>
+              <Link href='/auth/sign-up'>Sign Up</Link>
             </NavigationMenuItem>
           </>
         )}

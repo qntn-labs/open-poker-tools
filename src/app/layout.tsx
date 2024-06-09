@@ -3,8 +3,11 @@ import '@/app/globals.css';
 
 import { Inter } from 'next/font/google';
 
+import Footer from '@/components/Footer';
 import Header from '@/components/Header';
 import MaxWidthWrapper from '@/components/MaxWidthWrapper';
+import Providers from '@/components/Providers';
+import { Toaster } from '@/components/ui/sonner';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -23,8 +26,12 @@ export default function RootLayout({
       <body className={inter.className}>
         <MaxWidthWrapper className='min-h-dvh flex flex-col'>
           <Header />
-          {children}
+          <Providers>
+            <main className='flex flex-col flex-grow'>{children}</main>
+          </Providers>
+          <Footer />
         </MaxWidthWrapper>
+        <Toaster />
       </body>
     </html>
   );

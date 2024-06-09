@@ -79,50 +79,17 @@ export type InsertLocation = typeof locationsTable.$inferInsert;
 export type SelectLocation = typeof locationsTable.$inferSelect;
 
 // Table of levels
-export const levelsTable = pgTable('level', {
-  id: serial('id').primaryKey(),
-  sb: integer('sb').notNull(),
-  bb: integer('bb').notNull(),
-  ante: integer('ante').notNull(),
-  createdAt: timestamp('created_at', {
-    withTimezone: true,
-    mode: 'date',
-  }).defaultNow(),
-  updatedAt: timestamp('updated_at', {
-    withTimezone: true,
-    mode: 'date',
-  }).defaultNow(),
-});
-export type InsertLevel = typeof levelsTable.$inferInsert;
-export type SelectLevel = typeof levelsTable.$inferSelect;
-
-// Table of structures, a structure is a group of levels
-export const structuresTable = pgTable('structure', {
-  id: serial('id').primaryKey(),
-  name: text('name').unique(),
-  createdAt: timestamp('created_at', {
-    withTimezone: true,
-    mode: 'date',
-  }).defaultNow(),
-  updatedAt: timestamp('updated_at', {
-    withTimezone: true,
-    mode: 'date',
-  }).defaultNow(),
-});
-export type InsertStructure = typeof structuresTable.$inferInsert;
-export type SelectStructure = typeof structuresTable.$inferSelect;
-
-// Table of levels for a structure, a structure can have multiple levels, we consider that a level can be used multiple times in the same structure
-export const structuresLevelsTable = pgTable(
-  'structure_level',
+export const levelsTable = pgTable(
+  'level',
   {
     structureId: integer('structure_id')
       .notNull()
       .references(() => structuresTable.id),
-    levelId: integer('level_id')
-      .notNull()
-      .references(() => levelsTable.id),
     position: integer('position').notNull(),
+    sb: integer('sb').notNull(),
+    bb: integer('bb').notNull(),
+    ante: integer('ante').notNull().default(0),
+    isBreak: boolean('break').notNull().default(false),
     duration: integer('duration').notNull(),
     createdAt: timestamp('created_at', {
       withTimezone: true,
@@ -135,14 +102,28 @@ export const structuresLevelsTable = pgTable(
   },
   (table) => {
     return {
-      pk: primaryKey({
-        columns: [table.structureId, table.levelId, table.position],
-      }),
+      pk: primaryKey({ columns: [table.structureId, table.position] }),
     };
   }
 );
-export type InsertStructureLevel = typeof structuresLevelsTable.$inferInsert;
-export type SelectStructureLevel = typeof structuresLevelsTable.$inferSelect;
+export type InsertLevel = typeof levelsTable.$inferInsert;
+export type SelectLevel = typeof levelsTable.$inferSelect;
+
+// Table of structures, a structure is a group of levels
+export const structuresTable = pgTable('structure', {
+  id: serial('id').primaryKey(),
+  name: text('name').unique().notNull(),
+  createdAt: timestamp('created_at', {
+    withTimezone: true,
+    mode: 'date',
+  }).defaultNow(),
+  updatedAt: timestamp('updated_at', {
+    withTimezone: true,
+    mode: 'date',
+  }).defaultNow(),
+});
+export type InsertStructure = typeof structuresTable.$inferInsert;
+export type SelectStructure = typeof structuresTable.$inferSelect;
 
 // Series table, a series is a group of tournaments
 export const seriesTable = pgTable('series', {
