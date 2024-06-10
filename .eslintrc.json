@@ -1,8 +1,3 @@
 {
-  "extends": "next/core-web-vitals",
-  "rules": {
-    "arrow-parens": ["warning", "as-needed"],
-    "comma-dangle": ["warning", "always-multiline"],
-    "no-trailing-spaces": "error"
-  }
+  "extends": "next/core-web-vitals"
 }

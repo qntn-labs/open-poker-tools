@@ -127,7 +127,7 @@ export type SelectStructure = typeof structuresTable.$inferSelect;
 // Series table, a series is a group of tournaments
 export const seriesTable = pgTable('series', {
   id: serial('id').primaryKey(),
-  name: text('name').unique(),
+  name: text('name').unique().notNull(),
   locationId: integer('location_id').references(() => locationsTable.id),
   createdAt: timestamp('created_at', {
     withTimezone: true,

@@ -1,7 +1,7 @@
 import { db } from '@/db';
 import { structuresTable } from '@/db/schema';
 import { count, eq } from 'drizzle-orm';
-import { boolean, number, object, string } from 'zod';
+import { boolean, nullable, number, object, string } from 'zod';
 
 export const signInSchema = object({
   email: string({ required_error: 'Email is required' })
@@ -78,4 +78,12 @@ export const createLocationSchema = object({
   address: string().min(1, 'Address is required'),
   city: string().optional(),
   zip: string().optional(),
+});
+
+export const createSeriesSchema = object({
+  name: string({ required_error: 'Series name is required' }).min(
+    1,
+    'Name is required'
+  ),
+  locationId: number().nullable().optional(),
 });

@@ -2,6 +2,7 @@ import { db } from '@/db';
 import { locationsTable } from '@/db/schema';
 import { createLocationSchema } from '@/lib/zod';
 import { HttpStatusCode } from 'axios';
+import { asc, ilike, or } from 'drizzle-orm';
 import { ZodError } from 'zod';
 
 export const POST = async (req: Request) => {
@@ -30,6 +31,31 @@ export const POST = async (req: Request) => {
     }
     return Response.json(
       { errors: ['An error occurred while creating the location'] },
+      { status: HttpStatusCode.InternalServerError }
+    );
+  }
+};
+
+export const GET = async (req: Request) => {
+  try {
+    const query = new URL(req.url).searchParams.get('query');
+    const locations = await db
+      .select({
+        id: locationsTable.id,
+        name: locationsTable.name,
+      })
+      .from(locationsTable)
+      .where(
+        or(
+          ilike(locationsTable.name, `%${query}%`),
+          ilike(locationsTable.city, `%${query}%`)
+        )
+      )
+      .orderBy(asc(locationsTable.name));
+    return Response.json(locations);
+  } catch (error) {
+    return Response.json(
+      { errors: ['An error occurred while fetching locations'] },
       { status: HttpStatusCode.InternalServerError }
     );
   }

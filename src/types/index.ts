@@ -34,3 +34,21 @@ export type Location = {
   city: string | null;
   zip: string | null;
 };
+
+export type SeriesFormValues = {
+  name: string;
+  locationId: number | null;
+};
+
+export type Series = {
+  id: number;
+  name: string;
+  locationId: number | null;
+};
+
+export type ApiErrorResponse = {
+  errors: {
+    message: string;
+    path: string;
+  }[];
+};
