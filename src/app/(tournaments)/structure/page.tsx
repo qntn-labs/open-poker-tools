@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import { EditableDataTable } from '@/components/EditableDataTable';
@@ -49,9 +49,13 @@ export default function CreateStructurePage() {
     };
   });
 
+  const callbackUpdateLevelsErrors = useCallback(updateLevelsErrors, [
+    hasSaved,
+    levels,
+  ]);
   useEffect(() => {
-    updateLevelsErrors();
-  }, [data]);
+    callbackUpdateLevelsErrors();
+  }, [callbackUpdateLevelsErrors]);
 
   return (
     <div className='flex flex-col items-stretch gap-8'>

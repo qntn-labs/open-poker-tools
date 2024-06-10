@@ -11,14 +11,14 @@ import { useForm } from 'react-hook-form';
 import axios, { HttpStatusCode } from 'axios';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
+import { Location } from '@/types';
 
-export default function CreateLocationPage({
-  title = 'Create Location',
-  callback,
-}: {
-  title: string;
-  callback: (location: Location) => void;
-}) {
+interface CreateLocationPageProps {
+  title?: string;
+  callback?: (location: Location) => void;
+}
+
+export default function CreateLocationPage() {
   const {
     register,
     handleSubmit,
@@ -34,9 +34,10 @@ export default function CreateLocationPage({
   return (
     <section className='flex flex-col items-stretch gap-8 my-4'>
       <div className='flex flex-col items-center'>
-        <h1 className='text-xl'>{title}</h1>
+        <h1 className='text-xl'>Create Location</h1>
       </div>
       <form
+        id='create-location-form'
         onSubmit={handleSubmit(createLocation)}
         className='flex flex-col gap-2'>
         <div className='flex flex-col gap-1'>
@@ -101,7 +102,6 @@ export default function CreateLocationPage({
   );
 
   async function createLocation(values: LocationFormValues) {
-    console.log('Creating location', values);
     setIsSaving(true);
     const { data, status } = await axios.post('/api/location', values);
     if (status !== HttpStatusCode.Created) {
@@ -118,10 +118,6 @@ export default function CreateLocationPage({
       return;
     }
     toast.success('Location created successfully');
-    if (callback) {
-      callback(data);
-    } else {
-      router.push(`/location/${data.id}`);
-    }
+    router.push(`/location/${data.id}`);
   }
 }
