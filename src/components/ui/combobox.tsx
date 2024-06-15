@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 
-import { cn, throttle } from '@/lib/utils';
+import { cn, debounce, throttle } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
   Command,
@@ -29,6 +29,8 @@ interface StaticComboboxProps {
   data: Array<{ value: string; label: string }>;
   onSelect: (value: string) => void;
   width?: React.CSSProperties['width'];
+  className?: string;
+  value?: string;
 }
 
 export function StaticCombobox({
@@ -39,55 +41,57 @@ export function StaticCombobox({
   data,
   onSelect,
   width,
+  className,
+  value = '',
 }: StaticComboboxProps) {
   const [open, setOpen] = React.useState<boolean>(false);
-  const [value, setValue] = React.useState<string>('');
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant='outline'
-          role='combobox'
-          aria-expanded={open}
-          className={cn('w-72 justify-between', width)}>
-          {value
-            ? data.find((item) => item.value === value)?.label
-            : placeholder}
-          <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className={cn('w-72 max-w-sm p-0', width)}>
-        <Command>
-          <CommandInput placeholder={searchPlaceholder} className='h-9' />
-          <CommandList>
-            {searchable && data.length && (
-              <CommandEmpty>{emptyLabel}</CommandEmpty>
+    <div className={className}>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant='outline'
+            role='combobox'
+            aria-expanded={open}
+            className={cn('w-72 justify-between', width)}>
+            {value
+              ? data.find((item) => item.value === value)?.label ?? placeholder
+              : placeholder}
+            <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className={cn('w-72 max-w-sm p-0', width)}>
+          <Command>
+            {searchable && (
+              <CommandInput placeholder={searchPlaceholder} className='h-9' />
             )}
-            <CommandGroup>
-              {data.map((item) => (
-                <CommandItem
-                  key={item.value}
-                  value={item.value}
-                  onSelect={(currentValue) => {
-                    setValue(currentValue === value ? '' : currentValue);
-                    onSelect(currentValue);
-                    setOpen(false);
-                  }}>
-                  {item.label}
-                  <Check
-                    className={cn(
-                      'ml-auto h-4 w-4',
-                      value === item.value ? 'opacity-100' : 'opacity-0'
-                    )}
-                  />
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+            <CommandList>
+              <CommandEmpty>{emptyLabel}</CommandEmpty>
+              <CommandGroup>
+                {data.map((item) => (
+                  <CommandItem
+                    key={item.value}
+                    value={item.value}
+                    onSelect={(currentValue) => {
+                      onSelect(currentValue === value ? '' : currentValue);
+                      setOpen(false);
+                    }}>
+                    {item.label}
+                    <Check
+                      className={cn(
+                        'ml-auto h-4 w-4',
+                        value === item.value ? 'opacity-100' : 'opacity-0'
+                      )}
+                    />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+    </div>
   );
 }
 
@@ -101,6 +105,7 @@ interface DynamicComboboxProps {
   initialItems?: Array<{ value: string; label: string }>;
   onSelect: (value: string) => void;
   width?: React.CSSProperties['width'];
+  value?: string;
 }
 
 export function DynamicCombobox({
@@ -111,9 +116,9 @@ export function DynamicCombobox({
   initialItems = [],
   onSelect,
   width,
+  value = '',
 }: DynamicComboboxProps) {
   const [open, setOpen] = React.useState<boolean>(false);
-  const [value, setValue] = React.useState<string>('');
   const [items, setItems] = React.useState<
     Array<{ value: string; label: string }>
   >([]);
@@ -134,22 +139,27 @@ export function DynamicCombobox({
     }
   }, []);
 
-  function fetchThenSetItems(query: string) {
+  async function fetchThenSetItems(q: string) {
     setIsFetching(true);
-    fetchItems(query).then((newItems) => {
-      setItems(newItems);
-      setIsFetching(false);
-    });
+    const selectedItem = items.find((item) => item.value === value);
+    const newItems = await fetchItems(q);
+    if (!selectedItem) setItems(newItems);
+    else
+      setItems([
+        selectedItem,
+        ...newItems.filter((item) => item.value !== value),
+      ]);
+    setIsFetching(false);
   }
 
-  const throttledFetchItems = React.useCallback(
-    throttle(fetchThenSetItems, 700),
-    []
+  const debouncedFetchItems = React.useCallback(
+    debounce(fetchThenSetItems, 700),
+    [items, value]
   );
 
   React.useEffect(() => {
     setIsFetching(true);
-    throttledFetchItems(query);
+    debouncedFetchItems(query);
   }, [query]);
 
   return (
@@ -173,7 +183,7 @@ export function DynamicCombobox({
           <CommandInput
             placeholder={searchPlaceholder}
             className='h-9'
-            onValueChange={(newQuery) => setQuery(newQuery)}
+            onValueChange={(q) => setQuery(q)}
             value={query}
           />
           <CommandList>
@@ -192,8 +202,7 @@ export function DynamicCombobox({
                       key={item.value}
                       value={item.value}
                       onSelect={(currentValue) => {
-                        setValue(currentValue === value ? '' : currentValue);
-                        onSelect(currentValue);
+                        onSelect(currentValue === value ? '' : currentValue);
                         setOpen(false);
                       }}>
                       {item.label}
