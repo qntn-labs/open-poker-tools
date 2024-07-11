@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 
-import { cn, debounce, throttle } from '@/lib/utils';
+import { cn, debounce } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
   Command,
@@ -20,6 +20,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Input } from './input';
 
 interface StaticComboboxProps {
   emptyLabel?: string;
@@ -54,14 +55,14 @@ export function StaticCombobox({
             variant='outline'
             role='combobox'
             aria-expanded={open}
-            className={cn('w-72 justify-between', width)}>
+            className={cn('w-full justify-between', width)}>
             {value
               ? data.find((item) => item.value === value)?.label ?? placeholder
               : placeholder}
             <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className={cn('w-72 max-w-sm p-0', width)}>
+        <PopoverContent className={cn('w-full min-w-32 max-w-sm p-0', width)}>
           <Command>
             {searchable && (
               <CommandInput placeholder={searchPlaceholder} className='h-9' />
@@ -106,6 +107,7 @@ interface DynamicComboboxProps {
   onSelect: (value: string) => void;
   width?: React.CSSProperties['width'];
   value?: string;
+  className?: string;
 }
 
 export function DynamicCombobox({
@@ -117,6 +119,7 @@ export function DynamicCombobox({
   onSelect,
   width,
   value = '',
+  className,
 }: DynamicComboboxProps) {
   const [open, setOpen] = React.useState<boolean>(false);
   const [items, setItems] = React.useState<
@@ -163,63 +166,65 @@ export function DynamicCombobox({
   }, [query]);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant='outline'
-          role='combobox'
-          aria-expanded={open}
-          className={cn('w-72 justify-between', width)}>
-          {value
-            ? items.find((item) => item.value === value)?.label
-            : placeholder}
-          <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className={cn('w-72 max-w-sm p-0', width)}>
-        <Command
-          // Override default filter as we are fetching items from the server
-          filter={() => 1}>
-          <CommandInput
-            placeholder={searchPlaceholder}
-            className='h-9'
-            onValueChange={(q) => setQuery(q)}
-            value={query}
-          />
-          <CommandList>
-            {!isFetching && items.length === 0 && (
-              <CommandEmpty>{emptyLabel}</CommandEmpty>
-            )}
-            {isFetching && <CommandEmpty>Loading...</CommandEmpty>}
-            <CommandGroup>
-              <ScrollArea>
-                <div className='max-h-80'>
-                  {isFetching && items.length > 0 && (
-                    <CommandItem disabled>Filtering locations...</CommandItem>
-                  )}
-                  {items.map((item) => (
-                    <CommandItem
-                      key={item.value}
-                      value={item.value}
-                      onSelect={(currentValue) => {
-                        onSelect(currentValue === value ? '' : currentValue);
-                        setOpen(false);
-                      }}>
-                      {item.label}
-                      <Check
-                        className={cn(
-                          'ml-auto h-4 w-4',
-                          value === item.value ? 'opacity-100' : 'opacity-0'
-                        )}
-                      />
-                    </CommandItem>
-                  ))}
-                </div>
-              </ScrollArea>
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+    <div className={className}>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant='outline'
+            role='combobox'
+            aria-expanded={open}
+            className={cn('w-full justify-between', width)}>
+            {value
+              ? items.find((item) => item.value === value)?.label
+              : placeholder}
+            <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className={cn('w-full min-w-32 max-w-sm p-0', width)}>
+          <Command
+            // Override default filter as we are fetching items from the server
+            filter={() => 1}>
+            <CommandInput
+              placeholder={searchPlaceholder}
+              className='h-9'
+              onValueChange={(q) => setQuery(q)}
+              value={query}
+            />
+            <CommandList>
+              {!isFetching && items.length === 0 && (
+                <CommandEmpty>{emptyLabel}</CommandEmpty>
+              )}
+              {isFetching && <CommandEmpty>Loading...</CommandEmpty>}
+              <CommandGroup>
+                <ScrollArea>
+                  <div className='max-h-80'>
+                    {isFetching && items.length > 0 && (
+                      <CommandItem disabled>Filtering locations...</CommandItem>
+                    )}
+                    {items.map((item) => (
+                      <CommandItem
+                        key={item.value}
+                        value={item.value}
+                        onSelect={(currentValue) => {
+                          onSelect(currentValue === value ? '' : currentValue);
+                          setOpen(false);
+                        }}>
+                        {item.label}
+                        <Check
+                          className={cn(
+                            'ml-auto h-4 w-4',
+                            value === item.value ? 'opacity-100' : 'opacity-0'
+                          )}
+                        />
+                      </CommandItem>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+    </div>
   );
 }

@@ -9,7 +9,7 @@ import {
   NavigationMenuList,
   navigationMenuTriggerStyle,
 } from '@/components/ui/navigation-menu';
-import { signOut } from '@/app/actions/auth';
+import { signOut } from '@/actions/auth';
 
 export default function NavBar({ isLoggedIn }: { isLoggedIn: boolean }) {
   return (

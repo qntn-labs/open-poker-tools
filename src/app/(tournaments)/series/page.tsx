@@ -33,10 +33,6 @@ export default function CreateSeriesPage() {
 
   const router = useRouter();
 
-  useEffect(() => {
-    console.log(errors);
-  }, [errors]);
-
   return (
     <section className='flex flex-col items-stretch gap-8 my-4'>
       <div className='flex flex-col items-center'>
@@ -87,12 +83,10 @@ export default function CreateSeriesPage() {
         return toast.error('Failed to create series, please try again later.');
       }
       const series = data as Series;
-      console.log(series);
       router.push(`/series/${series.id}`);
     } catch (error) {
       setIsSaving(false);
       if (error instanceof AxiosError) {
-        console.log('axios error');
         const response = error.response;
         if (response?.status === HttpStatusCode.BadRequest) {
           const { errors } = response.data as ApiErrorResponse;

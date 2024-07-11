@@ -167,22 +167,22 @@ export type SelectSeriesPlayer = typeof seriesPlayersTable.$inferSelect;
 
 export const tournamentsTable = pgTable('tournament', {
   id: serial('id').primaryKey(),
-  name: text('name').unique(),
+  name: text('name').notNull(),
   date: timestamp('date', { withTimezone: true, mode: 'date' }).notNull(),
   startTime: timestamp('start_time', { withTimezone: true, mode: 'date' }),
   endTime: timestamp('end_time', { withTimezone: true, mode: 'date' }),
-  buyIn: integer('buy_in'),
+  buyIn: integer('buy_in').notNull().default(0),
   knockout: boolean('knockout').notNull().default(false),
   progressiveKo: boolean('progressive_ko').notNull().default(false),
-  knockoutBounty: integer('knockout_bounty').default(0),
+  knockoutBounty: integer('knockout_bounty').notNull().default(0),
   canReentry: boolean('can_reentry').notNull().default(false),
   reentryEnd: integer('reentry_end').default(4), // Number of levels
   canLateReg: boolean('can_late_reg').notNull().default(true),
   lateRegEnd: integer('late_reg_end').default(4), // Number of levels
   tableSize: integer('table_size').notNull().default(9),
   minTableSize: integer('min_table_size').notNull().default(3),
-  maxPlayers: integer('max_players'),
-  variant: text('variant').notNull().default('holdem'),
+  maxPlayers: integer('max_players').notNull().default(0),
+  variant: text('variant').notNull().default('NLHE'),
   startingStack: integer('starting_stack').notNull().default(10_000),
   finalTableSize: integer('final_table_size').notNull().default(9),
   seriesId: integer('series_id').references(() => seriesTable.id),

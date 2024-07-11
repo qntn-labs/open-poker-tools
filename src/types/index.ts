@@ -52,3 +52,46 @@ export type ApiErrorResponse = {
     path: string;
   }[];
 };
+
+export type TournamentFormValues = {
+  name: string;
+  date: Date;
+  buyIn: number;
+  knockout?: boolean;
+  progressiveKo?: boolean;
+  knockoutBounty?: number;
+  canReentry?: boolean;
+  reentryEnd?: number;
+  canLateReg?: boolean;
+  lateRegEnd?: number;
+  tableSize?: number;
+  minTableSize?: number;
+  maxPlayers?: number;
+  variant?: string;
+  startingStack?: number;
+  finalTableSize?: number;
+  seriesId: number | null;
+  structureId: number | null;
+};
+
+export type Tournament = {
+  id: number;
+  name: string;
+  date: Date;
+  buyIn: number;
+  knockout: boolean;
+  progressiveKo: boolean;
+  knockoutBounty: number;
+  canReentry: boolean;
+  reentryEnd: number | null;
+  canLateReg: boolean;
+  lateRegEnd: number | null;
+  tableSize: number;
+  minTableSize: number;
+  maxPlayers: number;
+  variant: string;
+  startingStack: number;
+  finalTableSize: number;
+  seriesId: number | null;
+  structureId: number;
+};

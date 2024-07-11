@@ -1,7 +1,9 @@
 import { db } from '@/db';
 import { levelsTable, structuresTable } from '@/db/schema';
 import { createStructureSchema } from '@/lib/zod';
-import { Level } from '@/types';
+import { Level, Structure } from '@/types';
+import { HttpStatusCode } from 'axios';
+import { asc, eq, ilike, or } from 'drizzle-orm';
 import { z } from 'zod';
 
 export const POST = async (req: Request) => {
@@ -59,6 +61,28 @@ export const POST = async (req: Request) => {
         ],
       },
       { status: 500 }
+    );
+  }
+};
+
+export const GET = async (req: Request) => {
+  try {
+    const query = new URL(req.url).searchParams.get('query');
+    const structures = await db
+      .select({
+        id: structuresTable.id,
+        name: structuresTable.name,
+      })
+      .from(structuresTable)
+      .where(ilike(structuresTable.name, `%${query}%`))
+      .orderBy(asc(structuresTable.name));
+    return Response.json(structures);
+  } catch (error) {
+    // TODO: Logger
+    console.error(error);
+    return Response.json(
+      { errors: ['An error occurred while fetching locations'] },
+      { status: HttpStatusCode.InternalServerError }
     );
   }
 };

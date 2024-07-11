@@ -58,7 +58,7 @@ export default function CreateStructurePage() {
   }, [callbackUpdateLevelsErrors]);
 
   return (
-    <div className='flex flex-col items-stretch gap-8'>
+    <section className='flex flex-col items-stretch gap-8'>
       <div className='flex flex-col items-center'>
         <h1 className='text-xl'>Structure creator</h1>
       </div>
@@ -127,7 +127,7 @@ export default function CreateStructurePage() {
           </Button>
         </div>
       </div>
-    </div>
+    </section>
   );
 
   function updateLevelsErrors(): boolean {
