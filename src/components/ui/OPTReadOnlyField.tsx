@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils';
-import { FormControl, FormItem, FormLabel, FormMessage } from './form';
+
+import { Label } from './label';
 
 type OPTFormItemProps = {
   label: string;
@@ -17,10 +18,10 @@ export default function OPTReadOnlyField({
   sup,
 }: OPTFormItemProps) {
   return (
-    <div className={className}>
-      <div className='flex text-sm font-medium leading-none mb-2'>
+    <div className={cn('space-y-2', className)}>
+      <Label className='text-sm font-medium'>
         {label} <sup className='text-slate-500'>{sup}</sup>
-      </div>
+      </Label>
       {children}
     </div>
   );

@@ -1,47 +1,39 @@
+import { count, eq } from 'drizzle-orm';
+import { boolean, coerce, literal, number, object, string } from 'zod';
+
 import { db } from '@/db';
 import { structuresTable } from '@/db/schema';
-import { count, eq } from 'drizzle-orm';
-import {
-  boolean,
-  coerce,
-  date,
-  literal,
-  nullable,
-  number,
-  object,
-  string,
-} from 'zod';
 
 export const signInSchema = object({
-  email: string({ required_error: 'Email is required' })
+  email: string({ message: 'Email is required' })
     .min(1, 'Email is required')
     .email('Invalid email'),
-  password: string({ required_error: 'Password is required' })
+  password: string({ message: 'Password is required' })
     .min(1, 'Password is required')
     .min(8, 'Password must be more than 8 characters'),
 });
 
 export const signUpSchema = object({
-  email: string({ required_error: 'Email is required' })
+  email: string({ message: 'Email is required' })
     .min(1, 'Email is required')
     .email('Invalid email'),
-  nickname: string({ required_error: 'Nickname is required' })
+  nickname: string({ message: 'Nickname is required' })
     .min(3, 'Nickname must be more than 3 characters')
     .regex(
       /^[a-zA-Z0-9_-]*$/,
       'Nickname must contain only letters, numbers, and underscores'
     ),
-  password: string({ required_error: 'Password is required' })
+  password: string({ message: 'Password is required' })
     .min(1, 'Password is required')
     .min(8, 'Password must be more than 8 characters'),
-  confirmPassword: string({ required_error: 'Confirm password is required' }),
+  confirmPassword: string({ message: 'Confirm password is required' }),
 }).refine((data) => data.password === data.confirmPassword, {
   message: 'Passwords must match',
   path: ['confirmPassword'], // path of error
 });
 
 export const createStructureSchema = object({
-  name: string({ required_error: 'Structure name is required' })
+  name: string({ message: 'Structure name is required' })
     .min(1, 'Name is required')
     .refine(
       async (structureName) => {
@@ -90,7 +82,7 @@ export const createLocationSchema = object({
 });
 
 export const createSeriesSchema = object({
-  name: string({ required_error: 'Series name is required' }).min(
+  name: string({ message: 'Series name is required' }).min(
     1,
     'Name is required'
   ),
@@ -98,12 +90,13 @@ export const createSeriesSchema = object({
 });
 
 export const createTournamentSchema = object({
-  name: string({ required_error: 'Tournament name is required' }).min(
+  name: string({ message: 'Tournament name is required' }).min(
     1,
     'Name is required'
   ),
-  date: coerce.date({ required_error: 'Date is required' }),
-  buyIn: coerce.number().min(0, 'Buy-in cannot be less than 0').default(0),
+  date: coerce.date({ message: 'Date is required' }),
+  buyIn: coerce.number().min(0, 'Buy-in cannot be less than 0'),
+  // .default(0),
   knockout: boolean().optional().default(false),
   progressiveKo: coerce.boolean().optional().default(false),
   knockoutBounty: coerce
@@ -132,7 +125,7 @@ export const createTournamentSchema = object({
     .number()
     .min(2, 'Final table size cannot be less than 2'),
   seriesId: coerce.number().nullable().optional(),
-  structureId: number().refine((id) => !!id, {
+  structureId: number({
     message: 'Structure is required',
   }),
 })
@@ -147,8 +140,8 @@ export const createTournamentSchema = object({
     message: 'Bounty must be greater than 0',
     path: ['knockoutBounty'],
   })
-  .refine((data) => !data.knockout || data.buyIn <= data.knockoutBounty, {
-    message: 'Bounty must be less than buy-in',
+  .refine((data) => !data.knockout || data.buyIn >= data.knockoutBounty, {
+    message: 'Bounty cannot be higher than the buy-in',
     path: ['knockoutBounty'],
   })
   .refine((data) => !data.canReentry || (data.reentryEnd ?? 0) > 0, {
@@ -159,8 +152,8 @@ export const createTournamentSchema = object({
     message: 'Late reg end must be greater than 0',
     path: ['lateRegEnd'],
   })
-  .refine((data) => !data.knockout || data.buyIn === 0, {
-    message: 'Buy-in must be greater than 0 for knockout tournaments',
+  .refine((data) => !data.knockout || data.buyIn > 0, {
+    message: 'Buy-in must be higher than 0 for knockout tournaments',
     path: ['buyIn'],
   })
   .refine((data) => data.tableSize >= data?.minTableSize, {

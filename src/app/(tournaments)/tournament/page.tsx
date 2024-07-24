@@ -1,32 +1,25 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { DynamicCombobox, StaticCombobox } from '@/components/ui/combobox';
-import DateTimePicker from '@/components/ui/date-time-picker';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { createTournamentSchema } from '@/lib/zod';
-import { Level, TournamentFormValues } from '@/types';
-import { zodResolver } from '@hookform/resolvers/zod';
 import axios, { AxiosError, HttpStatusCode } from 'axios';
 import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useQuery } from '@tanstack/react-query';
-import ViewLevelsGrid from '@/components/structure/levels/ViewLevelsGrid';
 import Modal from 'react-modal';
-import { Icons } from '@/components/Icons';
-import OPTFormItem from '@/components/ui/OPTFormItem';
 import { toast } from 'sonner';
+
+import { Icons } from '@/components/Icons';
+import StructureModal from '@/components/modals/structure/StructureModal';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { DynamicCombobox, StaticCombobox } from '@/components/ui/combobox';
+import DateTimePicker from '@/components/ui/date-time-picker';
+import { Form, FormField } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import OPTFormItem from '@/components/ui/OPTFormItem';
+import { createTournamentSchema } from '@/lib/zod';
+import { Level, TournamentFormValues } from '@/types';
+import { zodResolver } from '@hookform/resolvers/zod';
 
 export default function CreateTournamentPage() {
   const form = useForm<TournamentFormValues>({
@@ -73,7 +66,7 @@ export default function CreateTournamentPage() {
         <form
           id='create-tournament-form'
           onSubmit={handleSubmit(createTournament)}
-          className='flex flex-col gap-2'>
+          className='grid gap-2'>
           <div className='grid grid-cols-8 gap-4'>
             <FormField
               control={form.control}
@@ -334,7 +327,7 @@ export default function CreateTournamentPage() {
               )}
             />
           </div>
-          <Button disabled={isSaving || !formState.isValid} type='submit'>
+          <Button disabled={isSaving} type='submit'>
             Create
             {isSaving && (
               <>
@@ -389,59 +382,5 @@ export default function CreateTournamentPage() {
       }
       setIsSaving(false);
     }
-  }
-}
-
-function StructureModal({ structureId }: { structureId: number }) {
-  const { data, isPending, isError } = useQuery({
-    queryKey: ['structure', structureId],
-    queryFn: () => {
-      if (!structureId) return null;
-      return fetchStructures();
-    },
-  });
-
-  if (isPending) {
-    return (
-      <div className='flex flex-grow items-center justify-center text-lg gap-2'>
-        <Icons.spinner className='animate-spin h-8 w-8' />
-        Loading structure...
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <div className='flex flex-grow items-center justify-center text-lg'>
-        Error fetching structure, please try again later
-      </div>
-    );
-  }
-
-  if (!data) {
-    return (
-      <div className='flex flex-grow items-center justify-center text-lg'>
-        Structure not found, there might have been an error, please try again
-        later
-      </div>
-    );
-  }
-
-  console.log(data);
-
-  return (
-    <>
-      <h1 className='text-2xl'>Structure: {data.name}</h1>
-      <ViewLevelsGrid data={data.levels} className='h-[30rem]' />
-    </>
-  );
-
-  async function fetchStructures() {
-    const { data } = await axios.get<{
-      id: number;
-      name: string;
-      levels: Level[];
-    }>(`/api/structure/${structureId}`);
-    return data;
   }
 }
