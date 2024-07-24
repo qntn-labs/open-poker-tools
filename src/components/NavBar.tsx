@@ -1,23 +1,22 @@
 'use client';
 import Link from 'next/link';
 
+import { signOut } from '@/actions/auth';
 import { Button } from '@/components/ui/button';
 import {
   NavigationMenu,
   NavigationMenuItem,
-  NavigationMenuLink,
   NavigationMenuList,
   navigationMenuTriggerStyle,
 } from '@/components/ui/navigation-menu';
-import { signOut } from '@/actions/auth';
 
 export default function NavBar({ isLoggedIn }: { isLoggedIn: boolean }) {
   return (
     <NavigationMenu className='flex-end'>
       <NavigationMenuList className='gap-6 sm:gap-4'>
         <NavigationMenuItem>
-          <Link href='#' className={navigationMenuTriggerStyle()}>
-            Tournament Manager
+          <Link href='/tournaments' className={navigationMenuTriggerStyle()}>
+            Tournaments
           </Link>
         </NavigationMenuItem>
         <NavigationMenuItem>
