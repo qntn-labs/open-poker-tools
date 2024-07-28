@@ -1,10 +1,10 @@
 import { eq } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
 
-import { db } from '@/db';
-import { seriesTable, structuresTable, tournamentsTable } from '@/db/schema';
 import TournamentDetails from '@/components/tournaments/TournamentDetails';
 import TournamentPlayersCards from '@/components/tournaments/TournamentPlayersCards';
+import { db } from '@/db';
+import { seriesTable, structuresTable, tournamentsTable } from '@/db/schema';
 import { TournamentInfo } from '@/types';
 
 type ViewTournamentPageProps = {

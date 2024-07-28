@@ -330,13 +330,13 @@ export default function CreateTournamentPage() {
             />
           </div>
           <Button disabled={isSaving} type='submit'>
-            Create
             {isSaving && (
               <>
-                &nbsp;
                 <Icons.spinner className='animate-spin h-4 w-4 ml-2' />
+                &nbsp;
               </>
             )}
+            Create
           </Button>
         </form>
       </Form>

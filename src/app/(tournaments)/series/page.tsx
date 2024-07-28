@@ -1,20 +1,20 @@
 'use client';
 
-import { ApiErrorResponse, Series, SeriesFormValues } from '@/types';
-import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
 import axios, { AxiosError, HttpStatusCode } from 'axios';
-import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { createSeriesSchema } from '@/lib/zod';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
-import { DynamicCombobox } from '@/components/ui/combobox';
-import { Button } from '@/components/ui/button';
-import { Form, FormField } from '@/components/ui/form';
-import OPTFormItem from '@/components/ui/OPTFormItem';
+
 import { Icons } from '@/components/Icons';
+import { Button } from '@/components/ui/button';
+import { DynamicCombobox } from '@/components/ui/combobox';
+import { Form, FormField } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import OPTFormItem from '@/components/ui/OPTFormItem';
+import { createSeriesSchema } from '@/lib/zod';
+import { ApiErrorResponse, Series, SeriesFormValues } from '@/types';
+import { zodResolver } from '@hookform/resolvers/zod';
 
 interface CreateSeriesPageProps {
   title?: string;
@@ -71,8 +71,13 @@ export default function CreateSeriesPage() {
             )}
           />
           <div className='mt-2'>
-            <Button type='submit' disabled={isSaving} className='flex gap-2'>
-              {isSaving && <Icons.spinner size={18} />}
+            <Button type='submit' disabled={isSaving} className='flex'>
+              {isSaving && (
+                <>
+                  <Icons.spinner size={18} />
+                  &nbsp;
+                </>
+              )}
               {isSaving ? 'Saving...' : 'Save'}
             </Button>
           </div>
