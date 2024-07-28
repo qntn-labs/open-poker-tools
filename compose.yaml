@@ -5,7 +5,7 @@ services:
     ports:
       - '9001:3000'
     environment:
-      DATABASE_URL: postgresql://quinta-poker-tools_owner:REDACTEDxxxx@ep-old-sky-a2uksnut.eu-central-1.aws.neon.tech/dev?sslmode=require
-      AUTH_SECRET: REDACTEDxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      DATABASE_URL: db_url
+      AUTH_SECRET: keyboard_cat
 volumes:
   opt-data:
