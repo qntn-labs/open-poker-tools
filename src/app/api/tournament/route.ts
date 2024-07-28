@@ -1,12 +1,23 @@
 import { db } from '@/db';
-import { tournamentsTable } from '@/db/schema';
+import { tournamentPlayersTable, tournamentsTable } from '@/db/schema';
+import { getUser } from '@/lib/auth';
 import { createTournamentSchema } from '@/lib/zod';
 import { HttpStatusCode } from 'axios';
+import { sql } from 'drizzle-orm';
 import { Bowlby_One_SC } from 'next/font/google';
 import { ZodError } from 'zod';
 
 export const POST = async (req: Request, res: Response) => {
   try {
+    const user = await getUser();
+
+    if (!user) {
+      return Response.json(
+        { message: 'You must be logged in to create a tournament.' },
+        { status: HttpStatusCode.Unauthorized }
+      );
+    }
+
     const rawBody = await req.json();
     const body = createTournamentSchema.parse(rawBody);
     const [createdTournament] = await db
@@ -33,6 +44,13 @@ export const POST = async (req: Request, res: Response) => {
         locationId: null, // TODO : Allow location in tournament creation
       })
       .returning({ id: tournamentsTable.id });
+
+    db.insert(tournamentPlayersTable).values({
+      tournamentId: createdTournament.id,
+      playerId: user.playerId,
+      isModerator: true,
+    });
+
     return Response.json({ tournamentId: createdTournament.id });
   } catch (e) {
     if (e instanceof ZodError) {
