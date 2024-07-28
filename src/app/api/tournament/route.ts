@@ -1,5 +1,9 @@
 import { db } from '@/db';
-import { tournamentPlayersTable, tournamentsTable } from '@/db/schema';
+import {
+  seriesPlayersTable,
+  tournamentPlayersTable,
+  tournamentsTable,
+} from '@/db/schema';
 import { getUser } from '@/lib/auth';
 import { createTournamentSchema } from '@/lib/zod';
 import { HttpStatusCode } from 'axios';
@@ -45,11 +49,21 @@ export const POST = async (req: Request, res: Response) => {
       })
       .returning({ id: tournamentsTable.id });
 
-    db.insert(tournamentPlayersTable).values({
+    await db.insert(tournamentPlayersTable).values({
       tournamentId: createdTournament.id,
       playerId: user.playerId,
       isModerator: true,
     });
+
+    if (body.seriesId) {
+      // Add all players from the series to the tournament (except the current user)
+      await db.execute(sql`INSERT INTO ${tournamentPlayersTable}
+            (tournament_id, player_id)
+          SELECT ${createdTournament.id}, player_id
+          FROM ${seriesPlayersTable}
+          WHERE series_id = ${body.seriesId}
+          AND player_id != ${user.playerId}`);
+    }
 
     return Response.json({ tournamentId: createdTournament.id });
   } catch (e) {
