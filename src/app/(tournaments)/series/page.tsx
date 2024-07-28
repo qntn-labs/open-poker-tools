@@ -12,6 +12,9 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { DynamicCombobox } from '@/components/ui/combobox';
 import { Button } from '@/components/ui/button';
+import { Form, FormField } from '@/components/ui/form';
+import OPTFormItem from '@/components/ui/OPTFormItem';
+import { Icons } from '@/components/Icons';
 
 interface CreateSeriesPageProps {
   title?: string;
@@ -19,17 +22,16 @@ interface CreateSeriesPageProps {
 }
 
 export default function CreateSeriesPage() {
-  const {
-    register,
-    handleSubmit,
-    setError,
-    reset,
-    formState: { errors },
-  } = useForm<SeriesFormValues>({
+  const form = useForm<SeriesFormValues>({
+    defaultValues: {
+      name: '',
+      locationId: null,
+    },
     resolver: zodResolver(createSeriesSchema),
   });
+  const { handleSubmit, setError } = form;
+
   const [isSaving, setIsSaving] = useState<boolean>(false);
-  const [locationId, setLocationId] = useState<number | null>(null);
 
   const router = useRouter();
 
@@ -38,41 +40,49 @@ export default function CreateSeriesPage() {
       <div className='flex flex-col items-center'>
         <h1 className='text-xl'>Create Series</h1>
       </div>
-      <form className='flex flex-col gap-2' onSubmit={handleSubmit(onSubmit)}>
-        <div className='flex flex-col gap-1'>
-          <Label htmlFor='series-name'>
-            Name <span className='text-red-500'>*</span>
-          </Label>
-          <Input id='series-name' {...register('name')} />
-          {errors.name && (
-            <span className='text-sm text-red-500 px-2'>
-              {errors.name.message}
-            </span>
-          )}
-        </div>
-        <div className='flex flex-col gap-1'>
-          <Label htmlFor='series-location'>Location</Label>
-          <DynamicCombobox
-            fetchItems={(query) => fetchLocations(query)}
-            onSelect={(value) => setLocationId(parseInt(value))}
-            placeholder='Select location'
-            searchPlaceholder='Search location...'
-            emptyLabel='No locations found'
-            width='w-72'
+      <Form {...form}>
+        <form className='flex flex-col gap-2' onSubmit={handleSubmit(onSubmit)}>
+          <FormField
+            control={form.control}
+            name='name'
+            render={({ field }) => (
+              <OPTFormItem label='Name' required>
+                <Input {...field} />
+              </OPTFormItem>
+            )}
           />
-        </div>
-        <div className='flex gap-2'>
-          <Button type='submit' disabled={isSaving}>
-            {isSaving ? 'Saving...' : 'Save'}
-          </Button>
-        </div>
-      </form>
+          <FormField
+            control={form.control}
+            name='locationId'
+            render={({ field }) => (
+              <OPTFormItem label='Location'>
+                <DynamicCombobox
+                  placeholder='Select location'
+                  emptyLabel='No locations'
+                  searchPlaceholder='Search location...'
+                  fetchItems={(query) => fetchLocations(query)}
+                  onSelect={(value) =>
+                    field.onChange(value ? parseInt(value) : null)
+                  }
+                  value={field.value?.toString() ?? ''}
+                  width='w-72'
+                />
+              </OPTFormItem>
+            )}
+          />
+          <div className='mt-2'>
+            <Button type='submit' disabled={isSaving} className='flex gap-2'>
+              {isSaving && <Icons.spinner size={18} />}
+              {isSaving ? 'Saving...' : 'Save'}
+            </Button>
+          </div>
+        </form>
+      </Form>
     </section>
   );
 
   async function onSubmit(values: SeriesFormValues) {
     try {
-      values.locationId = locationId;
       setIsSaving(true);
       const { data, status } = await axios.post<Series | ApiErrorResponse>(
         '/api/series',

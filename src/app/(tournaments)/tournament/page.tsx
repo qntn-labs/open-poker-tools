@@ -89,7 +89,9 @@ export default function CreateTournamentPage() {
                     placeholder='Select series'
                     emptyLabel='No series found'
                     fetchItems={(query) => fetchSeries(query)}
-                    onSelect={(value) => field.onChange(parseInt(value))}
+                    onSelect={(value) =>
+                      field.onChange(value ? parseInt(value) : null)
+                    }
                     value={field.value?.toString() ?? ''}
                   />
                 </OPTFormItem>
@@ -372,7 +374,6 @@ export default function CreateTournamentPage() {
     setIsSaving(true);
     try {
       const { data, status } = await axios.post('/api/tournament', values);
-      console.log(data, status);
       router.push(`/tournament/${data.tournamentId}`);
     } catch (e) {
       if (e instanceof AxiosError && e.status === HttpStatusCode.BadRequest) {
