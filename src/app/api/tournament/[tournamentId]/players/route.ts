@@ -2,7 +2,6 @@ import { db } from '@/db';
 import {
   tournamentPlayersTable,
   playersTable,
-  tournamentModeratorsTable,
   tournamentRankingsTable,
   usersTable,
 } from '@/db/schema';
@@ -19,7 +18,7 @@ export const GET = async (
       .select({
         id: tournamentPlayersTable.playerId,
         name: playersTable.nickname,
-        mod: sql<boolean>`CAST(CASE WHEN ${tournamentModeratorsTable.userId} IS NOT NULL THEN 1 ELSE 0 END AS BOOLEAN)`,
+        mod: tournamentPlayersTable.isModerator,
         checkedIn: sql<boolean>`CAST(CASE WHEN ${tournamentRankingsTable.playerId} IS NOT NULL THEN 1 ELSE 0 END AS BOOLEAN)`,
         position: tournamentRankingsTable.position,
         prize: tournamentRankingsTable.prize,
@@ -34,16 +33,6 @@ export const GET = async (
       .leftJoin(
         usersTable,
         eq(tournamentPlayersTable.playerId, usersTable.playerId)
-      )
-      .leftJoin(
-        tournamentModeratorsTable,
-        and(
-          eq(usersTable.id, tournamentModeratorsTable.userId),
-          eq(
-            tournamentPlayersTable.tournamentId,
-            tournamentModeratorsTable.tournamentId
-          )
-        )
       )
       .leftJoin(
         tournamentRankingsTable,

@@ -202,17 +202,6 @@ export const tournamentsTable = pgTable('tournament', {
 export type InsertTournament = typeof tournamentsTable.$inferInsert;
 export type SelectTournament = typeof tournamentsTable.$inferSelect;
 
-export const tournamentModeratorsTable = pgTable('tournament_moderator', {
-  tournamentId: integer('tournament_id')
-    .primaryKey()
-    .references(() => tournamentsTable.id),
-  userId: integer('user_id').references(() => usersTable.id),
-  createdAt: timestamp('created_at', {
-    withTimezone: true,
-    mode: 'date',
-  }).defaultNow(),
-});
-
 // Table of players list of a tournament
 export const tournamentPlayersTable = pgTable(
   'tournament_player',
@@ -223,6 +212,7 @@ export const tournamentPlayersTable = pgTable(
     playerId: integer('player_id')
       .notNull()
       .references(() => playersTable.id),
+    isModerator: boolean('is_moderator').notNull().default(false),
     createdAt: timestamp('created_at', {
       withTimezone: true,
       mode: 'date',

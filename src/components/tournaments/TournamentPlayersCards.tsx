@@ -1,7 +1,6 @@
 import { db } from '@/db';
 import {
   tournamentPlayersTable,
-  tournamentModeratorsTable,
   usersTable,
   playersTable,
   tournamentRankingsTable,
@@ -94,7 +93,7 @@ export default async function TournamentPlayersCards({
         .select({
           id: tournamentPlayersTable.playerId,
           name: playersTable.nickname,
-          mod: sql<boolean>`CAST(CASE WHEN ${tournamentModeratorsTable.userId} IS NOT NULL THEN 1 ELSE 0 END AS BOOLEAN)`,
+          mod: tournamentPlayersTable.isModerator,
           checkedIn: sql<boolean>`CAST(CASE WHEN ${tournamentRankingsTable.playerId} IS NOT NULL THEN 1 ELSE 0 END AS BOOLEAN)`,
           position: tournamentRankingsTable.position,
           prize: tournamentRankingsTable.prize,
@@ -109,16 +108,6 @@ export default async function TournamentPlayersCards({
         .leftJoin(
           usersTable,
           eq(tournamentPlayersTable.playerId, usersTable.playerId)
-        )
-        .leftJoin(
-          tournamentModeratorsTable,
-          and(
-            eq(usersTable.id, tournamentModeratorsTable.userId),
-            eq(
-              tournamentPlayersTable.tournamentId,
-              tournamentModeratorsTable.tournamentId
-            )
-          )
         )
         .leftJoin(
           tournamentRankingsTable,
