@@ -1,5 +1,6 @@
 import { db } from '@/db';
-import { seriesTable } from '@/db/schema';
+import { seriesPlayersTable, seriesTable } from '@/db/schema';
+import { getUser } from '@/lib/auth';
 import { createSeriesSchema } from '@/lib/zod';
 import { HttpStatusCode } from 'axios';
 import { asc, ilike } from 'drizzle-orm';
@@ -7,6 +8,14 @@ import { ZodError } from 'zod';
 
 export const POST = async (req: Request) => {
   try {
+    const user = await getUser();
+    if (!user) {
+      return Response.json(
+        { message: 'You must be logged in to create a series.' },
+        { status: HttpStatusCode.Unauthorized }
+      );
+    }
+
     const body = await req.json();
     const { name, locationId } = createSeriesSchema.parse(body);
     const [series] = await db
@@ -17,6 +26,11 @@ export const POST = async (req: Request) => {
         name: seriesTable.name,
         locationId: seriesTable.locationId,
       });
+    await db.insert(seriesPlayersTable).values({
+      seriesId: series.id,
+      playerId: user.playerId,
+      isModerator: true,
+    });
     return Response.json(series, {
       status: HttpStatusCode.Created,
     });

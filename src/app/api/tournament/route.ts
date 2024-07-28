@@ -1,3 +1,7 @@
+import { HttpStatusCode } from 'axios';
+import { sql } from 'drizzle-orm';
+import { ZodError } from 'zod';
+
 import { db } from '@/db';
 import {
   seriesPlayersTable,
@@ -6,10 +10,6 @@ import {
 } from '@/db/schema';
 import { getUser } from '@/lib/auth';
 import { createTournamentSchema } from '@/lib/zod';
-import { HttpStatusCode } from 'axios';
-import { sql } from 'drizzle-orm';
-import { Bowlby_One_SC } from 'next/font/google';
-import { ZodError } from 'zod';
 
 export const POST = async (req: Request, res: Response) => {
   try {
@@ -58,11 +58,11 @@ export const POST = async (req: Request, res: Response) => {
     if (body.seriesId) {
       // Add all players from the series to the tournament (except the current user)
       await db.execute(sql`INSERT INTO ${tournamentPlayersTable}
-            (tournament_id, player_id)
-          SELECT ${createdTournament.id}, player_id
+            (${tournamentPlayersTable.tournamentId}, ${tournamentPlayersTable.playerId}, ${tournamentPlayersTable.isModerator})
+          SELECT ${createdTournament.id}, ${seriesPlayersTable.playerId}, ${seriesPlayersTable.isModerator}
           FROM ${seriesPlayersTable}
-          WHERE series_id = ${body.seriesId}
-          AND player_id != ${user.playerId}`);
+          WHERE ${seriesPlayersTable.seriesId} = ${body.seriesId}
+          AND ${seriesPlayersTable.playerId} != ${user.playerId}`);
     }
 
     return Response.json({ tournamentId: createdTournament.id });

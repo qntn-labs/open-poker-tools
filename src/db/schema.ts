@@ -151,6 +151,7 @@ export const seriesPlayersTable = pgTable(
     playerId: integer('player_id')
       .notNull()
       .references(() => playersTable.id),
+    isModerator: boolean('is_moderator').notNull().default(false),
     createdAt: timestamp('created_at', {
       withTimezone: true,
       mode: 'date',
