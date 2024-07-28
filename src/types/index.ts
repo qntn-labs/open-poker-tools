@@ -78,6 +78,8 @@ export type Tournament = {
   id: number;
   name: string;
   date: Date;
+  startTime: Date | null;
+  endTime: Date | null;
   buyIn: number;
   knockout: boolean;
   progressiveKo: boolean;
@@ -95,3 +97,20 @@ export type Tournament = {
   seriesId: number | null;
   structureId: number;
 };
+
+export interface TournamentInfo extends Tournament {
+  structure: string;
+  series: string | null;
+  locationId: number | null;
+}
+
+export interface TournamentPlayer {
+  id: number;
+  name: string;
+  mod: boolean;
+  checkedIn: boolean;
+  position: number;
+  prize: number;
+  bounty: number;
+  koCount: number;
+}

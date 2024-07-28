@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { AxiosError } from 'axios';
 
 import { Icons } from '@/components/Icons';
 import ViewLevelsGrid from '@/components/structure/levels/ViewLevelsGrid';
@@ -44,8 +44,6 @@ export default function StructureModal({
     );
   }
 
-  console.log(data);
-
   return (
     <>
       <h1 className='text-2xl'>Structure: {data.name}</h1>
@@ -53,12 +51,22 @@ export default function StructureModal({
     </>
   );
 
-  async function fetchStructures() {
-    const { data } = await axios.get<{
-      id: number;
-      name: string;
-      levels: Level[];
-    }>(`/api/structure/${structureId}`);
-    return data;
+  async function fetchStructures(): Promise<{
+    id: number;
+    name: string;
+    levels: Level[];
+  } | null> {
+    try {
+      const { data } = await axios.get<{
+        id: number;
+        name: string;
+        levels: Level[];
+      }>(`/api/structure/${structureId}`);
+      return data;
+    } catch (error) {
+      if (!(error instanceof AxiosError)) throw error;
+      if (error.response?.status === 404) return null;
+      throw error;
+    }
   }
 }

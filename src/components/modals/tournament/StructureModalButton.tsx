@@ -16,7 +16,6 @@ export default function StructureModalButton({
   structureId,
 }: StructureModalButtonProps) {
   const [structureModalOpen, setStructureModalOpen] = useState(false);
-  console.log(structureId);
   return (
     <>
       <Button

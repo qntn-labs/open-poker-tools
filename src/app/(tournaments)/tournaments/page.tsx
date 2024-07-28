@@ -19,6 +19,7 @@ import {
   tournamentsTable,
 } from '@/db/schema';
 import { Tournament } from '@/types';
+import { cn } from '@/lib/utils';
 
 interface TournamentCard extends Partial<Tournament> {
   location: string;
@@ -62,30 +63,37 @@ async function fetchTournaments(): Promise<TournamentCard[] | null> {
   return tournaments as TournamentCard[];
 }
 
-function TournamentCard({ tournament }: { tournament: TournamentCard }) {
+async function TournamentCard({ tournament }: { tournament: TournamentCard }) {
   return (
     <Link href={`/tournament/${tournament.id}`}>
-      <Card aria-label={`Details of tournament ${tournament.name}`} role='link'>
+      <Card
+        aria-label={`Details of tournament ${tournament.name}`}
+        role='link'
+        className='h-full flex flex-col'>
         <CardHeader>
           <CardTitle tabIndex={0}>{tournament.name}</CardTitle>
-          <div className='flex items-stretch justify-between h-full'>
+          <div
+            className={cn('grid', {
+              'grid-cols-3': tournament.series,
+              'grid-cols-2': !tournament.series,
+            })}>
             <CardDescription tabIndex={0}>
               {tournament.date!.toDateString()}
             </CardDescription>
-            <Separator orientation='vertical' />
+            {/* <Separator orientation='vertical' /> */}
             {tournament.series && (
-              <CardDescription tabIndex={0}>
+              <CardDescription tabIndex={0} className='text-center'>
                 {tournament.series}
               </CardDescription>
             )}
-            <Separator orientation='vertical' />
-            <CardDescription tabIndex={0}>
+            {/* <Separator orientation='vertical' /> */}
+            <CardDescription tabIndex={0} className='text-end'>
               {tournament.currentPlayers}/
               {tournament.maxPlayers ? tournament.maxPlayers : '∞'}
             </CardDescription>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className='flex flex-grow items-end'>
           {tournament.location && (
             <p tabIndex={0}>Location: {tournament.location}</p>
           )}
