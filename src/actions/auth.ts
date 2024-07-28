@@ -91,6 +91,7 @@ export async function signUpUser(
 
     const session = await lucia.createSession(createdUser.id, {
       id: createdUser.id,
+      playerId: createdPlayer.id,
       email,
       nickname,
     });
@@ -154,6 +155,7 @@ export async function signIn(credentials: {
         id: usersTable.id,
         email: usersTable.email,
         nickname: playersTable.nickname,
+        playerId: playersTable.id,
         password: usersTable.password,
       })
       .from(usersTable)
@@ -179,6 +181,7 @@ export async function signIn(credentials: {
       id: user.id,
       email: user.email,
       nickname: user.nickname,
+      playerId: user.playerId,
     });
     const sessionCookie = lucia.createSessionCookie(session.id);
     cookies().set(

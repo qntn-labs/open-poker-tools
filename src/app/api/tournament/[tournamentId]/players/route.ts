@@ -45,9 +45,12 @@ export const GET = async (
         )
       )
       .where(eq(tournamentPlayersTable.tournamentId, tournamentId));
-    return players as TournamentPlayer[];
+    return Response.json({ data: players as TournamentPlayer[] });
   } catch (e) {
     console.error(e);
-    return null;
+    return Response.json(
+      { message: 'Error fetching players' },
+      { status: 500 }
+    );
   }
 };
