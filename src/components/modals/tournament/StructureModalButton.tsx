@@ -15,6 +15,7 @@ interface StructureModalButtonProps {
 export default function StructureModalButton({
   structureId,
 }: StructureModalButtonProps) {
+  Modal.setAppElement('#modal-container');
   const [structureModalOpen, setStructureModalOpen] = useState(false);
   return (
     <>
