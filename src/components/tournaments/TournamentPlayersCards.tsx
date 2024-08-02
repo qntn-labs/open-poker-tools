@@ -18,7 +18,7 @@ import { TournamentInfo } from '@/types';
 import PlayerCardButtons from './PlayerCardButtons';
 import { TournamentPlayer } from '@/types';
 import { getUser } from '@/lib/auth';
-import RegisterButton from '@/components/tournaments/RegisterButton';
+import TournamentRegisterButton from '@/components/tournaments/RegisterButton';
 
 export default async function TournamentPlayersCards({
   tournament,
@@ -27,12 +27,10 @@ export default async function TournamentPlayersCards({
 }) {
   const players = await fetchTournamentPlayers();
 
-  if (!players) {
+  if (!players)
     return <section className='text-lg'>No players registered</section>;
-  }
 
   const user = await getUser();
-  const isRegistered = !!players.find((p) => p.id === user?.playerId);
   const isMod = players.find((p) => p.id === user?.playerId)?.mod ?? false;
 
   return (
@@ -48,8 +46,8 @@ export default async function TournamentPlayersCards({
       <CollapsibleContent>
         <div className='flex gap-2'>
           {isMod && <Button variant='default'>Add player</Button>}
-          {user && !isRegistered && (
-            <RegisterButton tournamentId={tournament.id} />
+          {user && !players.some((p) => p.id === user.playerId) && (
+            <TournamentRegisterButton tournamentId={tournament.id} />
           )}
         </div>
         <div className='grid gap-2 grid-cols:2 md:grid-cols-3 lg:grid-cols-4 my-4'>

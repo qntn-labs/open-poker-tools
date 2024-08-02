@@ -4,7 +4,6 @@ import { levelsTable, structuresTable } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { Structure } from '@/types';
 import ViewLevelsGrid from '@/components/structure/levels/ViewLevelsGrid';
-
 export default async function ViewStructurePage({
   params,
 }: {
@@ -77,6 +76,7 @@ export default async function ViewStructurePage({
         })),
       };
     } catch (error) {
+      console.error(error);
       if (error instanceof Error) return error;
       return new Error('Unknown error');
     }

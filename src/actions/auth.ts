@@ -93,7 +93,6 @@ export async function signUpUser(
       id: createdUser.id,
       playerId: createdPlayer.id,
       email,
-      nickname,
     });
     const sessionCookie = lucia.createSessionCookie(session.id);
     cookies().set(
@@ -159,7 +158,6 @@ export async function signIn(credentials: {
         password: usersTable.password,
       })
       .from(usersTable)
-      .innerJoin(playersTable, eq(usersTable.playerId, playersTable.id))
       .where(eq(usersTable.email, email));
     if (!user) {
       return {
@@ -177,10 +175,11 @@ export async function signIn(credentials: {
       };
     }
 
+    console.log('User', user);
+
     const session = await lucia.createSession(user.id, {
       id: user.id,
       email: user.email,
-      nickname: user.nickname,
       playerId: user.playerId,
     });
     const sessionCookie = lucia.createSessionCookie(session.id);

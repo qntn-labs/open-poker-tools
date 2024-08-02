@@ -7,6 +7,7 @@ import { UserCheck, DoorOpen, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Icons } from '../Icons';
+import { useRouter } from 'next/navigation';
 
 interface PlayerCardButtonsProps {
   player: TournamentPlayer;
@@ -25,6 +26,8 @@ export default function PlayerCardButtons({
   const [checkingIn, setCheckingIn] = useState<boolean>(false);
   const [leaving, setLeaving] = useState<boolean>(false);
   const [unRegistering, setUnRegistering] = useState<boolean>(false);
+
+  const router = useRouter();
 
   return (
     <div className='flex gap-2'>
@@ -101,7 +104,7 @@ export default function PlayerCardButtons({
       );
       if (status === HttpStatusCode.Ok) {
         toast.success('Player unregistered');
-        window.location.reload();
+        router.refresh();
       }
     } catch (e) {
       console.error(e);

@@ -1,9 +1,19 @@
+import { eq } from 'drizzle-orm';
+import { notFound } from 'next/navigation';
+
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { db } from '@/db';
-import { locationsTable, seriesTable } from '@/db/schema';
-import { eq } from 'drizzle-orm';
-import { notFound } from 'next/navigation';
+import {
+  locationsTable,
+  playersTable,
+  seriesPlayersTable,
+  seriesTable,
+} from '@/db/schema';
+import SeriesPlayersGrid from '@/components/series/SeriesPlayersGrid';
+import SeriesRegisterButton from '@/components/series/RegisterButton';
+import { getUser } from '@/lib/auth';
+import SeriesAddPlayerButton from '@/components/series/AddPlayerButton';
 
 export default async function ViewSeriesPage({
   params,
@@ -23,6 +33,11 @@ export default async function ViewSeriesPage({
   }
 
   if (!seriesAndLocation) notFound();
+
+  const seriesPlayers = await fetchSeriesPlayers(seriesAndLocation.id);
+  const user = await getUser();
+  const isMod =
+    (user && seriesPlayers.find((p) => p.id === user.playerId)?.mod) ?? false;
 
   return (
     <section className='flex flex-col items-stretch mt-8 gap-6 mb-4'>
@@ -63,6 +78,14 @@ export default async function ViewSeriesPage({
           <h1 className='text-lg'>No location assigned</h1>
         </div>
       )}
+      {!isMod && user && (
+        <SeriesRegisterButton
+          registered={seriesPlayers.some((p) => p.id === user.playerId)}
+          seriesId={seriesAndLocation.id}
+        />
+      )}
+      {isMod && <SeriesAddPlayerButton seriesId={seriesAndLocation.id} />}
+      <SeriesPlayersGrid seriesPlayers={seriesPlayers} />
     </section>
   );
 
@@ -92,5 +115,18 @@ export default async function ViewSeriesPage({
       }
       return null;
     }
+  }
+
+  async function fetchSeriesPlayers(seriesId: number) {
+    const seriesPlayers = await db
+      .select({
+        id: playersTable.id,
+        nickname: playersTable.nickname,
+        mod: seriesPlayersTable.isModerator,
+      })
+      .from(seriesPlayersTable)
+      .innerJoin(playersTable, eq(seriesPlayersTable.playerId, playersTable.id))
+      .where(eq(seriesPlayersTable.seriesId, seriesId));
+    return seriesPlayers;
   }
 }

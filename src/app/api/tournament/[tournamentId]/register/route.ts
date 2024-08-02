@@ -1,17 +1,17 @@
-import { db } from '@/db';
-import { playersTable, tournamentPlayersTable, usersTable } from '@/db/schema';
-import { getUser } from '@/lib/auth';
 import { HttpStatusCode } from 'axios';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 
-const registerSchema = z.object({
-  tournamentId: z.number().min(1),
-});
+import { db } from '@/db';
+import { tournamentPlayersTable, usersTable } from '@/db/schema';
+import { getUser } from '@/lib/auth';
 
-export const POST = async (req: Request) => {
+export const POST = async (
+  req: Request,
+  { params }: { params: { tournamentId: string } }
+) => {
   try {
-    const body = registerSchema.parse(await req.json());
+    const tournamentId = z.coerce.number().min(1).parse(params.tournamentId);
     const user = await getUser();
     if (!user)
       return Response.json(
@@ -21,8 +21,8 @@ export const POST = async (req: Request) => {
     await db
       .insert(tournamentPlayersTable)
       .values({
-        tournamentId: body.tournamentId,
-        playerId: sql`(SELECT ${usersTable.playerId} FROM ${usersTable} WHERE ${usersTable.id} = ${user.id})`,
+        tournamentId,
+        playerId: user.playerId,
       })
       .onConflictDoNothing();
     return Response.json({ message: 'Player registered' });

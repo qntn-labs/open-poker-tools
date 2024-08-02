@@ -114,3 +114,8 @@ export interface TournamentPlayer {
   bounty: number;
   koCount: number;
 }
+
+export interface SeriesPlayerForGrid {
+  nickname: string;
+  mod: boolean;
+}
