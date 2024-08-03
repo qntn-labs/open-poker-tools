@@ -1,9 +1,14 @@
+import { HttpStatusCode } from 'axios';
+import { and, eq, sql } from 'drizzle-orm';
+import { z } from 'zod';
+
 import { db } from '@/db';
 import { tournamentPlayersTable } from '@/db/schema';
 import { getUser } from '@/lib/auth';
-import { HttpStatusCode } from 'axios';
-import { and, eq } from 'drizzle-orm';
-import { z } from 'zod';
+
+const unregisterBodySchema = z.object({
+  playerId: z.coerce.number().min(1).nullable().optional(),
+});
 
 export const POST = async (
   req: Request,
@@ -11,18 +16,64 @@ export const POST = async (
 ) => {
   try {
     const tournamentId = z.coerce.number().min(1).parse(params.tournamentId);
+    const body = unregisterBodySchema.parse(
+      (await req.json().catch(() => {})) ?? {}
+    );
     const user = await getUser();
     if (!user)
       return Response.json(
         { message: 'Unauthorized' },
         { status: HttpStatusCode.Unauthorized }
       );
+
+    // Get the player from the tournament
+    const [player] =
+      (await db
+        .select({ mod: tournamentPlayersTable.isModerator })
+        .from(tournamentPlayersTable)
+        .where(
+          and(
+            eq(tournamentPlayersTable.tournamentId, tournamentId),
+            eq(tournamentPlayersTable.playerId, body.playerId ?? user.playerId)
+          )
+        )) ?? [];
+
+    if (!player) {
+      return Response.json(
+        { message: 'Player not found in the tournament' },
+        { status: HttpStatusCode.NotFound }
+      );
+    }
+
+    if (player.mod) {
+      // Count mods in the series
+      const [queryModCount] = await db
+        .select({
+          modCount: sql<number>`SUM(CASE WHEN ${tournamentPlayersTable.isModerator} = true THEN 1 ELSE 0 END`,
+        })
+        .from(tournamentPlayersTable)
+        .where(eq(tournamentPlayersTable.tournamentId, tournamentId));
+      if (queryModCount.modCount === 1) {
+        return Response.json(
+          { message: 'Cannot unregister the last moderator' },
+          { status: HttpStatusCode.BadRequest }
+        );
+      }
+    }
+
+    if (body.playerId && body.playerId !== user.playerId && !player.mod) {
+      return Response.json(
+        { message: 'You are not allowed to unregister other players' },
+        { status: HttpStatusCode.BadRequest }
+      );
+    }
+
     await db
       .delete(tournamentPlayersTable)
       .where(
         and(
           eq(tournamentPlayersTable.tournamentId, tournamentId),
-          eq(tournamentPlayersTable.playerId, user.playerId)
+          eq(tournamentPlayersTable.playerId, body.playerId ?? user.playerId)
         )
       );
     return Response.json({ message: 'Player unregistered' });

@@ -23,8 +23,6 @@ export const POST = async (
         { status: HttpStatusCode.Unauthorized }
       );
 
-    console.log(body);
-
     // Check if playerId is provided, diff from user and if user is a mod
     if (
       body.playerId &&
