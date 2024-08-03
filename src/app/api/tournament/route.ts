@@ -24,6 +24,7 @@ export const POST = async (req: Request, res: Response) => {
 
     const rawBody = await req.json();
     const body = createTournamentSchema.parse(rawBody);
+
     const [createdTournament] = await db
       .insert(tournamentsTable)
       .values({
@@ -57,12 +58,16 @@ export const POST = async (req: Request, res: Response) => {
 
     if (body.seriesId) {
       // Add all players from the series to the tournament (except the current user)
-      await db.execute(sql`INSERT INTO ${tournamentPlayersTable}
-            (${tournamentPlayersTable.tournamentId}, ${tournamentPlayersTable.playerId}, ${tournamentPlayersTable.isModerator})
-          SELECT ${createdTournament.id}, ${seriesPlayersTable.playerId}, ${seriesPlayersTable.isModerator}
+      await db.execute(
+        sql`
+          INSERT INTO ${tournamentPlayersTable}
+            (tournament_id, player_id, is_moderator)
+          SELECT ${createdTournament.id}, player_id, is_moderator
           FROM ${seriesPlayersTable}
-          WHERE ${seriesPlayersTable.seriesId} = ${body.seriesId}
-          AND ${seriesPlayersTable.playerId} != ${user.playerId}`);
+          WHERE series_id = ${body.seriesId}
+          AND player_id != ${user.playerId}
+        `
+      );
     }
 
     return Response.json({ tournamentId: createdTournament.id });
