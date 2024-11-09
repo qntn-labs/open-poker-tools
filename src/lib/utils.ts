@@ -49,3 +49,20 @@ export const throttle = <F extends (...args: any[]) => any>(
 
   return throttled as (...args: Parameters<F>) => ReturnType<F>;
 };
+
+export const formatTime = (ms: number): string => {
+  const seconds = Math.floor(ms / 1000);
+  if (seconds === Infinity) return '∞';
+  const hours = Math.floor(seconds / 3_600)
+    .toString()
+    .padStart(2, '0');
+  const minutes = Math.floor((seconds % 3_600) / 60)
+    .toString()
+    .padStart(2, '0');
+  const sec = Math.floor(seconds % 60)
+    .toString()
+    .padStart(2, '0');
+
+  if (hours === '00') return `${minutes}:${sec}`;
+  return `${hours}:${minutes}:${sec}`;
+};
