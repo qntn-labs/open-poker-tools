@@ -13,14 +13,14 @@ interface PlayerCardButtonsProps {
   player: TournamentPlayer;
   tournamentId: number;
   isMod: boolean;
-  isMyself: boolean;
+  canUnregister: boolean;
 }
 
 export default function PlayerCardButtons({
   player,
   tournamentId,
   isMod,
-  isMyself,
+  canUnregister,
 }: PlayerCardButtonsProps) {
   const [checkedIn, setCheckedIn] = useState<boolean>(player.checkedIn);
   const [checkingIn, setCheckingIn] = useState<boolean>(false);
@@ -49,7 +49,7 @@ export default function PlayerCardButtons({
           </Button>
         </>
       )}
-      {(isMod || isMyself) && (
+      {canUnregister && (
         <Button
           variant='destructive'
           title='Unregister'

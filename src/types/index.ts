@@ -78,6 +78,7 @@ export type Tournament = {
   id: number;
   name: string;
   date: Date;
+  waitlist: boolean;
   startTime: Date | null;
   endTime: Date | null;
   buyIn: number;

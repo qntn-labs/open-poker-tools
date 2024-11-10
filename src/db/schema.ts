@@ -170,6 +170,7 @@ export const tournamentsTable = pgTable('tournament', {
   id: serial('id').primaryKey(),
   name: text('name').notNull(),
   date: timestamp('date', { withTimezone: true, mode: 'date' }).notNull(),
+  waitlist: boolean('waitlist').notNull().default(true),
   startTime: timestamp('start_time', { withTimezone: true, mode: 'date' }),
   endTime: timestamp('end_time', { withTimezone: true, mode: 'date' }),
   buyIn: integer('buy_in').notNull().default(0),

@@ -19,6 +19,7 @@ import PlayerCardButtons from './PlayerCardButtons';
 import { TournamentPlayer } from '@/types';
 import { getUser } from '@/lib/auth';
 import TournamentRegisterButton from '@/components/tournaments/RegisterButton';
+import { cn } from '@/lib/utils';
 
 export default async function TournamentPlayersCards({
   tournament,
@@ -50,9 +51,15 @@ export default async function TournamentPlayersCards({
               Add player
             </Button>
           )}
-          {user && !players.some((p) => p.id === user.playerId) && (
-            <TournamentRegisterButton tournamentId={tournament.id} />
-          )}
+          {user &&
+            !players.some((p) => p.id === user.playerId) &&
+            (players.length >= tournament.maxPlayers ? (
+              <Button variant='default' disabled>
+                Register
+              </Button>
+            ) : (
+              <TournamentRegisterButton tournamentId={tournament.id} />
+            ))}
         </div>
         <div className='grid gap-2 grid-cols:2 md:grid-cols-3 lg:grid-cols-4 my-4'>
           {players.length === 0 && (
@@ -60,8 +67,12 @@ export default async function TournamentPlayersCards({
               No players registered
             </section>
           )}
-          {players.map((player) => (
-            <Card key={player.name}>
+          {players.map((player, i) => (
+            <Card
+              key={player.name}
+              className={cn({
+                'bg-secondary': i >= tournament.maxPlayers,
+              })}>
               <CardHeader>
                 <CardTitle className='flex flex-row items-center gap-2'>
                   {player.name}
@@ -72,6 +83,12 @@ export default async function TournamentPlayersCards({
                       color='green'
                     />
                   )}
+                  {i >= tournament.maxPlayers && (
+                    <sup className='text-sm text-secondary-foreground'>
+                      waitlist ({i - tournament.maxPlayers + 1}/
+                      {players.length - tournament.maxPlayers})
+                    </sup>
+                  )}
                 </CardTitle>
               </CardHeader>
               <CardContent className='flex gap-2 justify-end'>
@@ -79,7 +96,13 @@ export default async function TournamentPlayersCards({
                   tournamentId={tournament.id}
                   player={player}
                   isMod={isMod}
-                  isMyself={player.id === user?.playerId}
+                  // Can unregister if the player is not the last mod
+                  // And the current user is moderator or the player is the current user
+                  // Moderators can't unregister other moderators
+                  canUnregister={
+                    !isLastMod(player) &&
+                    (player.id === user?.playerId || (isMod && !player.mod))
+                  }
                 />
               </CardContent>
             </Card>
@@ -88,6 +111,11 @@ export default async function TournamentPlayersCards({
       </CollapsibleContent>
     </Collapsible>
   );
+
+  function isLastMod(player: TournamentPlayer) {
+    if (!players) return false;
+    return players.filter((p) => p.mod).length === 1 && player.mod;
+  }
 
   async function fetchTournamentPlayers(): Promise<TournamentPlayer[] | null> {
     try {
@@ -124,7 +152,8 @@ export default async function TournamentPlayersCards({
             )
           )
         )
-        .where(eq(tournamentPlayersTable.tournamentId, tournament.id));
+        .where(eq(tournamentPlayersTable.tournamentId, tournament.id))
+        .orderBy(tournamentPlayersTable.createdAt);
       return players as TournamentPlayer[];
     } catch (e) {
       console.error(e);

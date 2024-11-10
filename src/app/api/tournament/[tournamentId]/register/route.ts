@@ -1,13 +1,13 @@
 import { HttpStatusCode } from 'axios';
-import { sql } from 'drizzle-orm';
+import { count, eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { db } from '@/db';
-import { tournamentPlayersTable, usersTable } from '@/db/schema';
+import { tournamentPlayersTable, tournamentsTable } from '@/db/schema';
 import { getUser } from '@/lib/auth';
 
 export const POST = async (
-  req: Request,
+  _req: Request,
   { params }: { params: { tournamentId: string } }
 ) => {
   try {
@@ -18,6 +18,30 @@ export const POST = async (
         { message: 'Unauthorized' },
         { status: HttpStatusCode.Unauthorized }
       );
+
+    const [[tournament], [players]] = await Promise.all([
+      db
+        .select({
+          maxPlayers: tournamentsTable.maxPlayers,
+          waitlist: tournamentsTable.waitlist,
+        })
+        .from(tournamentsTable)
+        .where(eq(tournamentsTable.id, tournamentId)),
+      db
+        .select({
+          count: count(),
+        })
+        .from(tournamentPlayersTable)
+        .where(eq(tournamentPlayersTable.tournamentId, tournamentId)),
+    ]);
+
+    if (players.count >= tournament.maxPlayers && !tournament.waitlist) {
+      return Response.json(
+        { message: 'Tournament is full' },
+        { status: HttpStatusCode.BadRequest }
+      );
+    }
+
     await db
       .insert(tournamentPlayersTable)
       .values({

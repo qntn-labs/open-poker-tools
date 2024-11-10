@@ -41,6 +41,7 @@ export default async function ViewTournamentPage({
           id: tournamentsTable.id,
           name: tournamentsTable.name,
           date: tournamentsTable.date,
+          waitlist: tournamentsTable.waitlist,
           startTime: tournamentsTable.startTime,
           endTime: tournamentsTable.endTime,
           buyIn: tournamentsTable.buyIn,

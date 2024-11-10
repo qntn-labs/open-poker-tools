@@ -88,8 +88,15 @@ async function TournamentCard({ tournament }: { tournament: TournamentCard }) {
             )}
             {/* <Separator orientation='vertical' /> */}
             <CardDescription tabIndex={0} className='text-end'>
-              {tournament.currentPlayers}/
-              {tournament.maxPlayers ? tournament.maxPlayers : '∞'}
+              {tournament.maxPlayers
+                ? `${
+                    tournament.currentPlayers > tournament.maxPlayers
+                      ? `(+${
+                          tournament.currentPlayers - tournament.maxPlayers
+                        }) ${tournament.maxPlayers}`
+                      : tournament.currentPlayers
+                  }/${tournament.maxPlayers}`
+                : `${tournament.maxPlayers}/∞}`}
             </CardDescription>
           </div>
         </CardHeader>
