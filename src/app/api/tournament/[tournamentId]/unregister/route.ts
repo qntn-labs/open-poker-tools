@@ -49,11 +49,11 @@ export const POST = async (
       // Count mods in the series
       const [queryModCount] = await db
         .select({
-          modCount: sql<number>`SUM(CASE WHEN ${tournamentPlayersTable.isModerator} = true THEN 1 ELSE 0 END`,
+          modCount: sql<string>`SUM(CASE WHEN ${tournamentPlayersTable.isModerator} = true THEN 1 ELSE 0 END)`,
         })
         .from(tournamentPlayersTable)
         .where(eq(tournamentPlayersTable.tournamentId, tournamentId));
-      if (queryModCount.modCount === 1) {
+      if (parseInt(queryModCount.modCount) === 1) {
         return Response.json(
           { message: 'Cannot unregister the last moderator' },
           { status: HttpStatusCode.BadRequest }
