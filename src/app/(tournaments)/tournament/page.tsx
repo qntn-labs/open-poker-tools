@@ -47,7 +47,7 @@ export default function CreateTournamentPage() {
     },
     resolver: zodResolver(createTournamentSchema),
   });
-  const { handleSubmit, watch, setValue, formState } = form;
+  const { handleSubmit, watch, setValue } = form;
 
   useEffect(() => {
     if (watch('knockoutBounty') === 0)
@@ -134,7 +134,7 @@ export default function CreateTournamentPage() {
               control={form.control}
               name='structureId'
               render={({ field }) => (
-                <OPTFormItem label='Structure' required>
+                <OPTFormItem label='Structure'>
                   <div className='flex items-center gap-2'>
                     <DynamicCombobox
                       className='flex-grow'

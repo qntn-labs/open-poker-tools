@@ -90,7 +90,9 @@ export default async function TournamentDetails({
                   defaultValue={tournament.structure ?? ''}
                   readOnly
                 />
-                <StructureModalButton structureId={tournament.structureId} />
+                {!!tournament.structureId && (
+                  <StructureModalButton structureId={tournament.structureId} />
+                )}
               </div>
             </OPTReadOnlyField>
             <div className='grid grid-cols-2 min-h-20'>

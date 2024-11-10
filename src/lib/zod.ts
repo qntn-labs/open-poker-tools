@@ -125,9 +125,7 @@ export const createTournamentSchema = object({
     .number()
     .min(2, 'Final table size cannot be less than 2'),
   seriesId: coerce.number().nullable().optional(),
-  structureId: number({
-    message: 'Structure is required',
-  }),
+  structureId: number().nullable().optional(),
 })
   .transform((data) => ({
     ...data,

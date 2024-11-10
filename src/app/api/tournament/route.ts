@@ -11,7 +11,7 @@ import {
 import { getUser } from '@/lib/auth';
 import { createTournamentSchema } from '@/lib/zod';
 
-export const POST = async (req: Request, res: Response) => {
+export const POST = async (req: Request) => {
   try {
     const user = await getUser();
 

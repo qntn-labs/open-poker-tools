@@ -45,7 +45,11 @@ export default async function TournamentPlayersCards({
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className='flex gap-2'>
-          {isMod && <Button variant='default'>Add player</Button>}
+          {isMod && (
+            <Button variant='default' disabled>
+              Add player
+            </Button>
+          )}
           {user && !players.some((p) => p.id === user.playerId) && (
             <TournamentRegisterButton tournamentId={tournament.id} />
           )}

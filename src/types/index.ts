@@ -95,11 +95,11 @@ export type Tournament = {
   startingStack: number;
   finalTableSize: number;
   seriesId: number | null;
-  structureId: number;
+  structureId: number | null;
 };
 
 export interface TournamentInfo extends Tournament {
-  structure: string;
+  structure: string | null;
   series: string | null;
   locationId: number | null;
 }

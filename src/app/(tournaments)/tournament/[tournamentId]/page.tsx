@@ -64,7 +64,7 @@ export default async function ViewTournamentPage({
           locationId: seriesTable.locationId,
         })
         .from(tournamentsTable)
-        .innerJoin(
+        .leftJoin(
           structuresTable,
           eq(tournamentsTable.structureId, structuresTable.id)
         )

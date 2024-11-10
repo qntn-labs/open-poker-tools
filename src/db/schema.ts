@@ -188,9 +188,7 @@ export const tournamentsTable = pgTable('tournament', {
   finalTableSize: integer('final_table_size').notNull().default(9),
   seriesId: integer('series_id').references(() => seriesTable.id),
   locationId: integer('location_id').references(() => locationsTable.id),
-  structureId: integer('structure_id')
-    .notNull()
-    .references(() => structuresTable.id),
+  structureId: integer('structure_id').references(() => structuresTable.id),
   createdAt: timestamp('created_at', {
     withTimezone: true,
     mode: 'date',
