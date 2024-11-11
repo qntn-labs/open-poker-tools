@@ -1,10 +1,12 @@
+import { HttpStatusCode } from 'axios';
+import { asc, ilike } from 'drizzle-orm';
+import { NextRequest } from 'next/server';
+import { z } from 'zod';
+
 import { db } from '@/db';
 import { levelsTable, structuresTable } from '@/db/schema';
 import { createStructureSchema } from '@/lib/zod';
-import { Level, Structure } from '@/types';
-import { HttpStatusCode } from 'axios';
-import { asc, eq, ilike, or } from 'drizzle-orm';
-import { z } from 'zod';
+import { Level } from '@/types';
 
 export const POST = async (req: Request) => {
   try {
@@ -65,9 +67,10 @@ export const POST = async (req: Request) => {
   }
 };
 
-export const GET = async (req: Request) => {
+export const GET = async (req: NextRequest) => {
   try {
-    const query = new URL(req.url).searchParams.get('query');
+    const searchParams = req.nextUrl.searchParams;
+    const query = searchParams.get('query');
     const structures = await db
       .select({
         id: structuresTable.id,

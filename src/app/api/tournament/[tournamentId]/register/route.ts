@@ -1,5 +1,5 @@
 import { HttpStatusCode } from 'axios';
-import { count, eq } from 'drizzle-orm';
+import { and, count, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { db } from '@/db';
@@ -7,11 +7,10 @@ import { tournamentPlayersTable, tournamentsTable } from '@/db/schema';
 import { getUser } from '@/lib/auth';
 
 export const POST = async (
-  _req: Request,
+  req: Request,
   { params }: { params: { tournamentId: string } }
 ) => {
   try {
-    const tournamentId = z.coerce.number().min(1).parse(params.tournamentId);
     const user = await getUser();
     if (!user)
       return Response.json(
@@ -19,7 +18,44 @@ export const POST = async (
         { status: HttpStatusCode.Unauthorized }
       );
 
-    const [[tournament], [players]] = await Promise.all([
+    const body = (await req.json().catch(() => {})) ?? {};
+    const playerId = body.playerId ?? user.playerId;
+    const tournamentId = z.coerce.number().min(1).parse(params.tournamentId);
+
+    const players = await db
+      .select({
+        playerId: tournamentPlayersTable.playerId,
+        mod: tournamentPlayersTable.isModerator,
+      })
+      .from(tournamentPlayersTable)
+      .where(
+        and(
+          eq(tournamentPlayersTable.tournamentId, tournamentId),
+          inArray(tournamentPlayersTable.playerId, [playerId, user.playerId])
+        )
+      );
+
+    // If the user is registering another player, they must be a mod
+    if (
+      playerId !== user.playerId &&
+      !players.find((p) => p.playerId === user.playerId && p.mod)
+    ) {
+      return Response.json(
+        { message: 'Unauthorized' },
+        { status: HttpStatusCode.Unauthorized }
+      );
+    }
+
+    // If the player is already registered, return an error
+    if (players.find((p) => p.playerId === playerId)) {
+      return Response.json(
+        { message: 'Player already registered' },
+        { status: HttpStatusCode.BadRequest }
+      );
+    }
+
+    // Check if the tournament is full
+    const [[tournament], [currentPlayers]] = await Promise.all([
       db
         .select({
           maxPlayers: tournamentsTable.maxPlayers,
@@ -35,7 +71,7 @@ export const POST = async (
         .where(eq(tournamentPlayersTable.tournamentId, tournamentId)),
     ]);
 
-    if (players.count >= tournament.maxPlayers && !tournament.waitlist) {
+    if (currentPlayers.count >= tournament.maxPlayers && !tournament.waitlist) {
       return Response.json(
         { message: 'Tournament is full' },
         { status: HttpStatusCode.BadRequest }
@@ -46,7 +82,7 @@ export const POST = async (
       .insert(tournamentPlayersTable)
       .values({
         tournamentId,
-        playerId: user.playerId,
+        playerId,
       })
       .onConflictDoNothing();
     return Response.json({ message: 'Player registered' });

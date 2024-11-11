@@ -1,9 +1,11 @@
-import { db } from '@/db';
-import { locationsTable } from '@/db/schema';
-import { createLocationSchema } from '@/lib/zod';
 import { HttpStatusCode } from 'axios';
 import { asc, ilike, or } from 'drizzle-orm';
 import { ZodError } from 'zod';
+
+import { db } from '@/db';
+import { locationsTable } from '@/db/schema';
+import { createLocationSchema } from '@/lib/zod';
+import { NextRequest } from 'next/server';
 
 export const POST = async (req: Request) => {
   try {
@@ -36,9 +38,10 @@ export const POST = async (req: Request) => {
   }
 };
 
-export const GET = async (req: Request) => {
+export const GET = async (req: NextRequest) => {
   try {
-    const query = new URL(req.url).searchParams.get('query');
+    const searchParams = req.nextUrl.searchParams;
+    const query = searchParams.get('query');
     const locations = await db
       .select({
         id: locationsTable.id,

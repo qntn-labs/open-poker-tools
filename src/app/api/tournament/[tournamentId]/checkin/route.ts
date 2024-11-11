@@ -1,15 +1,26 @@
-import { db } from '@/db';
-import { tournamentRankingsTable } from '@/db/schema';
 import { HttpStatusCode } from 'axios';
+import { and, eq, inArray } from 'drizzle-orm';
+
+import { db } from '@/db';
+import { tournamentPlayersTable, tournamentRankingsTable } from '@/db/schema';
+import { getUser } from '@/lib/auth';
 
 export const POST = async (
   req: Request,
   { params }: { params: { tournamentId: string } }
 ) => {
   try {
+    const user = await getUser();
+    if (!user)
+      return Response.json(
+        { message: 'Unauthorized' },
+        { status: HttpStatusCode.Unauthorized }
+      );
+
     const body = await req.json();
-    const playerId = body.playerId;
+    const playerId = body.playerId ?? user.playerId;
     const tournamentId = parseInt(params.tournamentId);
+
     if (isNaN(tournamentId))
       return Response.json(
         { body: 'Invalid tournament ID' },
@@ -25,16 +36,36 @@ export const POST = async (
         { body: 'Invalid player ID' },
         { status: HttpStatusCode.BadRequest }
       );
-    const created = await db
+
+    const players = await db
+      .select({
+        playerId: tournamentPlayersTable.playerId,
+        mod: tournamentPlayersTable.isModerator,
+      })
+      .from(tournamentPlayersTable)
+      .where(
+        and(
+          eq(tournamentPlayersTable.tournamentId, tournamentId),
+          inArray(tournamentPlayersTable.playerId, [playerId, user.playerId])
+        )
+      );
+
+    // Current user must be a mod to check players in
+    if (!players.find((p) => p.playerId === user.playerId && p.mod)) {
+      return Response.json(
+        { message: 'Unauthorized' },
+        { status: HttpStatusCode.Unauthorized }
+      );
+    }
+
+    await db
       .insert(tournamentRankingsTable)
       .values({ playerId, tournamentId })
-      .returning();
-    if (created)
-      return Response.json(
-        { body: 'Player checked in' },
-        { status: HttpStatusCode.Created }
-      );
-    throw new Error('Failed to check in player');
+      .onConflictDoNothing();
+    return Response.json(
+      { body: 'Player checked in' },
+      { status: HttpStatusCode.Created }
+    );
   } catch (e) {
     console.error(e);
     return Response.json(

@@ -1,33 +1,54 @@
+'use client';
+
+import { format } from 'date-fns';
+import { CalendarIcon, ChevronsUpDown } from 'lucide-react';
+import { useEffect, useState } from 'react';
+
+import StructureModalButton from '@/components/modals/tournament/StructureModalButton';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Collapsible,
-  CollapsibleTrigger,
   CollapsibleContent,
+  CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import { ChevronsUpDown, CalendarIcon } from 'lucide-react';
-import { format } from 'date-fns';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import StructureModalButton from '@/components/modals/tournament/StructureModalButton';
 import OPTReadOnlyField from '@/components/ui/OPTReadOnlyField';
 import { Tournament, TournamentInfo } from '@/types';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
 
 interface TournamentDetails extends Tournament {
   series: string;
   structure: string;
 }
 
-export default async function TournamentDetails({
+export default function TournamentDetails({
   tournament,
 }: {
   tournament: TournamentInfo;
 }) {
+  const [isOpen, setIsOpen] = useState(false);
+  useEffect(() => {
+    const open = localStorage.getItem('ui.tournament.details.open');
+    setIsOpen(open === 'true');
+  }, []);
+
+  function setIsOpenAndSave(open: boolean) {
+    setIsOpen(open);
+    localStorage.setItem('ui.tournament.details.open', open.toString());
+  }
+
+  const [parent, enableAnimations] = useAutoAnimate();
+
   if (!tournament) {
     return <section className='text-lg'>Tournament details not found</section>;
   }
 
   return (
-    <Collapsible className='flex flex-col items-stretch gap-8 my-4'>
+    <Collapsible
+      className='flex flex-col items-stretch gap-8 my-4'
+      open={isOpen}
+      onOpenChange={(open) => setIsOpenAndSave(open)}>
       <CollapsibleTrigger asChild>
         <div className='flex justify-center items-center'>
           <h1 className='text-xl'>Tournament details</h1>
@@ -36,7 +57,7 @@ export default async function TournamentDetails({
           </Button>
         </div>
       </CollapsibleTrigger>
-      <CollapsibleContent>
+      <CollapsibleContent ref={parent}>
         <div className='grid gap-2'>
           <div className='grid grid-cols-8 gap-4'>
             <OPTReadOnlyField label='Tournament name' className='col-span-4'>

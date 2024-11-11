@@ -1,29 +1,37 @@
+import { HttpStatusCode } from 'axios';
+import { and, asc, eq, exists, ilike, notExists } from 'drizzle-orm';
+import { NextRequest } from 'next/server';
+import { z } from 'zod';
+
 import { db } from '@/db';
 import {
   playersTable,
   seriesPlayersTable,
-  seriesTable,
   tournamentPlayersTable,
 } from '@/db/schema';
-import { HttpStatusCode } from 'axios';
-import { ilike, asc, eq, notExists, and, inArray, exists } from 'drizzle-orm';
-import { z } from 'zod';
 
-export const GET = async (req: Request) => {
+export const dynamic = 'force-dynamic';
+export const GET = async (req: NextRequest) => {
   try {
-    const query = new URL(req.url).searchParams.get('query');
+    const searchParams = req.nextUrl.searchParams;
+    const query = searchParams.get('query') || '';
     const objectType = z
       .enum(['series', 'tournament'])
-      .parse(new URL(req.url).searchParams.get('objectType'));
+      .nullable()
+      .optional()
+      .parse(searchParams.get('objectType'));
     const objectId = z.coerce
       .number()
       .nullable()
-      .parse(new URL(req.url).searchParams.get('objectId'));
-    const operator = z
-      .enum(['in', 'notIn'])
+      .parse(searchParams.get('objectId'));
+    const operator = searchParams.has('operator')
+      ? z.enum(['in', 'notIn']).parse(searchParams.get('operator'))
+      : 'in';
+    const limit = z.coerce
+      .number()
       .nullable()
-      .default('in')
-      .parse(new URL(req.url).searchParams.get('operator'));
+      .optional()
+      .parse(searchParams.get('limit'));
 
     //! Initial query
     let sql = db
@@ -41,7 +49,9 @@ export const GET = async (req: Request) => {
           .execute()
       );
 
-    const whereClauses = [ilike(playersTable.nickname, `%${query}%`)];
+    const whereClauses = query
+      ? [ilike(playersTable.nickname, `%${query}%`)]
+      : [];
 
     const fnExistsOrNot = operator === 'in' ? exists : notExists;
     switch (objectType) {
@@ -81,11 +91,14 @@ export const GET = async (req: Request) => {
 
     //! Not removable conditions
     sql.where(and(...whereClauses)).orderBy(asc(playersTable.nickname));
+    if (limit) sql.limit(limit);
     const locations = await sql.execute();
     return Response.json(locations);
   } catch (error) {
+    // TODO: Logger
+    console.error(error);
     return Response.json(
-      { errors: ['An error occurred while fetching locations'] },
+      { errors: ['An error occurred while fetching players'] },
       { status: HttpStatusCode.InternalServerError }
     );
   }

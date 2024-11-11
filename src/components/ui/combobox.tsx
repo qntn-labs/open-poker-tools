@@ -199,7 +199,7 @@ export function DynamicCombobox({
                 <ScrollArea>
                   <div className='max-h-80'>
                     {isFetching && items.length > 0 && (
-                      <CommandItem disabled>Filtering locations...</CommandItem>
+                      <CommandItem disabled>Filtering...</CommandItem>
                     )}
                     {items.map((item) => (
                       <CommandItem

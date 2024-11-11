@@ -1,25 +1,22 @@
-import { db } from '@/db';
-import {
-  tournamentPlayersTable,
-  usersTable,
-  playersTable,
-  tournamentRankingsTable,
-} from '@/db/schema';
-import {
-  Collapsible,
-  CollapsibleTrigger,
-  CollapsibleContent,
-} from '@/components/ui/collapsible';
 import { and, eq, sql } from 'drizzle-orm';
-import { ChevronsUpDown, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
+
+import TournamentRegisterButton from '@/components/tournaments/RegisterButton';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TournamentInfo } from '@/types';
-import PlayerCardButtons from './PlayerCardButtons';
-import { TournamentPlayer } from '@/types';
+import { db } from '@/db';
+import {
+  playersTable,
+  tournamentPlayersTable,
+  tournamentRankingsTable,
+  usersTable,
+} from '@/db/schema';
 import { getUser } from '@/lib/auth';
-import TournamentRegisterButton from '@/components/tournaments/RegisterButton';
 import { cn } from '@/lib/utils';
+import { TournamentInfo, TournamentPlayer } from '@/types';
+import AddPlayerButton from '@components/tournaments/AddPlayerButton';
+
+import PlayerCardButtons from './PlayerCardButtons';
 
 export default async function TournamentPlayersCards({
   tournament,
@@ -35,81 +32,66 @@ export default async function TournamentPlayersCards({
   const isMod = players.find((p) => p.id === user?.playerId)?.mod ?? false;
 
   return (
-    <Collapsible defaultOpen={true}>
-      <CollapsibleTrigger asChild>
-        <div className='flex justify-center items-center'>
-          <h1 className='text-xl'>Players</h1>
-          <Button variant='ghost' className='p-2'>
-            <ChevronsUpDown size={16} />
-          </Button>
-        </div>
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <div className='flex gap-2'>
-          {isMod && (
+    <>
+      <div className='flex justify-center items-center'>
+        <h1 className='text-xl'>Players</h1>
+      </div>
+      <div className='flex gap-2'>
+        {isMod && <AddPlayerButton tournamentId={tournament.id} />}
+        {user &&
+          !players.some((p) => p.id === user.playerId) &&
+          (!tournament.waitlist && players.length >= tournament.maxPlayers ? (
             <Button variant='default' disabled>
-              Add player
+              Register
             </Button>
-          )}
-          {user &&
-            !players.some((p) => p.id === user.playerId) &&
-            (players.length >= tournament.maxPlayers ? (
-              <Button variant='default' disabled>
-                Register
-              </Button>
-            ) : (
-              <TournamentRegisterButton tournamentId={tournament.id} />
-            ))}
-        </div>
-        <div className='grid gap-2 grid-cols:2 md:grid-cols-3 lg:grid-cols-4 my-4'>
-          {players.length === 0 && (
-            <section className='text-lg flex items-center justify-center col-span-2 md:col-span-3 lg:col-span-4'>
-              No players registered
-            </section>
-          )}
-          {players.map((player, i) => (
-            <Card
-              key={player.name}
-              className={cn({
-                'bg-secondary': i >= tournament.maxPlayers,
-              })}>
-              <CardHeader>
-                <CardTitle className='flex flex-row items-center gap-2'>
-                  {player.name}
-                  {player.mod && (
-                    <ShieldCheck
-                      aria-label='Moderator'
-                      size={16}
-                      color='green'
-                    />
-                  )}
-                  {i >= tournament.maxPlayers && (
-                    <sup className='text-sm text-secondary-foreground'>
-                      waitlist ({i - tournament.maxPlayers + 1}/
-                      {players.length - tournament.maxPlayers})
-                    </sup>
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className='flex gap-2 justify-end'>
-                <PlayerCardButtons
-                  tournamentId={tournament.id}
-                  player={player}
-                  isMod={isMod}
-                  // Can unregister if the player is not the last mod
-                  // And the current user is moderator or the player is the current user
-                  // Moderators can't unregister other moderators
-                  canUnregister={
-                    !isLastMod(player) &&
-                    (player.id === user?.playerId || (isMod && !player.mod))
-                  }
-                />
-              </CardContent>
-            </Card>
+          ) : (
+            <TournamentRegisterButton tournamentId={tournament.id} />
           ))}
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+      </div>
+      <div className='grid gap-2 grid-cols:2 md:grid-cols-3 lg:grid-cols-4 my-4'>
+        {players.length === 0 && (
+          <section className='text-lg flex items-center justify-center col-span-2 md:col-span-3 lg:col-span-4'>
+            No players registered
+          </section>
+        )}
+        {players.map((player, i) => (
+          <Card
+            key={player.id}
+            className={cn({
+              'bg-secondary': i >= tournament.maxPlayers,
+            })}>
+            <CardHeader>
+              <CardTitle className='flex flex-row items-center gap-2'>
+                {player.name}
+                {player.mod && (
+                  <ShieldCheck aria-label='Moderator' size={16} color='green' />
+                )}
+                {i >= tournament.maxPlayers && (
+                  <sup className='text-sm text-secondary-foreground'>
+                    waitlist ({i - tournament.maxPlayers + 1}/
+                    {players.length - tournament.maxPlayers})
+                  </sup>
+                )}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className='flex gap-2 justify-end'>
+              <PlayerCardButtons
+                tournamentId={tournament.id}
+                player={player}
+                isMod={isMod}
+                // Can unregister if the player is not the last mod
+                // And the current user is moderator or the player is the current user
+                // Moderators can't unregister other moderators
+                canUnregister={
+                  !isLastMod(player) &&
+                  (player.id === user?.playerId || (isMod && !player.mod))
+                }
+              />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </>
   );
 
   function isLastMod(player: TournamentPlayer) {

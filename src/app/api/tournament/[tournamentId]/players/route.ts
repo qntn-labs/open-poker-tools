@@ -1,12 +1,13 @@
+import { and, eq, sql } from 'drizzle-orm';
+
 import { db } from '@/db';
 import {
-  tournamentPlayersTable,
   playersTable,
+  tournamentPlayersTable,
   tournamentRankingsTable,
   usersTable,
 } from '@/db/schema';
 import { TournamentPlayer } from '@/types';
-import { sql, eq, and } from 'drizzle-orm';
 
 export const GET = async (
   req: Request,
@@ -45,7 +46,7 @@ export const GET = async (
         )
       )
       .where(eq(tournamentPlayersTable.tournamentId, tournamentId));
-    return Response.json({ data: players as TournamentPlayer[] });
+    return Response.json(players as TournamentPlayer[]);
   } catch (e) {
     console.error(e);
     return Response.json(
