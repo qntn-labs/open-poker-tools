@@ -108,6 +108,7 @@ interface DynamicComboboxProps {
   width?: React.CSSProperties['width'];
   value?: string;
   className?: string;
+  disabled?: boolean;
 }
 
 export function DynamicCombobox({
@@ -120,6 +121,7 @@ export function DynamicCombobox({
   width,
   value = '',
   className,
+  disabled = false,
 }: DynamicComboboxProps) {
   const [open, setOpen] = React.useState<boolean>(false);
   const [items, setItems] = React.useState<
@@ -168,7 +170,7 @@ export function DynamicCombobox({
   return (
     <div className={className}>
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
+        <PopoverTrigger disabled={disabled} asChild>
           <Button
             variant='outline'
             role='combobox'
