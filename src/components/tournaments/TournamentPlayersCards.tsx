@@ -1,38 +1,67 @@
-import { and, eq, sql } from 'drizzle-orm';
+'use client';
+
+import axios from 'axios';
 import { ShieldCheck } from 'lucide-react';
 
 import TournamentRegisterButton from '@/components/tournaments/RegisterButton';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { db } from '@/db';
-import {
-  playersTable,
-  tournamentPlayersTable,
-  tournamentRankingsTable,
-  usersTable,
-} from '@/db/schema';
-import { getUser } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 import { TournamentInfo, TournamentPlayer } from '@/types';
+import { useSession } from '@components/SessionContext';
 import AddPlayerButton from '@components/tournaments/AddPlayerButton';
+import PlayerCardButtons from '@components/tournaments/PlayerCardButtons';
+import { Skeleton } from '@components/ui/skeleton';
+import { useQuery } from '@tanstack/react-query';
 
-import PlayerCardButtons from './PlayerCardButtons';
-
-export default async function TournamentPlayersCards({
+export default function TournamentPlayersCards({
   tournament,
 }: {
   tournament: TournamentInfo;
 }) {
-  const players = await fetchTournamentPlayers();
+  const {
+    data: players,
+    isPending,
+    isError,
+  } = useQuery({
+    queryKey: ['tournament', tournament.id],
+    queryFn: () => {
+      if (!tournament?.id) return null;
+      return fetchTournamentPlayers();
+    },
+    refetchInterval: 30_000, // Update every 30 seconds
+  });
 
-  if (!players)
-    return <section className='text-lg'>No players registered</section>;
+  const { user } = useSession();
 
-  const user = await getUser();
+  if (isPending)
+    return (
+      <section>
+        <div className='flex justify-center items-center'>
+          <h1 className='text-xl'>Players</h1>
+        </div>
+        <div className='mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4'>
+          {[...Array(5)].map((_, i) => (
+            <div
+              key={i}
+              className='border rounded-lg p-4 flex flex-col items-start space-y-4'>
+              <div className='flex justify-between w-full h-16'>
+                <Skeleton className='h-6 w-24' /> {/* Player name */}
+                <Skeleton className='h-4 w-20' /> {/* Waitlist status */}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+
+  if (isError || !players)
+    return <section className='text-lg'>Error loading players</section>;
+
   const isMod = players.find((p) => p.id === user?.playerId)?.mod ?? false;
 
   return (
-    <>
+    <section>
       <div className='flex justify-center items-center'>
         <h1 className='text-xl'>Players</h1>
       </div>
@@ -50,9 +79,9 @@ export default async function TournamentPlayersCards({
       </div>
       <div className='grid gap-2 grid-cols:2 md:grid-cols-3 lg:grid-cols-4 my-4'>
         {players.length === 0 && (
-          <section className='text-lg flex items-center justify-center col-span-2 md:col-span-3 lg:col-span-4'>
+          <div className='text-lg flex items-center justify-center col-span-2 md:col-span-3 lg:col-span-4'>
             No players registered
-          </section>
+          </div>
         )}
         {players.map((player, i) => (
           <Card
@@ -91,7 +120,7 @@ export default async function TournamentPlayersCards({
           </Card>
         ))}
       </div>
-    </>
+    </section>
   );
 
   function isLastMod(player: TournamentPlayer) {
@@ -101,43 +130,12 @@ export default async function TournamentPlayersCards({
 
   async function fetchTournamentPlayers(): Promise<TournamentPlayer[] | null> {
     try {
-      const players = await db
-        .select({
-          id: tournamentPlayersTable.playerId,
-          name: playersTable.nickname,
-          mod: tournamentPlayersTable.isModerator,
-          checkedIn: sql<boolean>`CAST(CASE WHEN ${tournamentRankingsTable.playerId} IS NOT NULL THEN 1 ELSE 0 END AS BOOLEAN)`,
-          position: tournamentRankingsTable.position,
-          prize: tournamentRankingsTable.prize,
-          bounty: tournamentRankingsTable.bounty,
-          koCount: tournamentRankingsTable.koCount,
-        })
-        .from(tournamentPlayersTable)
-        .innerJoin(
-          playersTable,
-          eq(tournamentPlayersTable.playerId, playersTable.id)
-        )
-        .leftJoin(
-          usersTable,
-          eq(tournamentPlayersTable.playerId, usersTable.playerId)
-        )
-        .leftJoin(
-          tournamentRankingsTable,
-          and(
-            eq(
-              tournamentPlayersTable.playerId,
-              tournamentRankingsTable.playerId
-            ),
-            eq(
-              tournamentPlayersTable.tournamentId,
-              tournamentRankingsTable.tournamentId
-            )
-          )
-        )
-        .where(eq(tournamentPlayersTable.tournamentId, tournament.id))
-        .orderBy(tournamentPlayersTable.createdAt);
-      return players as TournamentPlayer[];
+      const { data } = await axios.get(
+        `/api/tournament/${tournament.id}/players`
+      );
+      return data;
     } catch (e) {
+      if (axios.isAxiosError(e) && e.response?.status === 404) return [];
       console.error(e);
       return null;
     }
