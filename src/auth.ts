@@ -17,14 +17,14 @@ export const lucia = new Lucia(adapter, {
   getUserAttributes: (attributes) => {
     return {
       // attributes has the type of DatabaseUserAttributes
-      id: attributes.id,
+      userId: attributes.userId,
       playerId: attributes.playerId,
       username: attributes.email,
     };
   },
   getSessionAttributes: (attributes) => {
     return {
-      id: attributes.id,
+      userId: attributes.userId,
       playerId: attributes.playerId,
       email: attributes.email,
     };
@@ -42,7 +42,7 @@ declare module 'lucia' {
 }
 
 interface DatabaseUserAttributes {
-  id: number;
+  userId: number;
   playerId: number;
   email: string;
 }

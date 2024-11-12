@@ -8,6 +8,8 @@ import Header from '@/components/Header';
 import MaxWidthWrapper from '@/components/MaxWidthWrapper';
 import Providers from '@/components/Providers';
 import { Toaster } from '@/components/ui/sonner';
+import { SessionProvider } from '@components/SessionContext';
+import { validateRequest } from '@lib/auth';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -17,29 +19,32 @@ export const metadata: Metadata = {
     'Open Poker Tools is a set of tools to help you with your poker games. It includes a tournament manager, an equity calculator and a hand tracker.',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const session = await validateRequest();
   return (
     <html lang='en'>
       <body className={inter.className}>
-        <a
-          href='#main'
-          className='sr-only focus:not-sr-only absolute top-0 left-0 inline'>
-          Skip to main content
-        </a>
-        <MaxWidthWrapper className='min-h-dvh flex flex-col'>
-          <Header />
-          <Providers>
-            <main id='main' className='flex flex-col flex-grow'>
-              {children}
-            </main>
-          </Providers>
-          <Footer />
-        </MaxWidthWrapper>
-        <Toaster />
+        <SessionProvider value={session}>
+          <a
+            href='#main'
+            className='sr-only focus:not-sr-only absolute top-0 left-0 inline'>
+            Skip to main content
+          </a>
+          <MaxWidthWrapper className='min-h-dvh flex flex-col'>
+            <Header />
+            <Providers>
+              <main id='main' className='flex flex-col flex-grow'>
+                {children}
+              </main>
+            </Providers>
+            <Footer />
+          </MaxWidthWrapper>
+          <Toaster />
+        </SessionProvider>
       </body>
     </html>
   );

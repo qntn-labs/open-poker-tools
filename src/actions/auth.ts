@@ -2,14 +2,14 @@
 
 import { count, eq } from 'drizzle-orm';
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
 import { lucia } from '@/auth';
 import { db } from '@/db';
 import { playersTable, usersTable } from '@/db/schema';
-import { comparePasswords, hashPassword } from '@/lib/passwords';
 import { validateRequest } from '@/lib/auth';
-import { redirect } from 'next/navigation';
+import { comparePasswords, hashPassword } from '@/lib/passwords';
 
 const createUserSchema = z
   .object({
@@ -90,11 +90,13 @@ export async function signUpUser(
       .returning({ id: usersTable.id });
 
     const session = await lucia.createSession(createdUser.id, {
-      id: createdUser.id,
+      userId: createdUser.id,
       playerId: createdPlayer.id,
       email,
     });
+
     const sessionCookie = lucia.createSessionCookie(session.id);
+
     cookies().set(
       sessionCookie.name,
       sessionCookie.value,
@@ -158,6 +160,7 @@ export async function signIn(credentials: {
         password: usersTable.password,
       })
       .from(usersTable)
+      .innerJoin(playersTable, eq(usersTable.playerId, playersTable.id))
       .where(eq(usersTable.email, email));
     if (!user) {
       return {
@@ -175,14 +178,14 @@ export async function signIn(credentials: {
       };
     }
 
-    console.log('User', user);
-
     const session = await lucia.createSession(user.id, {
-      id: user.id,
+      userId: user.id,
       email: user.email,
       playerId: user.playerId,
     });
+
     const sessionCookie = lucia.createSessionCookie(session.id);
+
     cookies().set(
       sessionCookie.name,
       sessionCookie.value,
