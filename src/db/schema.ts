@@ -7,7 +7,9 @@ import {
   serial,
   text,
   timestamp,
+  unique,
 } from 'drizzle-orm/pg-core';
+import { enumToPgEnum, Events } from '@/db/types';
 
 // Table of players, a player is someone who can participate in a tournament
 export const playersTable = pgTable('player', {
@@ -99,11 +101,7 @@ export const levelsTable = pgTable(
       mode: 'date',
     }).defaultNow(),
   },
-  (table) => {
-    return {
-      pk: primaryKey({ columns: [table.structureId, table.position] }),
-    };
-  }
+  (table) => [primaryKey({ columns: [table.structureId, table.position] })]
 );
 export type InsertLevel = typeof levelsTable.$inferInsert;
 export type SelectLevel = typeof levelsTable.$inferSelect;
@@ -157,11 +155,7 @@ export const seriesPlayersTable = pgTable(
       mode: 'date',
     }).defaultNow(),
   },
-  (table) => {
-    return {
-      pk: primaryKey({ columns: [table.seriesId, table.playerId] }),
-    };
-  }
+  (table) => [primaryKey({ columns: [table.seriesId, table.playerId] })]
 );
 export type InsertSeriesPlayer = typeof seriesPlayersTable.$inferInsert;
 export type SelectSeriesPlayer = typeof seriesPlayersTable.$inferSelect;
@@ -218,11 +212,7 @@ export const tournamentPlayersTable = pgTable(
       mode: 'date',
     }).defaultNow(),
   },
-  (table) => {
-    return {
-      pk: primaryKey({ columns: [table.tournamentId, table.playerId] }),
-    };
-  }
+  (table) => [primaryKey({ columns: [table.tournamentId, table.playerId] })]
 );
 export type InsertTournamentPlayer = typeof tournamentPlayersTable.$inferInsert;
 export type SelectTournamentPlayer = typeof tournamentPlayersTable.$inferSelect;
@@ -249,11 +239,7 @@ export const tournamentRankingsTable = pgTable(
       mode: 'date',
     }).defaultNow(),
   },
-  (table) => {
-    return {
-      pk: primaryKey({ columns: [table.tournamentId, table.playerId] }),
-    };
-  }
+  (table) => [primaryKey({ columns: [table.tournamentId, table.playerId] })]
 );
 export type InsertTournamentRanking =
   typeof tournamentRankingsTable.$inferInsert;
@@ -277,27 +263,86 @@ const tournamentPrizesTable = pgTable(
       mode: 'date',
     }).defaultNow(),
   },
-  (table) => {
-    return {
-      pk: primaryKey({ columns: [table.tournamentId, table.position] }),
-    };
-  }
+  (table) => [primaryKey({ columns: [table.tournamentId, table.position] })]
 );
 export type InsertTournamentPrize = typeof tournamentPrizesTable.$inferInsert;
 export type SelectTournamentPrize = typeof tournamentPrizesTable.$inferSelect;
 
-// Table of events, an event is an action that happened in a tournament
-export const eventsTable = pgTable('event', {
+// Table of notifications, a notification is a type of message that can be sent to a user
+export const notificationsTable = pgTable('notification', {
+  code: text('code').primaryKey(),
+  title: text('title').notNull(),
+  description: text('description'),
+  message: text('message').notNull(),
+});
+export type InsertNotification = typeof notificationsTable.$inferInsert;
+export type SelectNotification = typeof notificationsTable.$inferSelect;
+
+// Table of notification endpoints, a notification endpoint is a way to send a notification to a user
+export const notificationEndpointsTable = pgTable('notification_endpoint', {
   id: serial('id').primaryKey(),
-  tournamentId: integer('tournament_id')
+  userId: integer('user_id')
     .notNull()
-    .references(() => tournamentsTable.id),
-  type: text('type').notNull(),
-  playerId: integer('player_id').references(() => playersTable.id),
+    .references(() => usersTable.id),
+  method: text('method').notNull(),
+  endpoint: text('endpoint').notNull(),
+  name: text('name').notNull(),
   createdAt: timestamp('created_at', {
     withTimezone: true,
     mode: 'date',
   }).defaultNow(),
+  updatedAt: timestamp('updated_at', {
+    withTimezone: true,
+    mode: 'date',
+  }).defaultNow(),
+});
+export type InsertNotificationEndpoint =
+  typeof notificationEndpointsTable.$inferInsert;
+export type SelectNotificationEndpoint =
+  typeof notificationEndpointsTable.$inferSelect;
+
+// Table of events, an event is something that happens in the application
+export const eventCodeEnum = pgEnum('event_code_enum', enumToPgEnum(Events));
+export const eventsTable = pgTable('event', {
+  code: eventCodeEnum('code').primaryKey(),
+  objectType: text('object_type').notNull(),
+  notifCode: text('notif_code')
+    .notNull()
+    .references(() => notificationsTable.code),
+  title: text('title').notNull(),
+  description: text('description'),
 });
 export type InsertEvent = typeof eventsTable.$inferInsert;
 export type SelectEvent = typeof eventsTable.$inferSelect;
+
+// Table of notification subscriptions, a notification subscription is a way to subscribe to a notification
+export const notificationSubscriptionsTable = pgTable(
+  'notification_subscription',
+  {
+    eventCode: eventCodeEnum('event_code')
+      .notNull()
+      .references(() => eventsTable.code),
+    endpointId: integer('endpoint_id')
+      .notNull()
+      .references(() => notificationEndpointsTable.id),
+    objectId: text('object_id'), // No foreign key because it can be anything, nullable because it can be a global subscription
+    createdAt: timestamp('created_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).defaultNow(),
+    updatedAt: timestamp('updated_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.eventCode, table.endpointId],
+    }),
+    unique().on(table.eventCode, table.endpointId, table.objectId),
+  ]
+);
+export type InsertNotificationSubscription =
+  typeof notificationSubscriptionsTable.$inferInsert;
+export type SelectNotificationSubscription =
+  typeof notificationSubscriptionsTable.$inferSelect;
