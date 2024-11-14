@@ -9,7 +9,8 @@ import {
   timestamp,
   unique,
 } from 'drizzle-orm/pg-core';
-import { enumToPgEnum, Events } from '@/db/types';
+import { OPTEndpointMethod, OPTEvent } from '@/lib/events/types';
+import { enumToPgEnum } from '@/lib/utils';
 
 // Table of players, a player is someone who can participate in a tournament
 export const playersTable = pgTable('player', {
@@ -279,12 +280,16 @@ export type InsertNotification = typeof notificationsTable.$inferInsert;
 export type SelectNotification = typeof notificationsTable.$inferSelect;
 
 // Table of notification endpoints, a notification endpoint is a way to send a notification to a user
+export const endpointMethodEnum = pgEnum(
+  'endpoint_method_enum',
+  enumToPgEnum(OPTEndpointMethod)
+);
 export const notificationEndpointsTable = pgTable('notification_endpoint', {
   id: serial('id').primaryKey(),
   userId: integer('user_id')
     .notNull()
     .references(() => usersTable.id),
-  method: text('method').notNull(),
+  method: endpointMethodEnum('method').notNull(),
   endpoint: text('endpoint').notNull(),
   name: text('name').notNull(),
   createdAt: timestamp('created_at', {
@@ -302,10 +307,9 @@ export type SelectNotificationEndpoint =
   typeof notificationEndpointsTable.$inferSelect;
 
 // Table of events, an event is something that happens in the application
-export const eventCodeEnum = pgEnum('event_code_enum', enumToPgEnum(Events));
+export const eventCodeEnum = pgEnum('event_code_enum', enumToPgEnum(OPTEvent));
 export const eventsTable = pgTable('event', {
   code: eventCodeEnum('code').primaryKey(),
-  objectType: text('object_type').notNull(),
   notifCode: text('notif_code')
     .notNull()
     .references(() => notificationsTable.code),

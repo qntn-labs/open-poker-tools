@@ -1,10 +1,6 @@
-export function enumToPgEnum<T extends Record<string, any>>(
-  myEnum: T
-): [T[keyof T], ...T[keyof T][]] {
-  return Object.values(myEnum).map((value: any) => `${value}`) as any;
-}
+import { SelectNotification, SelectNotificationEndpoint } from '@/db/schema';
 
-export enum Events {
+export enum OPTEvent {
   // Tournament events (tournament)
   GLOBAL_TOURNAMENT_WIN = 'g_tournament_win',
   GLOBAL_TOURNAMENT_CREATE = 'g_tournament_create',
@@ -26,4 +22,20 @@ export enum Events {
   // User events (user)
   GLOBAL_USER_CREATED = 'g_user_created',
   GLOBAL_USER_DELETED = 'g_user_deleted',
+}
+
+export enum OPTEndpointMethod {
+  EMAIL = 'email',
+}
+
+export type EventArgs = {
+  objectId: any;
+} & Record<string, any>;
+
+export default interface Notifier {
+  sendNotifications: (
+    notification: Partial<SelectNotification>,
+    endpoints: Partial<SelectNotificationEndpoint>[],
+    args: EventArgs
+  ) => Promise<void>;
 }

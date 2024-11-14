@@ -66,3 +66,9 @@ export const formatTime = (ms: number): string => {
   if (hours === '00') return `${minutes}:${sec}`;
   return `${hours}:${minutes}:${sec}`;
 };
+
+export function enumToPgEnum<T extends Record<string, any>>(
+  myEnum: T
+): [T[keyof T], ...T[keyof T][]] {
+  return Object.values(myEnum).map((value: any) => `${value}`) as any;
+}
