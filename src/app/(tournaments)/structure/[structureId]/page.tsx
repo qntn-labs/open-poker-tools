@@ -1,14 +1,15 @@
+import { eq } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
+
+import ViewLevelsGrid from '@/components/structure/levels/ViewLevelsGrid';
 import { db } from '@/db';
 import { levelsTable, structuresTable } from '@/db/schema';
-import { eq } from 'drizzle-orm';
 import { Structure } from '@/types';
-import ViewLevelsGrid from '@/components/structure/levels/ViewLevelsGrid';
-export default async function ViewStructurePage({
-  params,
-}: {
-  params: { structureId: string };
-}) {
+
+type Params = Promise<{ structureId: string }>;
+
+export default async function ViewStructurePage(props: { params: Params }) {
+  const params = await props.params;
   const structureId = parseInt(params.structureId);
   if (isNaN(structureId)) {
     notFound();

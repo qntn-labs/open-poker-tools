@@ -16,11 +16,6 @@ import { createSeriesSchema } from '@/lib/zod';
 import { ApiErrorResponse, Series, SeriesFormValues } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-interface CreateSeriesPageProps {
-  title?: string;
-  callback?: (series: Series) => void;
-}
-
 export default function CreateSeriesPage() {
   const form = useForm<SeriesFormValues>({
     defaultValues: {

@@ -1,12 +1,12 @@
 import { HttpStatusCode } from 'axios';
 import { asc, ilike } from 'drizzle-orm';
+import { NextRequest } from 'next/server';
 import { ZodError } from 'zod';
 
 import { db } from '@/db';
 import { seriesPlayersTable, seriesTable } from '@/db/schema';
 import { getUser } from '@/lib/auth';
 import { createSeriesSchema } from '@/lib/zod';
-import { NextRequest } from 'next/server';
 
 export const POST = async (req: Request) => {
   try {

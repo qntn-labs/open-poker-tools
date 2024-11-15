@@ -6,15 +6,15 @@ import { db } from '@/db';
 import { seriesTable, structuresTable, tournamentsTable } from '@/db/schema';
 import { getUser } from '@/lib/auth';
 
+type Params = Promise<{ tournamentId: string }>;
+
 export const GET = async (
   req: NextRequest,
-  {
-    params: { tournamentId },
-  }: {
-    params: { tournamentId: string };
-  }
+  segmentData: { params: Params }
 ) => {
   try {
+    const params = await segmentData.params;
+    const tournamentId = params.tournamentId;
     const user = await getUser();
     const searchParams = req.nextUrl.searchParams;
 

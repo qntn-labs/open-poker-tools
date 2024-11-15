@@ -6,11 +6,11 @@ import { db } from '@/db';
 import { seriesPlayersTable } from '@/db/schema';
 import { getUser } from '@/lib/auth';
 
-export const POST = async (
-  req: Request,
-  { params }: { params: { seriesId: string } }
-) => {
+type Params = Promise<{ seriesId: string }>;
+
+export const POST = async (_req: Request, segmentData: { params: Params }) => {
   try {
+    const params = await segmentData.params;
     const seriesId = z.coerce.number().min(1).parse(params.seriesId);
     const user = await getUser();
     if (!user)

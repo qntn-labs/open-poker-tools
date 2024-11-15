@@ -5,13 +5,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import { EditableDataTable } from '@/components/EditableDataTable';
+import { Icons } from '@/components/Icons';
 import { editableColumns } from '@/components/structure/levels/Columns';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Level } from '@/types';
-import { string } from 'zod';
-import { Icons } from '@/components/Icons';
 
 const emptyLevel: Level = {
   isBreak: false,

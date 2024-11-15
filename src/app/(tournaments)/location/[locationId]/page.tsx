@@ -7,11 +7,10 @@ import { db } from '@/db';
 import { locationsTable } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 
-export default async function ViewLocationPage({
-  params,
-}: {
-  params: { locationId: string };
-}) {
+type Params = Promise<{ locationId: string }>;
+
+export default async function ViewLocationPage(props: { params: Params }) {
+  const params = await props.params;
   const locationId = parseInt(params.locationId);
   if (isNaN(locationId)) {
     notFound();

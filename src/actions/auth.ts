@@ -97,7 +97,8 @@ export async function signUpUser(
 
     const sessionCookie = lucia.createSessionCookie(session.id);
 
-    cookies().set(
+    const cookieStore = await cookies();
+    cookieStore.set(
       sessionCookie.name,
       sessionCookie.value,
       sessionCookie.attributes
@@ -186,7 +187,8 @@ export async function signIn(credentials: {
 
     const sessionCookie = lucia.createSessionCookie(session.id);
 
-    cookies().set(
+    const cookieStore = await cookies();
+    cookieStore.set(
       sessionCookie.name,
       sessionCookie.value,
       sessionCookie.attributes
@@ -227,7 +229,8 @@ export async function signOut() {
   await lucia.invalidateSession(session.id);
 
   const sessionCookie = lucia.createBlankSessionCookie();
-  cookies().set(
+  const cookieStore = await cookies();
+  cookieStore.set(
     sessionCookie.name,
     sessionCookie.value,
     sessionCookie.attributes

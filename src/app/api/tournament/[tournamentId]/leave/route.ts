@@ -3,11 +3,11 @@ import { tournamentRankingsTable } from '@/db/schema';
 import { HttpStatusCode } from 'axios';
 import { and, eq } from 'drizzle-orm';
 
-export const POST = async (
-  req: Request,
-  { params }: { params: { tournamentId: string } }
-) => {
+type Params = Promise<{ tournamentId: string }>;
+
+export const POST = async (req: Request, segmentData: { params: Params }) => {
   try {
+    const params = await segmentData.params;
     const body = await req.json();
     const playerId = body.playerId;
     const tournamentId = parseInt(params.tournamentId);

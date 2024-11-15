@@ -9,11 +9,11 @@ import {
 } from '@/db/schema';
 import { TournamentPlayer } from '@/types';
 
-export const GET = async (
-  req: Request,
-  { params }: { params: { tournamentId: string } }
-) => {
+type Params = Promise<{ tournamentId: string }>;
+
+export const GET = async (req: Request, segmentData: { params: Params }) => {
   try {
+    const params = await segmentData.params;
     const tournamentId = parseInt(params.tournamentId);
     const players = await db
       .select({

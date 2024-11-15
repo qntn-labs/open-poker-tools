@@ -7,15 +7,11 @@ import { db } from '@/db';
 import { seriesTable, structuresTable, tournamentsTable } from '@/db/schema';
 import { TournamentInfo } from '@/types';
 
-type ViewTournamentPageProps = {
-  params: {
-    tournamentId: string;
-  };
-};
+type Params = Promise<{ tournamentId: string }>;
 
-export default async function ViewTournamentPage({
-  params: { tournamentId },
-}: ViewTournamentPageProps) {
+export default async function ViewTournamentPage(props: { params: Params }) {
+  const params = await props.params;
+  const tournamentId = params.tournamentId;
   if (!tournamentId || isNaN(parseInt(tournamentId))) return notFound();
 
   const tournament = await fetchTournament();

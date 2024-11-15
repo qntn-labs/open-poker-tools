@@ -1,19 +1,20 @@
-import { db } from '@/db';
-import { seriesPlayersTable } from '@/db/schema';
-import { getUser } from '@/lib/auth';
 import { HttpStatusCode } from 'axios';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
+
+import { db } from '@/db';
+import { seriesPlayersTable } from '@/db/schema';
+import { getUser } from '@/lib/auth';
 
 const registerBody = z.object({
   playerId: z.coerce.number().optional().nullable(),
 });
 
-export const POST = async (
-  req: Request,
-  { params }: { params: { seriesId: string } }
-) => {
+type Params = Promise<{ seriesId: string }>;
+
+export const POST = async (req: Request, segmentData: { params: Params }) => {
   try {
+    const params = await segmentData.params;
     const body = registerBody.parse((await req.json().catch(() => {})) ?? {});
     const seriesId = z.coerce.number().min(1).parse(params.seriesId);
     const user = await getUser();

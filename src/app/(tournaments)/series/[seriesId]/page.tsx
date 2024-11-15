@@ -15,11 +15,10 @@ import SeriesRegisterButton from '@/components/series/RegisterButton';
 import { getUser } from '@/lib/auth';
 import SeriesAddPlayerButton from '@/components/series/AddPlayerButton';
 
-export default async function ViewSeriesPage({
-  params,
-}: {
-  params: { seriesId: string };
-}) {
+type Params = Promise<{ seriesId: string }>;
+
+export default async function ViewSeriesPage(props: { params: Params }) {
+  const params = await props.params;
   const seriesAndLocation = await fetchSeries(params.seriesId);
 
   if (seriesAndLocation instanceof Error) {

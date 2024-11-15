@@ -10,11 +10,11 @@ const unregisterBodySchema = z.object({
   playerId: z.coerce.number().min(1).nullable().optional(),
 });
 
-export const POST = async (
-  req: Request,
-  { params }: { params: { tournamentId: string } }
-) => {
+type Params = Promise<{ tournamentId: string }>;
+
+export const POST = async (req: Request, segmentData: { params: Params }) => {
   try {
+    const params = await segmentData.params;
     const tournamentId = z.coerce.number().min(1).parse(params.tournamentId);
     const body = unregisterBodySchema.parse(
       (await req.json().catch(() => {})) ?? {}

@@ -1,18 +1,16 @@
-import { db } from '@/db';
-import { levelsTable, structuresTable } from '@/db/schema';
-import { Structure } from '@/types';
 import { HttpStatusCode } from 'axios';
 import { asc, eq } from 'drizzle-orm';
 
-export const GET = async (
-  req: Request,
-  {
-    params: { structureId },
-  }: {
-    params: { structureId: string };
-  }
-) => {
+import { db } from '@/db';
+import { levelsTable, structuresTable } from '@/db/schema';
+import { Structure } from '@/types';
+
+type Params = Promise<{ structureId: string }>;
+
+export const GET = async (_req: Request, segmentData: { params: Params }) => {
   try {
+    const params = await segmentData.params;
+    const structureId = params.structureId;
     const intStructureId = parseInt(structureId);
     if (isNaN(intStructureId)) {
       return Response.json(

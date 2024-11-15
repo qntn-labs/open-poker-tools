@@ -1,22 +1,17 @@
 'use client';
 
+import axios, { HttpStatusCode } from 'axios';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
+
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { createLocationSchema } from '@/lib/zod';
 import { LocationFormValues } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import axios, { HttpStatusCode } from 'axios';
-import { toast } from 'sonner';
-import { useRouter } from 'next/navigation';
-import { Location } from '@/types';
-
-interface CreateLocationPageProps {
-  title?: string;
-  callback?: (location: Location) => void;
-}
 
 export default function CreateLocationPage() {
   const {

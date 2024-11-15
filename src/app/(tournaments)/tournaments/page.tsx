@@ -18,8 +18,8 @@ import {
   tournamentPlayersTable,
   tournamentsTable,
 } from '@/db/schema';
-import { Tournament } from '@/types';
 import { cn } from '@/lib/utils';
+import { Tournament } from '@/types';
 
 interface TournamentCard extends Partial<Tournament> {
   location: string;

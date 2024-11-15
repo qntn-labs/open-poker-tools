@@ -6,11 +6,11 @@ import { db } from '@/db';
 import { tournamentPlayersTable, tournamentsTable } from '@/db/schema';
 import { getUser } from '@/lib/auth';
 
-export const POST = async (
-  req: Request,
-  { params }: { params: { tournamentId: string } }
-) => {
+type Params = Promise<{ tournamentId: string }>;
+
+export const POST = async (req: Request, segmentData: { params: Params }) => {
   try {
+    const params = await segmentData.params;
     const user = await getUser();
     if (!user)
       return Response.json(
