@@ -1,4 +1,5 @@
 import { type ClassValue, clsx } from 'clsx';
+import sanitizeHtml from 'sanitize-html';
 import { twMerge } from 'tailwind-merge';
 
 export function cn(...inputs: ClassValue[]) {
@@ -72,3 +73,19 @@ export function enumToPgEnum<T extends Record<string, any>>(
 ): [T[keyof T], ...T[keyof T][]] {
   return Object.values(myEnum).map((value: any) => `${value}`) as any;
 }
+
+export const sanitizeInput = (dirtyHtml: string) => {
+  return sanitizeHtml(dirtyHtml, {
+    allowedTags: [
+      'b', 'i', 'em', 'strong', 'a', 'p', 'ul', 'ol', 'li', 'br',
+      'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'code',
+      'pre', 'span', 'div', 'img'
+    ],
+    allowedAttributes: {
+      'a': ['href', 'title', 'target'],
+      'img': ['src', 'alt', 'title'],
+      '*': ['style'] // Allow basic inline styles
+    },
+    allowedSchemes: ['http', 'https', 'mailto'],
+  });
+};

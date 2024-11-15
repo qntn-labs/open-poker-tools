@@ -1,17 +1,20 @@
+import { and, eq } from 'drizzle-orm';
+
 import { db } from '@/db';
 import {
   eventsTable,
   notificationEndpointsTable,
   notificationsTable,
   notificationSubscriptionsTable,
-  usersTable,
 } from '@/db/schema';
-import { and, eq } from 'drizzle-orm';
-import Notifier, {
+import EmailNotifier from '@/lib/events/notifiers/EmailNotifier';
+import {
   EventArgs,
+  Notifier,
   OPTEndpointMethod,
   OPTEvent,
 } from '@/lib/events/types';
+import DiscordNotifier from './notifiers/DiscordNotifier';
 
 export default class EventManager {
   private static instance: EventManager;
@@ -46,7 +49,10 @@ export default class EventManager {
       db
         .select({
           code: notificationsTable.code,
+          description: notificationsTable.description,
+          title: notificationsTable.title,
           message: notificationsTable.message,
+          html: notificationsTable.html,
         })
         .from(eventsTable)
         .innerJoin(
@@ -56,9 +62,13 @@ export default class EventManager {
         .where(eq(eventsTable.code, event)),
       db
         .select({
+          id: notificationEndpointsTable.id,
           userId: notificationEndpointsTable.userId,
           method: notificationEndpointsTable.method,
           endpoint: notificationEndpointsTable.endpoint,
+          name: notificationEndpointsTable.name,
+          createdAt: notificationEndpointsTable.createdAt,
+          updatedAt: notificationEndpointsTable.updatedAt,
         })
         .from(notificationSubscriptionsTable)
         .innerJoin(
@@ -81,6 +91,7 @@ export default class EventManager {
     ]);
 
     if (!notification) {
+      // TODO: Logger
       console.error('No notification found for event', event);
       return;
     }
@@ -98,13 +109,28 @@ export default class EventManager {
     for (const method of endpointsMethods) {
       const methodEndpoints = endpointsByMethod[method]!;
       const notifier = getNotifier(method);
-      notifier.sendNotifications(notification, methodEndpoints, args);
+
+      // Replace placeholders
+      notification.title = replacePlaceholders(notification.title, args);
+      notification.message = replacePlaceholders(notification.message, args);
+      notification.html = replacePlaceholders(notification.html, args);
+
+      // Send notifications
+      await notifier.sendNotifications(notification, methodEndpoints);
     }
   }
 }
 
-function getNotifier(method: OPTEndpointMethod): Notifier {
+function replacePlaceholders(message: string, args: EventArgs): string {
+  return message.replace(/{{([^{}]*)}}/g, (_match, key) => args[key] || key);
+}
+
+function getNotifier(method: OPTEndpointMethod): typeof Notifier {
   switch (method) {
+    case OPTEndpointMethod.EMAIL:
+      return EmailNotifier;
+    case OPTEndpointMethod.DISCORD_DM:
+      return DiscordNotifier;
     default:
       throw new Error(`Unsupported notifier method: ${method}`);
   }

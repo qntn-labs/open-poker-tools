@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@discordjs/rest": "^2.4.0",
     "@formkit/auto-animate": "^0.8.2",
     "@hookform/resolvers": "^3.9.1",
     "@lucia-auth/adapter-drizzle": "^1.1.0",
@@ -31,6 +32,7 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.0.4",
     "date-fns": "^3.6.0",
+    "discord-api-types": "^0.37.105",
     "drizzle-orm": "^0.36.1",
     "lucia": "^3.2.2",
     "lucide-react": "^0.390.0",
@@ -42,6 +44,8 @@
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.53.2",
     "react-modal": "^3.16.1",
+    "resend": "^4.0.1-alpha.0",
+    "sanitize-html": "^2.13.1",
     "sonner": "^1.7.0",
     "tailwind-merge": "^2.5.4",
     "tailwindcss-animate": "^1.0.7",
@@ -54,6 +58,7 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@types/react-modal": "^3.16.3",
+    "@types/sanitize-html": "^2.13.0",
     "drizzle-kit": "^0.28.0",
     "eslint": "^8.57.1",
     "eslint-config-next": "14.2.3",

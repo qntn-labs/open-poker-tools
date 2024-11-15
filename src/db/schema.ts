@@ -272,9 +272,10 @@ export type SelectTournamentPrize = typeof tournamentPrizesTable.$inferSelect;
 // Table of notifications, a notification is a type of message that can be sent to a user
 export const notificationsTable = pgTable('notification', {
   code: text('code').primaryKey(),
-  title: text('title').notNull(),
   description: text('description'),
+  title: text('title').notNull(),
   message: text('message').notNull(),
+  html: text('html').notNull(),
 });
 export type InsertNotification = typeof notificationsTable.$inferInsert;
 export type SelectNotification = typeof notificationsTable.$inferSelect;

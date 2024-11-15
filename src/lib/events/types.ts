@@ -26,16 +26,16 @@ export enum OPTEvent {
 
 export enum OPTEndpointMethod {
   EMAIL = 'email',
+  DISCORD_DM = 'discord_dm',
 }
 
 export type EventArgs = {
   objectId: any;
 } & Record<string, any>;
 
-export default interface Notifier {
-  sendNotifications: (
-    notification: Partial<SelectNotification>,
-    endpoints: Partial<SelectNotificationEndpoint>[],
-    args: EventArgs
+export abstract class Notifier {
+  static sendNotifications: (
+    notification: SelectNotification,
+    endpoints: SelectNotificationEndpoint[]
   ) => Promise<void>;
 }
