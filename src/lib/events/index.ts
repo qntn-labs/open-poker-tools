@@ -108,15 +108,23 @@ export default class EventManager {
     ) as OPTEndpointMethod[];
     for (const method of endpointsMethods) {
       const methodEndpoints = endpointsByMethod[method]!;
-      const notifier = getNotifier(method);
+      try {
+        const notifier = getNotifier(method);
 
-      // Replace placeholders
-      notification.title = replacePlaceholders(notification.title, args);
-      notification.message = replacePlaceholders(notification.message, args);
-      notification.html = replacePlaceholders(notification.html, args);
+        // Replace placeholders
+        notification.title = replacePlaceholders(notification.title, args);
+        notification.message = replacePlaceholders(notification.message, args);
+        notification.html = replacePlaceholders(notification.html, args);
 
-      // Send notifications
-      await notifier.sendNotifications(notification, methodEndpoints);
+        // Send notifications
+        await notifier.sendNotifications(notification, methodEndpoints);
+      } catch (error) {
+        // TODO: Logger
+        console.error(
+          `Error sending notifications for method ${method}`,
+          error
+        );
+      }
     }
   }
 }

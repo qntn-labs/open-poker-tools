@@ -6,7 +6,7 @@ import {
   type RESTPostAPICurrentUserCreateDMChannelResult,
 } from 'discord-api-types/v10';
 
-if (!process.env.BOT_TOKEN) {
+if (!process.env.DISCORD_TOKEN) {
   throw new Error('BOT_TOKEN is not defined');
 }
 
@@ -14,8 +14,9 @@ export default class DiscordClient {
   private rest: REST;
 
   constructor() {
-    if (!process.env.BOT_TOKEN) throw new Error('BOT_TOKEN is not defined');
-    this.rest = new REST({ version: '10' }).setToken(process.env.BOT_TOKEN);
+    if (!process.env.DISCORD_TOKEN)
+      throw new Error('DISCORD_TOKEN is not defined');
+    this.rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
   }
 
   async createDM(
