@@ -2,7 +2,6 @@ import { and, eq } from 'drizzle-orm';
 
 import { db } from '@/db';
 import {
-  eventsTable,
   notificationEndpointsTable,
   notificationsTable,
   notificationSubscriptionsTable,
@@ -10,10 +9,12 @@ import {
 import EmailNotifier from '@/lib/events/notifiers/EmailNotifier';
 import {
   EventArgs,
+  NotificationData,
   Notifier,
   OPTEndpointMethod,
   OPTEvent,
 } from '@/lib/events/types';
+
 import DiscordNotifier from './notifiers/DiscordNotifier';
 
 export default class EventManager {
@@ -42,38 +43,30 @@ export default class EventManager {
     event: OPTEvent,
     args: EventArgs
   ): Promise<void> {
-    console.log(`Event type: ${event}`);
-    console.log(`Data:`, args);
-
-    const [[notification], endpoints] = await Promise.all([
+    const [notifications, endpoints] = await Promise.all([
       db
         .select({
           code: notificationsTable.code,
-          description: notificationsTable.description,
-          title: notificationsTable.title,
+          subject: notificationsTable.subject,
           message: notificationsTable.message,
           html: notificationsTable.html,
+          color: notificationsTable.color,
         })
-        .from(eventsTable)
-        .innerJoin(
-          notificationsTable,
-          eq(eventsTable.notifCode, notificationsTable.code)
-        )
-        .where(eq(eventsTable.code, event)),
+        .from(notificationsTable)
+        .where(eq(notificationsTable.eventCode, event)),
       db
         .select({
-          id: notificationEndpointsTable.id,
-          userId: notificationEndpointsTable.userId,
+          notifCode: notificationsTable.code,
           method: notificationEndpointsTable.method,
           endpoint: notificationEndpointsTable.endpoint,
-          name: notificationEndpointsTable.name,
-          createdAt: notificationEndpointsTable.createdAt,
-          updatedAt: notificationEndpointsTable.updatedAt,
         })
         .from(notificationSubscriptionsTable)
         .innerJoin(
-          eventsTable,
-          eq(notificationSubscriptionsTable.eventCode, eventsTable.code)
+          notificationsTable,
+          eq(
+            notificationSubscriptionsTable.notificationCode,
+            notificationsTable.code
+          )
         )
         .innerJoin(
           notificationEndpointsTable,
@@ -84,40 +77,62 @@ export default class EventManager {
         )
         .where(
           and(
-            eq(eventsTable.code, event),
-            eq(notificationSubscriptionsTable.objectId, args.objectId)
+            eq(notificationsTable.eventCode, event),
+            eq(notificationEndpointsTable.active, true),
+            eq(notificationSubscriptionsTable.active, true),
+            event.startsWith('g_')
+              ? eq(notificationSubscriptionsTable.objectId, '')
+              : eq(notificationSubscriptionsTable.objectId, args.objectId)
           )
         ),
     ]);
 
-    if (!notification) {
+    if (!notifications.length) {
       // TODO: Logger
-      console.error('No notification found for event', event);
+      console.warn('No notification found for event', event);
       return;
     }
 
     if (!endpoints.length) return;
 
-    const endpointsByMethod = Object.groupBy(
-      endpoints,
-      (endpoint) => endpoint.method
-    );
+    const endpointsByMethodAndNotif = endpoints.reduce((acc, endpoint) => {
+      // Create the top-level group for method if it doesn't exist
+      if (!acc[endpoint.method]) {
+        acc[endpoint.method] = {};
+      }
+      // Create the sub-group for notifCode if it doesn't exist
+      if (!acc[endpoint.method][endpoint.notifCode]) {
+        acc[endpoint.method][endpoint.notifCode] = [endpoint];
+      } else {
+        // Add the endpoint to the respective group
+        acc[endpoint.method][endpoint.notifCode].push(endpoint);
+      }
+      return acc;
+    }, {} as Record<OPTEndpointMethod, Record<string, typeof endpoints>>);
+
+    const notificationMap = new Map<string, NotificationData>();
+    for (const notif of notifications) {
+      // Replace placeholders
+      notif.subject = replacePlaceholders(notif.subject, args);
+      notif.message = replacePlaceholders(notif.message, args);
+      notif.html = replacePlaceholders(notif.html, args);
+      notificationMap.set(notif.code, notif);
+    }
 
     const endpointsMethods = Object.keys(
-      endpointsByMethod
+      endpointsByMethodAndNotif
     ) as OPTEndpointMethod[];
     for (const method of endpointsMethods) {
-      const methodEndpoints = endpointsByMethod[method]!;
       try {
         const notifier = getNotifier(method);
-
-        // Replace placeholders
-        notification.title = replacePlaceholders(notification.title, args);
-        notification.message = replacePlaceholders(notification.message, args);
-        notification.html = replacePlaceholders(notification.html, args);
-
-        // Send notifications
-        await notifier.sendNotifications(notification, methodEndpoints);
+        const endpointsByNotif = endpointsByMethodAndNotif[method]!;
+        for (const notifCode in endpointsByNotif) {
+          const notif = notificationMap.get(notifCode)!;
+          await notifier.sendNotifications(
+            notif,
+            endpointsByNotif[notifCode].map((e) => e.endpoint)
+          );
+        }
       } catch (error) {
         // TODO: Logger
         console.error(

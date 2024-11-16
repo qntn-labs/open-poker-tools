@@ -1,20 +1,29 @@
-import { SelectNotification, SelectNotificationEndpoint } from '@/db/schema';
-import { Notifier } from '@/lib/events/types';
-import DiscordClient from '../clients/discord-client';
+import DiscordClient from '@/lib/events/clients/discord-client';
+import { NotificationData, Notifier } from '@/lib/events/types';
 
 export default class DiscordNotifier extends Notifier {
   public static async sendNotifications(
-    notification: SelectNotification,
-    endpoints: SelectNotificationEndpoint[]
+    notification: NotificationData,
+    userIds: string[]
   ): Promise<void> {
     try {
       const client = new DiscordClient();
-      const userIds = endpoints.map((e) => e.endpoint);
       for (const userId of userIds) {
         client
           .sendEmbed(userId, {
-            title: notification.title,
+            title: notification.subject,
             description: notification.message,
+            color: notification.color
+              ? hexToDecimal(
+                  notification.color.startsWith('#')
+                    ? notification.color.slice(1)
+                    : notification.color
+                )
+              : undefined,
+            author: {
+              name: 'Open Poker Tools',
+              url: 'https://open-poker-tools.fr',
+            },
           })
           .catch((error) => {
             // TODO: Logger
@@ -27,4 +36,8 @@ export default class DiscordNotifier extends Notifier {
       console.error('Error sending Discord DM', error);
     }
   }
+}
+
+function hexToDecimal(hex: string): number {
+  return parseInt(hex, 16);
 }

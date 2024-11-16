@@ -6,10 +6,6 @@ import {
   type RESTPostAPICurrentUserCreateDMChannelResult,
 } from 'discord-api-types/v10';
 
-if (!process.env.DISCORD_TOKEN) {
-  throw new Error('BOT_TOKEN is not defined');
-}
-
 export default class DiscordClient {
   private rest: REST;
 

@@ -29,13 +29,21 @@ export enum OPTEndpointMethod {
   DISCORD_DM = 'discord_dm',
 }
 
+export type NotificationData = {
+  code: string;
+  subject: string;
+  message: string;
+  html: string;
+  color: string | null;
+};
+
 export type EventArgs = {
-  objectId: any;
+  objectId: string;
 } & Record<string, any>;
 
 export abstract class Notifier {
   static sendNotifications: (
-    notification: SelectNotification,
-    endpoints: SelectNotificationEndpoint[]
+    notification: NotificationData,
+    endpoints: string[]
   ) => Promise<void>;
 }

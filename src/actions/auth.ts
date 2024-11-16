@@ -9,6 +9,8 @@ import { lucia } from '@/auth';
 import { db } from '@/db';
 import { playersTable, usersTable } from '@/db/schema';
 import { validateRequest } from '@/lib/auth';
+import EventManager from '@/lib/events';
+import { OPTEvent } from '@/lib/events/types';
 import { comparePasswords, hashPassword } from '@/lib/passwords';
 
 const createUserSchema = z
@@ -104,6 +106,12 @@ export async function signUpUser(
       sessionCookie.attributes
     );
 
+    EventManager.trigger(OPTEvent.GLOBAL_USER_CREATED, {
+      objectId: createdUser.id.toString(),
+      playerId: createdPlayer,
+      email,
+      nickname,
+    });
     return { success: true };
   } catch (error) {
     if (error instanceof z.ZodError) {
