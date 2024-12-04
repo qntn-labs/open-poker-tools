@@ -21,7 +21,7 @@ interface AddPlayerModalProps {
 export default function AddPlayerButton({
   tournamentId,
 }: AddPlayerButtonProps) {
-  Modal.setAppElement('#modal-container');
+  Modal.setAppElement('#main');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   return (

@@ -15,7 +15,7 @@ interface SeriesAddPlayerButtonProps {
 export default function SeriesAddPlayerButton({
   seriesId,
 }: SeriesAddPlayerButtonProps) {
-  Modal.setAppElement('#modal-container');
+  Modal.setAppElement('#main');
   const [adding, setAdding] = useState<boolean>(false);
   const [selectedPlayer, setSelectedPlayer] = useState<number | null>(null);
   const router = useRouter();

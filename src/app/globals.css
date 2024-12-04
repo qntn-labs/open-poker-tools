@@ -66,6 +66,32 @@
   }
 }
 
+@layer utilities {
+  .modal-overlay {
+    @apply fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-40;
+  }
+
+  .modal-content {
+    @apply bg-white rounded-lg shadow-lg p-6 z-50;
+  }
+
+  .modal-small {
+    @apply max-w-sm w-full;
+  }
+
+  .modal-medium {
+    @apply max-w-md w-full;
+  }
+
+  .modal-large {
+    @apply max-w-lg w-full;
+  }
+
+  .modal-extra-large {
+    @apply max-w-2xl w-full;
+  }
+}
+
 @layer base {
   * {
     @apply border-border;

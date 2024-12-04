@@ -22,7 +22,7 @@ import { Level, TournamentFormValues } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 export default function CreateTournamentPage() {
-  Modal.setAppElement('#modal-container');
+  Modal.setAppElement('#main');
 
   const form = useForm<TournamentFormValues>({
     defaultValues: {

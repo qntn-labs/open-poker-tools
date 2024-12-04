@@ -43,7 +43,7 @@ export default async function RootLayout({
             </Providers>
             <Footer />
           </MaxWidthWrapper>
-          <Toaster />
+          <Toaster richColors />
         </SessionProvider>
       </body>
     </html>

@@ -89,11 +89,12 @@ export async function signUpUser(
         password: hashedPassword,
         playerId: createdPlayer.id,
       })
-      .returning({ id: usersTable.id });
+      .returning({ id: usersTable.id, role: usersTable.role });
 
     const session = await lucia.createSession(createdUser.id, {
       userId: createdUser.id,
       playerId: createdPlayer.id,
+      role: createdUser.role,
       email,
     });
 
@@ -108,7 +109,7 @@ export async function signUpUser(
 
     EventManager.trigger(OPTEvent.GLOBAL_USER_CREATED, {
       objectId: createdUser.id.toString(),
-      playerId: createdPlayer,
+      playerId: createdPlayer.id,
       email,
       nickname,
     });
@@ -164,6 +165,7 @@ export async function signIn(credentials: {
       .select({
         id: usersTable.id,
         email: usersTable.email,
+        role: usersTable.role,
         nickname: playersTable.nickname,
         playerId: playersTable.id,
         password: usersTable.password,
@@ -190,6 +192,7 @@ export async function signIn(credentials: {
     const session = await lucia.createSession(user.id, {
       userId: user.id,
       email: user.email,
+      role: user.role,
       playerId: user.playerId,
     });
 

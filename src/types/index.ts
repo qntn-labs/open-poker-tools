@@ -120,3 +120,8 @@ export interface SeriesPlayerForGrid {
   nickname: string;
   mod: boolean;
 }
+
+export enum Role {
+  Admin = 'admin',
+  Player = 'player',
+}

@@ -18,6 +18,7 @@ export enum OPTEvent {
   // Tournament player events (tournament_player)
   TOURNAMENT_PLAYER_WIN = 'tournament_player_win',
   TOURNAMENT_PLAYER_ELIMINATED = 'tournament_player_eliminated',
+  TOURNAMENT_PLAYER_WAITLIST_UPDATE = 'tournament_player_waitlist_update',
 
   // User events (user)
   GLOBAL_USER_CREATED = 'g_user_created',

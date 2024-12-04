@@ -20,7 +20,6 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Input } from './input';
 
 interface StaticComboboxProps {
   emptyLabel?: string;
@@ -32,6 +31,7 @@ interface StaticComboboxProps {
   width?: React.CSSProperties['width'];
   className?: string;
   value?: string;
+  disabled?: boolean;
 }
 
 export function StaticCombobox({
@@ -98,6 +98,7 @@ export function StaticCombobox({
 
 interface DynamicComboboxProps {
   emptyLabel?: string;
+  searchable?: boolean;
   searchPlaceholder?: string;
   placeholder: string;
   fetchItems: (
@@ -113,6 +114,7 @@ interface DynamicComboboxProps {
 
 export function DynamicCombobox({
   emptyLabel = 'No item found',
+  searchable = true,
   searchPlaceholder = 'Search item...',
   placeholder,
   fetchItems,
@@ -186,12 +188,14 @@ export function DynamicCombobox({
           <Command
             // Override default filter as we are fetching items from the server
             filter={() => 1}>
-            <CommandInput
-              placeholder={searchPlaceholder}
-              className='h-9'
-              onValueChange={(q) => setQuery(q)}
-              value={query}
-            />
+            {searchable && (
+              <CommandInput
+                placeholder={searchPlaceholder}
+                className='h-9'
+                onValueChange={(q) => setQuery(q)}
+                value={query}
+              />
+            )}
             <CommandList>
               {!isFetching && items.length === 0 && (
                 <CommandEmpty>{emptyLabel}</CommandEmpty>

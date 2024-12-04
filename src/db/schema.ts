@@ -11,6 +11,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { OPTEndpointMethod, OPTEvent } from '@/lib/events/types';
 import { enumToPgEnum } from '@/lib/utils';
+import { Role } from '@/types';
 
 // Table of players, a player is someone who can participate in a tournament
 export const playersTable = pgTable('player', {
@@ -29,12 +30,12 @@ export type InsertPlayer = typeof playersTable.$inferInsert;
 export type SelectPlayer = typeof playersTable.$inferSelect;
 
 // Table of users, a user is someone who can log in to the application, a user can be linked to a player
-export const roleEnum = pgEnum('role', ['user', 'admin']);
+export const roleEnum = pgEnum('role_enum', enumToPgEnum(Role));
 export const usersTable = pgTable('user', {
   id: serial('id').primaryKey(),
   email: text('email').notNull().unique(),
   password: text('password').notNull(),
-  role: roleEnum('role').notNull().default('user'),
+  role: roleEnum('role').notNull().default(Role.Player),
   playerId: integer('player_id').references(() => playersTable.id),
   createdAt: timestamp('created_at', {
     withTimezone: true,
@@ -328,7 +329,8 @@ export const notificationSubscriptionsTable = pgTable(
   'notification_subscription',
   {
     notificationCode: text('notif_code').references(
-      () => notificationsTable.code
+      () => notificationsTable.code,
+      { onUpdate: 'cascade', onDelete: 'cascade' }
     ),
     endpointId: integer('endpoint_id').references(
       () => notificationEndpointsTable.id
