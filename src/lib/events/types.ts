@@ -1,5 +1,3 @@
-import { SelectNotification, SelectNotificationEndpoint } from '@/db/schema';
-
 export enum OPTEvent {
   // Tournament events (tournament)
   GLOBAL_TOURNAMENT_WIN = 'g_tournament_win',
