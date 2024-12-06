@@ -125,3 +125,14 @@ export enum Role {
   Admin = 'admin',
   Player = 'player',
 }
+
+export const requiredEnv = ['DATABASE_URL'] as const;
+export interface OPTRequiredEnv {
+  DATABASE_URL: string;
+}
+
+export const optionalEnv = ['DISCORD_TOKEN', 'RESEND_APIKEY'] as const;
+export interface OPTOptionalEnv {
+  DISCORD_TOKEN: string;
+  RESEND_APIKEY: string;
+}

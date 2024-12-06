@@ -1,7 +1,10 @@
+import { notInArray } from 'drizzle-orm';
+
 import { db } from '@/db';
 import { eventsTable, InsertEvent } from '@/db/schema';
 import { OPTEvent } from '@/lib/events/types';
-import { notInArray } from 'drizzle-orm';
+import { colorError, colorWarn, ConsoleColor } from '@/lib/utils';
+import { optionalEnv, requiredEnv } from '@/types';
 
 // Function to insert missing events into the events table
 async function insertMissingEvents() {
@@ -28,6 +31,24 @@ async function deleteOldEvents() {
   return deleted.map((event) => event.code);
 }
 
+async function checkEnvVars() {
+  const missingVars = requiredEnv.filter((envVar) => !process.env[envVar]);
+  if (missingVars.length > 0) {
+    colorError(
+      ConsoleColor.FgRed,
+      `Missing required environment variables: ${missingVars}, THE APP WILL NOT START`
+    );
+  }
+  const warnVars = optionalEnv.filter((envVar) => !process.env[envVar]);
+  if (warnVars.length > 0) {
+    colorWarn(
+      ConsoleColor.FgYellow,
+      `Missing optional environment variables: ${warnVars}, some features may not work`
+    );
+  }
+  if (missingVars.length > 0) process.exit(1);
+}
+
 // Run the function
 insertMissingEvents()
   .then((insertedCodes) => {
@@ -50,3 +71,5 @@ deleteOldEvents()
   .catch((error) => {
     console.error('Error during events deletion:', error);
   });
+
+checkEnvVars();

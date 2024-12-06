@@ -1,7 +1,7 @@
+import { OPTRequiredEnv, OPTOptionalEnv } from '.';
+
+interface OPTEnv extends OPTRequiredEnv, OPTOptionalEnv {}
+
 namespace NodeJS {
-  interface ProcessEnv {
-    DATABASE_URL: string;
-    DISCORD_TOKEN: string;
-    RESEND_APIKEY: string;
-  }
+  interface ProcessEnv extends OPTEnv {}
 }
