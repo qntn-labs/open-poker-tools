@@ -72,29 +72,6 @@ export default function Component() {
     setIsModalOpen(true);
   };
 
-  const handleDelete = async (eventCode: string) => {
-    setDeletingCode(eventCode);
-    try {
-      await axios.delete(`/api/events/${eventCode}`);
-      toast.success('Event deleted successfully');
-      refetch();
-    } catch (error) {
-      if (axios.isAxiosError(error)) {
-        const resp = error.response?.data as ErrorResponse;
-        toast.error('Error deleting event', {
-          description: resp.errors.join(', '),
-        });
-      } else {
-        toast.error('An error occurred while deleting the event', {
-          description: 'If the problem persists, please contact support',
-        });
-      }
-      console.error('Error deleting event:', error);
-    } finally {
-      setDeletingCode(null);
-    }
-  };
-
   if (isLoading) {
     return (
       <div className='flex flex-grow items-center justify-center text-lg gap-2'>
