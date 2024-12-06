@@ -171,23 +171,29 @@ export default function Component() {
       {isCardLayout ? (
         <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'>
           {filteredNotifications.map((notification) => (
-            <Card key={notification.code}>
-              <CardHeader>
-                <CardTitle className='flex justify-between items-center'>
-                  {notification.title}
-                  <Badge style={{ backgroundColor: notification.color }}>
+            <Card
+              key={notification.code}
+              className='flex flex-col justify-between'>
+              <div>
+                <CardHeader>
+                  <Badge
+                    style={{
+                      backgroundColor: notification.color,
+                      width: 'fit-content',
+                    }}>
                     {notification.eventCode}
                   </Badge>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className='text-sm font-medim mb-2'>
-                  Code: {notification.code}
-                </p>
-                <p className='text-sm text-muted-foreground'>
-                  {notification.description}
-                </p>
-              </CardContent>
+                  <CardTitle>{notification.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className='text-sm font-medim mb-2'>
+                    Code: {notification.code}
+                  </p>
+                  <p className='text-sm text-muted-foreground'>
+                    {notification.description}
+                  </p>
+                </CardContent>
+              </div>
               <CardFooter className='flex justify-end space-x-2'>
                 <Button
                   variant='outline'
