@@ -27,8 +27,8 @@ export const POST = async (req: Request, segmentData: { params: Params }) => {
     // Check if playerId is provided, diff from user and if user is a mod
     if (
       body.playerId &&
-      body.playerId !== user.playerId &&
-      !checkMod(user.playerId, seriesId)
+      body.playerId !== user.id &&
+      !checkMod(user.id, seriesId)
     ) {
       return Response.json(
         { message: 'Unauthorized' },
@@ -40,7 +40,7 @@ export const POST = async (req: Request, segmentData: { params: Params }) => {
       .insert(seriesPlayersTable)
       .values({
         seriesId,
-        playerId: body.playerId ?? user.playerId,
+        playerId: body.playerId ?? user.id,
       })
       .onConflictDoNothing();
     return Response.json({ message: 'Player registered' });

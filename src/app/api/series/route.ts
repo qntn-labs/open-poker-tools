@@ -30,7 +30,7 @@ export const POST = async (req: Request) => {
       });
     await db.insert(seriesPlayersTable).values({
       seriesId: series.id,
-      playerId: user.playerId,
+      playerId: user.id,
       isModerator: true,
     });
     return Response.json(series, {

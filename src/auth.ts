@@ -1,12 +1,12 @@
 import { Lucia } from 'lucia';
 
 import { db } from '@/db';
-import { sessionTable, usersTable } from '@/db/schema';
+import { playersTable, sessionTable } from '@/db/schema';
 import { DrizzlePostgreSQLAdapter } from '@lucia-auth/adapter-drizzle';
 
 import { Role } from '@/types';
 
-const adapter = new DrizzlePostgreSQLAdapter(db, sessionTable, usersTable);
+const adapter = new DrizzlePostgreSQLAdapter(db, sessionTable, playersTable);
 
 export const lucia = new Lucia(adapter, {
   sessionCookie: {
@@ -18,17 +18,15 @@ export const lucia = new Lucia(adapter, {
   getUserAttributes: (attributes) => {
     return {
       // attributes has the type of DatabaseUserAttributes
-      userId: attributes.userId,
-      playerId: attributes.playerId,
-      username: attributes.email,
+      email: attributes.email,
+      nickname: attributes.nickname,
       role: attributes.role,
     };
   },
   getSessionAttributes: (attributes) => {
     return {
-      userId: attributes.userId,
-      playerId: attributes.playerId,
       email: attributes.email,
+      nickname: attributes.nickname,
       role: attributes.role,
     };
   },
@@ -45,9 +43,8 @@ declare module 'lucia' {
 }
 
 interface DatabaseUserAttributes {
-  userId: number;
-  playerId: number;
   email: string;
+  nickname: string;
   role: Role;
 }
 

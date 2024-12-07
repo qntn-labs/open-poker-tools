@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { lucia } from '@/auth';
 import { db } from '@/db';
-import { playersTable, usersTable } from '@/db/schema';
+import { playersTable } from '@/db/schema';
 import { validateRequest } from '@/lib/auth';
 import EventManager from '@/lib/events';
 import { OPTEvent } from '@/lib/events/types';
@@ -26,8 +26,8 @@ const createUserSchema = z
         async (email) => {
           const [query] = await db
             .select({ count: count() })
-            .from(usersTable)
-            .where(eq(usersTable.email, email));
+            .from(playersTable)
+            .where(eq(playersTable.email, email));
           return query.count === 0;
         },
         {
@@ -76,26 +76,19 @@ export async function signUpUser(
 
     const hashedPassword = await hashPassword(password);
     // TODO: Need to run the queries in a transaction
-    const [createdPlayer] = await db
+    const [createdUser] = await db
       .insert(playersTable)
       .values({
-        nickname,
-      })
-      .returning({ id: playersTable.id });
-    const [createdUser] = await db
-      .insert(usersTable)
-      .values({
         email,
+        nickname,
         password: hashedPassword,
-        playerId: createdPlayer.id,
       })
-      .returning({ id: usersTable.id, role: usersTable.role });
+      .returning({ id: playersTable.id, role: playersTable.role });
 
     const session = await lucia.createSession(createdUser.id, {
-      userId: createdUser.id,
-      playerId: createdPlayer.id,
       role: createdUser.role,
       email,
+      nickname,
     });
 
     const sessionCookie = lucia.createSessionCookie(session.id);
@@ -108,8 +101,7 @@ export async function signUpUser(
     );
 
     EventManager.trigger(OPTEvent.GLOBAL_USER_CREATED, {
-      objectId: createdUser.id.toString(),
-      playerId: createdPlayer.id,
+      objectId: createdUser.id,
       email,
       nickname,
     });
@@ -163,16 +155,15 @@ export async function signIn(credentials: {
 
     const [user] = await db
       .select({
-        id: usersTable.id,
-        email: usersTable.email,
-        role: usersTable.role,
+        id: playersTable.id,
+        email: playersTable.email,
+        role: playersTable.role,
         nickname: playersTable.nickname,
         playerId: playersTable.id,
-        password: usersTable.password,
+        password: playersTable.password,
       })
-      .from(usersTable)
-      .innerJoin(playersTable, eq(usersTable.playerId, playersTable.id))
-      .where(eq(usersTable.email, email));
+      .from(playersTable)
+      .where(eq(playersTable.email, email));
     if (!user) {
       return {
         success: false,
@@ -190,10 +181,9 @@ export async function signIn(credentials: {
     }
 
     const session = await lucia.createSession(user.id, {
-      userId: user.id,
       email: user.email,
       role: user.role,
-      playerId: user.playerId,
+      nickname: user.nickname,
     });
 
     const sessionCookie = lucia.createSessionCookie(session.id);

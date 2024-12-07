@@ -36,7 +36,7 @@ export default async function ViewSeriesPage(props: { params: Params }) {
   const seriesPlayers = await fetchSeriesPlayers(seriesAndLocation.id);
   const user = await getUser();
   const isMod =
-    (user && seriesPlayers.find((p) => p.id === user.playerId)?.mod) ?? false;
+    (user && seriesPlayers.find((p) => p.id === user.id)?.mod) ?? false;
 
   return (
     <section className='flex flex-col items-stretch mt-8 gap-6 mb-4'>
@@ -79,7 +79,7 @@ export default async function ViewSeriesPage(props: { params: Params }) {
       )}
       {!isMod && user && (
         <SeriesRegisterButton
-          registered={seriesPlayers.some((p) => p.id === user.playerId)}
+          registered={seriesPlayers.some((p) => p.id === user.id)}
           seriesId={seriesAndLocation.id}
         />
       )}

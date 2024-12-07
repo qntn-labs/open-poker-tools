@@ -58,7 +58,7 @@ export default function TournamentPlayersCards({
   if (isError || !players)
     return <section className='text-lg'>Error loading players</section>;
 
-  const isMod = players.find((p) => p.id === user?.playerId)?.mod ?? false;
+  const isMod = players.find((p) => p.id === user?.id)?.mod ?? false;
 
   return (
     <section>
@@ -68,7 +68,7 @@ export default function TournamentPlayersCards({
       <div className='flex gap-2'>
         {isMod && <AddPlayerButton tournamentId={tournament.id} />}
         {user &&
-          !players.some((p) => p.id === user.playerId) &&
+          !players.some((p) => p.id === user.id) &&
           (!tournament.waitlist && players.length >= tournament.maxPlayers ? (
             <Button variant='default' disabled>
               Register
@@ -113,7 +113,7 @@ export default function TournamentPlayersCards({
                 // Moderators can't unregister other moderators
                 canUnregister={
                   !isLastMod(player) &&
-                  (player.id === user?.playerId || (isMod && !player.mod))
+                  (player.id === user?.id || (isMod && !player.mod))
                 }
               />
             </CardContent>

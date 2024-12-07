@@ -55,18 +55,18 @@ export const POST = async (req: Request) => {
       .returning({ id: tournamentsTable.id });
 
     EventManager.trigger(OPTEvent.GLOBAL_TOURNAMENT_CREATE, {
-      objectId: createdTournament.id.toString(),
+      objectId: createdTournament.id,
       ...tournamentDetails,
     });
 
     await db.insert(tournamentPlayersTable).values({
       tournamentId: createdTournament.id,
-      playerId: user.playerId,
+      playerId: user.id,
       isModerator: true,
     });
 
     EventManager.trigger(OPTEvent.PLAYER_JOIN_TOURNAMENT, {
-      objectId: user.playerId.toString(),
+      objectId: user.id,
       tournamentId: createdTournament.id,
       ...tournamentDetails,
     });
@@ -84,7 +84,7 @@ export const POST = async (req: Request) => {
               FROM ${seriesPlayersTable}
               WHERE 1=1
                 AND series_id = ${body.seriesId}
-                AND player_id != ${user.playerId}
+                AND player_id != ${user.id}
             `
         )
         .returning({

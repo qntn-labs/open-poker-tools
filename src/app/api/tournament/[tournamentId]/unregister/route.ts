@@ -34,7 +34,7 @@ export const POST = async (req: Request, segmentData: { params: Params }) => {
         .where(
           and(
             eq(tournamentPlayersTable.tournamentId, tournamentId),
-            eq(tournamentPlayersTable.playerId, body.playerId ?? user.playerId)
+            eq(tournamentPlayersTable.playerId, body.playerId ?? user.id)
           )
         )) ?? [];
 
@@ -61,7 +61,7 @@ export const POST = async (req: Request, segmentData: { params: Params }) => {
       }
     }
 
-    if (body.playerId && body.playerId !== user.playerId && !player.mod) {
+    if (body.playerId && body.playerId !== user.id && !player.mod) {
       return Response.json(
         { message: 'You are not allowed to unregister other players' },
         { status: HttpStatusCode.BadRequest }
@@ -74,7 +74,7 @@ export const POST = async (req: Request, segmentData: { params: Params }) => {
         .where(
           and(
             eq(tournamentPlayersTable.tournamentId, tournamentId),
-            eq(tournamentPlayersTable.playerId, body.playerId ?? user.playerId)
+            eq(tournamentPlayersTable.playerId, body.playerId ?? user.id)
           )
         ),
       db
@@ -82,7 +82,7 @@ export const POST = async (req: Request, segmentData: { params: Params }) => {
         .where(
           and(
             eq(tournamentRankingsTable.tournamentId, tournamentId),
-            eq(tournamentRankingsTable.playerId, body.playerId ?? user.playerId)
+            eq(tournamentRankingsTable.playerId, body.playerId ?? user.id)
           )
         ),
     ]);

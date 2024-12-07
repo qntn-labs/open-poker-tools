@@ -5,7 +5,6 @@ import {
   playersTable,
   tournamentPlayersTable,
   tournamentRankingsTable,
-  usersTable,
 } from '@/db/schema';
 import { TournamentPlayer } from '@/types';
 
@@ -30,10 +29,6 @@ export const GET = async (req: Request, segmentData: { params: Params }) => {
       .innerJoin(
         playersTable,
         eq(tournamentPlayersTable.playerId, playersTable.id)
-      )
-      .leftJoin(
-        usersTable,
-        eq(tournamentPlayersTable.playerId, usersTable.playerId)
       )
       .leftJoin(
         tournamentRankingsTable,

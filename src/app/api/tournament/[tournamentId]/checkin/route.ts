@@ -18,7 +18,7 @@ export const POST = async (req: Request, segmentData: { params: Params }) => {
       );
 
     const body = await req.json();
-    const playerId = body.playerId ?? user.playerId;
+    const playerId = body.playerId ?? user.id;
     const tournamentId = parseInt(params.tournamentId);
 
     if (isNaN(tournamentId))
@@ -46,12 +46,12 @@ export const POST = async (req: Request, segmentData: { params: Params }) => {
       .where(
         and(
           eq(tournamentPlayersTable.tournamentId, tournamentId),
-          inArray(tournamentPlayersTable.playerId, [playerId, user.playerId])
+          inArray(tournamentPlayersTable.playerId, [playerId, user.id])
         )
       );
 
     // Current user must be a mod to check players in
-    if (!players.find((p) => p.playerId === user.playerId && p.mod)) {
+    if (!players.find((p) => p.playerId === user.id && p.mod)) {
       return Response.json(
         { message: 'Unauthorized' },
         { status: HttpStatusCode.Unauthorized }

@@ -7,16 +7,19 @@ import {
   serial,
   text,
   timestamp,
-  unique,
 } from 'drizzle-orm/pg-core';
 import { OPTEndpointMethod, OPTEvent } from '@/lib/events/types';
 import { enumToPgEnum } from '@/lib/utils';
 import { Role } from '@/types';
 
-// Table of players, a player is someone who can participate in a tournament
-export const playersTable = pgTable('player', {
+// Table of users, a user is someone who can log in to the application, a user can be linked to a player
+export const roleEnum = pgEnum('role_enum', enumToPgEnum(Role));
+export const playersTable = pgTable('players', {
   id: serial('id').primaryKey(),
+  email: text('email').notNull().unique(),
   nickname: text('nickname').notNull().unique(),
+  password: text('password').notNull(),
+  role: roleEnum('role').notNull().default(Role.Player),
   createdAt: timestamp('created_at', {
     withTimezone: true,
     mode: 'date',
@@ -29,31 +32,11 @@ export const playersTable = pgTable('player', {
 export type InsertPlayer = typeof playersTable.$inferInsert;
 export type SelectPlayer = typeof playersTable.$inferSelect;
 
-// Table of users, a user is someone who can log in to the application, a user can be linked to a player
-export const roleEnum = pgEnum('role_enum', enumToPgEnum(Role));
-export const usersTable = pgTable('user', {
-  id: serial('id').primaryKey(),
-  email: text('email').notNull().unique(),
-  password: text('password').notNull(),
-  role: roleEnum('role').notNull().default(Role.Player),
-  playerId: integer('player_id').references(() => playersTable.id),
-  createdAt: timestamp('created_at', {
-    withTimezone: true,
-    mode: 'date',
-  }).defaultNow(),
-  updatedAt: timestamp('updated_at', {
-    withTimezone: true,
-    mode: 'date',
-  }).defaultNow(),
-});
-export type InsertUser = typeof usersTable.$inferInsert;
-export type SelectUser = typeof usersTable.$inferSelect;
-
-export const sessionTable = pgTable('session', {
+export const sessionTable = pgTable('sessions', {
   id: text('id').primaryKey(),
-  userId: integer('user_id')
+  userId: integer('player_id') // Must be named userId for lucia
     .notNull()
-    .references(() => usersTable.id),
+    .references(() => playersTable.id),
   expiresAt: timestamp('expires_at', {
     withTimezone: true,
     mode: 'date',
@@ -63,7 +46,7 @@ export type InsertSession = typeof sessionTable.$inferInsert;
 export type SelectSession = typeof sessionTable.$inferSelect;
 
 // Table of locations, a location is a place where a tournament can be held
-export const locationsTable = pgTable('location', {
+export const locationsTable = pgTable('locations', {
   id: serial('id').primaryKey(),
   name: text('name').unique().notNull(),
   address: text('address').notNull(),
@@ -83,7 +66,7 @@ export type SelectLocation = typeof locationsTable.$inferSelect;
 
 // Table of levels
 export const levelsTable = pgTable(
-  'level',
+  'levels',
   {
     structureId: integer('structure_id')
       .notNull()
@@ -109,7 +92,7 @@ export type InsertLevel = typeof levelsTable.$inferInsert;
 export type SelectLevel = typeof levelsTable.$inferSelect;
 
 // Table of structures, a structure is a group of levels
-export const structuresTable = pgTable('structure', {
+export const structuresTable = pgTable('structures', {
   id: serial('id').primaryKey(),
   name: text('name').unique().notNull(),
   createdAt: timestamp('created_at', {
@@ -162,7 +145,7 @@ export const seriesPlayersTable = pgTable(
 export type InsertSeriesPlayer = typeof seriesPlayersTable.$inferInsert;
 export type SelectSeriesPlayer = typeof seriesPlayersTable.$inferSelect;
 
-export const tournamentsTable = pgTable('tournament', {
+export const tournamentsTable = pgTable('tournaments', {
   id: serial('id').primaryKey(),
   name: text('name').notNull(),
   date: timestamp('date', { withTimezone: true, mode: 'date' }).notNull(),
@@ -303,9 +286,9 @@ export const endpointMethodEnum = pgEnum(
 );
 export const notificationEndpointsTable = pgTable('notification_endpoint', {
   id: serial('id').primaryKey(),
-  userId: integer('user_id')
+  playerId: integer('player_id')
     .notNull()
-    .references(() => usersTable.id),
+    .references(() => playersTable.id),
   method: endpointMethodEnum('method').notNull(),
   endpoint: text('endpoint').notNull(),
   name: text('name').notNull(),

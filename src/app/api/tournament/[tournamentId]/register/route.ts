@@ -19,7 +19,7 @@ export const POST = async (req: Request, segmentData: { params: Params }) => {
       );
 
     const body = (await req.json().catch(() => {})) ?? {};
-    const playerId = body.playerId ?? user.playerId;
+    const playerId = body.playerId ?? user.id;
     const tournamentId = z.coerce.number().min(1).parse(params.tournamentId);
 
     const players = await db
@@ -31,14 +31,14 @@ export const POST = async (req: Request, segmentData: { params: Params }) => {
       .where(
         and(
           eq(tournamentPlayersTable.tournamentId, tournamentId),
-          inArray(tournamentPlayersTable.playerId, [playerId, user.playerId])
+          inArray(tournamentPlayersTable.playerId, [playerId, user.id])
         )
       );
 
     // If the user is registering another player, they must be a mod
     if (
-      playerId !== user.playerId &&
-      !players.find((p) => p.playerId === user.playerId && p.mod)
+      playerId !== user.id &&
+      !players.find((p) => p.playerId === user.id && p.mod)
     ) {
       return Response.json(
         { message: 'Unauthorized' },

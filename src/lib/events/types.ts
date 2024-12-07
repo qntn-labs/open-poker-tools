@@ -37,7 +37,7 @@ export type NotificationData = {
 };
 
 export type EventArgs = {
-  objectId: string;
+  objectId: any;
 } & Record<string, any>;
 
 export abstract class Notifier {

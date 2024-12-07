@@ -27,7 +27,7 @@ export const POST = async (_req: Request, segmentData: { params: Params }) => {
         .where(
           and(
             eq(seriesPlayersTable.seriesId, seriesId),
-            eq(seriesPlayersTable.playerId, user.playerId)
+            eq(seriesPlayersTable.playerId, user.id)
           )
         )) ?? [];
 
@@ -59,7 +59,7 @@ export const POST = async (_req: Request, segmentData: { params: Params }) => {
       .where(
         and(
           eq(seriesPlayersTable.seriesId, seriesId),
-          eq(seriesPlayersTable.playerId, user.playerId)
+          eq(seriesPlayersTable.playerId, user.id)
         )
       );
     return Response.json({ message: 'Player unregistered' });
