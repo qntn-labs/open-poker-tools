@@ -5,9 +5,10 @@ import { db } from '@/db';
 import { structuresTable } from '@/db/schema';
 
 export const signInSchema = object({
-  email: string({ message: 'Email is required' })
-    .min(1, 'Email is required')
-    .email('Invalid email'),
+  email: string({ message: 'Email or username is required' }).min(
+    1,
+    'Email or username is required'
+  ),
   password: string({ message: 'Password is required' })
     .min(1, 'Password is required')
     .min(8, 'Password must be more than 8 characters'),
@@ -19,9 +20,10 @@ export const signUpSchema = object({
     .email('Invalid email'),
   nickname: string({ message: 'Nickname is required' })
     .min(3, 'Nickname must be more than 3 characters')
+    .max(32, 'Nickname must be less than 32 characters')
     .regex(
       /^[a-zA-Z0-9_-]*$/,
-      'Nickname must contain only letters, numbers, and underscores'
+      'Nickname must contain only letters, numbers, underscores and hyphens'
     ),
   password: string({ message: 'Password is required' })
     .min(1, 'Password is required')

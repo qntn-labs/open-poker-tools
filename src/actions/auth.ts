@@ -1,6 +1,6 @@
 'use server';
 
-import { count, eq } from 'drizzle-orm';
+import { count, eq, or } from 'drizzle-orm';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
@@ -40,6 +40,13 @@ const createUserSchema = z
       })
       .min(3, {
         message: 'Nickname must be at least 3 characters long',
+      })
+      .max(32, {
+        message: 'Nickname must be at most 32 characters long',
+      })
+      .regex(/^[a-zA-Z0-9_-]+$/, {
+        message:
+          'Nickname can only contain letters, numbers, underscores, and hyphens',
       })
       .refine(
         async (nickname) => {
@@ -132,12 +139,9 @@ export async function signUpUser(
 
 const signInUserSchema = z
   .object({
-    email: z
+    email: z // Email or username
       .string({
         message: 'Email is required',
-      })
-      .email({
-        message: 'Invalid email address',
       }),
     password: z.string().min(8),
   })
@@ -163,7 +167,9 @@ export async function signIn(credentials: {
         password: playersTable.password,
       })
       .from(playersTable)
-      .where(eq(playersTable.email, email));
+      .where(
+        or(eq(playersTable.email, email), eq(playersTable.nickname, email))
+      );
     if (!user) {
       return {
         success: false,

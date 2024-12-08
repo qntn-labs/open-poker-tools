@@ -68,7 +68,7 @@ export default function SignInPage() {
         <form className='space-y-6' onSubmit={handleSubmit(onSubmit)}>
           <div>
             <Label htmlFor='email' className='block text-sm font-medium'>
-              Email
+              Email or username
             </Label>
             <div className='mt-1'>
               <Input
