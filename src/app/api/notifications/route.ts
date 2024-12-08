@@ -82,7 +82,7 @@ export const POST = async (req: Request) => {
         { status: HttpStatusCode.Unauthorized }
       );
     }
-    const json = await req.json().catch(() => {});
+    const json = await req.json().catch(() => null);
     const { success, data, error } = createNotifBody.safeParse(json);
     if (!success) {
       return Response.json(

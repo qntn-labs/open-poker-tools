@@ -43,7 +43,7 @@ export const PUT = async (req: Request, segmentData: { params: Params }) => {
       );
     }
 
-    const json = (await req.json().catch(() => {})) ?? {};
+    const json = await req.json().catch(() => null);
     const { success, data, error } = updateNotifSchema.safeParse(json);
 
     if (!success) {

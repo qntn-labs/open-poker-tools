@@ -6,7 +6,7 @@ import Modal from 'react-modal';
 
 import { Button } from '@/components/ui/button';
 
-import StructureModal from '../structure/StructureModal';
+import StructureModal from '@components/modals/structure/StructureModal';
 
 interface StructureModalButtonProps {
   structureId: number;

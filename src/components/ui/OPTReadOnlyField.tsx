@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-import { Label } from './label';
+import { Label } from '@components/ui/label';
 
 type OPTFormItemProps = {
   label: string;

@@ -1,4 +1,9 @@
-import { FormControl, FormItem, FormLabel, FormMessage } from './form';
+import {
+  FormControl,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@components/ui/form';
 
 type OPTFormItemProps = {
   label: string;

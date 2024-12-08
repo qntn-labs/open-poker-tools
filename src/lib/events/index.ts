@@ -15,7 +15,7 @@ import {
   OPTEvent,
 } from '@/lib/events/types';
 
-import DiscordNotifier from './notifiers/DiscordNotifier';
+import DiscordNotifier from '@lib/events/notifiers/DiscordNotifier';
 
 export default class EventManager {
   private static instance: EventManager;

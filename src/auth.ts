@@ -21,6 +21,7 @@ export const lucia = new Lucia(adapter, {
       email: attributes.email,
       nickname: attributes.nickname,
       role: attributes.role,
+      avatar: attributes.avatar,
     };
   },
   getSessionAttributes: (attributes) => {
@@ -28,6 +29,7 @@ export const lucia = new Lucia(adapter, {
       email: attributes.email,
       nickname: attributes.nickname,
       role: attributes.role,
+      avatar: attributes.avatar,
     };
   },
 });
@@ -46,6 +48,7 @@ interface DatabaseUserAttributes {
   email: string;
   nickname: string;
   role: Role;
+  avatar?: string;
 }
 
 interface DatabaseSessionAttributes extends DatabaseUserAttributes {}

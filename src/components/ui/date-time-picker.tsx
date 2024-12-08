@@ -12,7 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { StaticCombobox } from './combobox';
+import { StaticCombobox } from '@components/ui/combobox';
 
 const timeData = [
   { label: format('2000-01-01T00:00:00', 'p'), value: '00:00' },

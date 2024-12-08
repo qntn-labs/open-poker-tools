@@ -46,7 +46,7 @@ export const PUT = async (req: Request, segmentData: { params: Params }) => {
       });
 
     // Read the request body
-    const json = (await req.json().catch(() => {})) ?? {};
+    const json = await req.json().catch(() => null);
     const { success, data, error } = updateEventSchema.safeParse(json);
 
     if (!success) {

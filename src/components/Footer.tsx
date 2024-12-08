@@ -7,8 +7,10 @@ export default function Footer() {
         &copy; 2024 Open Poker Tools. Licensed under the MIT License.
       </p>
       <nav className='sm:ml-auto flex gap-4 sm:gap-6'>
-        <Link href='#' className='text-xs hover:underline underline-offset-4'>
-          GitHub
+        <Link
+          href='https://gitlab.com/Quentin-Vauthier/open-poker-tools'
+          className='text-xs hover:underline underline-offset-4'>
+          GitLab
         </Link>
         <Link href='#' className='text-xs hover:underline underline-offset-4'>
           Documentation

@@ -15,7 +15,7 @@ type Params = Promise<{ seriesId: string }>;
 export const POST = async (req: Request, segmentData: { params: Params }) => {
   try {
     const params = await segmentData.params;
-    const body = registerBody.parse((await req.json().catch(() => {})) ?? {});
+    const body = registerBody.parse(await req.json().catch(() => {}));
     const seriesId = z.coerce.number().min(1).parse(params.seriesId);
     const user = await getUser();
     if (!user)

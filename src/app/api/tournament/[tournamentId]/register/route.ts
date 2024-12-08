@@ -18,7 +18,7 @@ export const POST = async (req: Request, segmentData: { params: Params }) => {
         { status: HttpStatusCode.Unauthorized }
       );
 
-    const body = (await req.json().catch(() => {})) ?? {};
+    const body = await req.json().catch(() => null);
     const playerId = body.playerId ?? user.id;
     const tournamentId = z.coerce.number().min(1).parse(params.tournamentId);
 

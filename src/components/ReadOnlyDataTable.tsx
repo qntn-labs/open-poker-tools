@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { ScrollArea } from './ui/scroll-area';
+import { ScrollArea } from '@components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 
 interface DataTableProps<TData, TValue> {

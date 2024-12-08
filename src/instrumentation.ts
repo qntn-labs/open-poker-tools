@@ -4,7 +4,6 @@ import { db } from '@/db';
 import { eventsTable, InsertEvent } from '@/db/schema';
 import { OPTEvent } from '@/lib/events/types';
 import { colorError, colorWarn, ConsoleColor } from '@/lib/utils';
-import { optionalEnv, requiredEnv } from '@/types';
 
 // Function to insert missing events into the events table
 async function insertMissingEvents() {
@@ -31,6 +30,14 @@ async function deleteOldEvents() {
   return deleted.map((event) => event.code);
 }
 
+const requiredEnv = [
+  'DATABASE_URL',
+  'GCS_BUCKET_NAME',
+  'GCS_PROJECT_ID',
+  'GCS_KEY_FILE',
+  'NEXT_PUBLIC_GCS_BUCKET_URL',
+];
+const optionalEnv = ['DISCORD_TOKEN', 'RESEND_APIKEY'];
 async function checkEnvVars() {
   const missingVars = requiredEnv.filter((envVar) => !process.env[envVar]);
   if (missingVars.length > 0) {

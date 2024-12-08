@@ -16,9 +16,7 @@ export const POST = async (req: Request, segmentData: { params: Params }) => {
   try {
     const params = await segmentData.params;
     const tournamentId = z.coerce.number().min(1).parse(params.tournamentId);
-    const body = unregisterBodySchema.parse(
-      (await req.json().catch(() => {})) ?? {}
-    );
+    const body = unregisterBodySchema.parse(await req.json().catch(() => null));
     const user = await getUser();
     if (!user)
       return Response.json(

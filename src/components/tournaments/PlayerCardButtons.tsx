@@ -6,7 +6,7 @@ import axios, { HttpStatusCode } from 'axios';
 import { UserCheck, DoorOpen, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Icons } from '../Icons';
+import { Icons } from '@components/Icons';
 import { useRouter } from 'next/navigation';
 
 interface PlayerCardButtonsProps {

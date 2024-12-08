@@ -20,6 +20,7 @@ export const playersTable = pgTable('players', {
   nickname: text('nickname').notNull().unique(),
   password: text('password').notNull(),
   role: roleEnum('role').notNull().default(Role.Player),
+  avatar: text('avatar'), // URL of the Google cloud storage object
   createdAt: timestamp('created_at', {
     withTimezone: true,
     mode: 'date',
