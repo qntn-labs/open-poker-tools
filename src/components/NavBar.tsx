@@ -37,7 +37,9 @@ export default function NavBar({
           </Link>
         </NavigationMenuItem>
         <NavigationMenuItem>
-          <Link href='#' className={navigationMenuTriggerStyle()}>
+          <Link
+            href='/equity-calculator'
+            className={navigationMenuTriggerStyle()}>
             Equity Calculator
           </Link>
         </NavigationMenuItem>
