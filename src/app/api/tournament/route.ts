@@ -1,5 +1,5 @@
 import { HttpStatusCode } from 'axios';
-import { sql } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 import { ZodError } from 'zod';
 
 import { db } from '@/db';
@@ -76,22 +76,29 @@ export const POST = async (req: Request) => {
       const seriesPlayers = await db
         .insert(tournamentPlayersTable)
         .select(
-          sql`
-              SELECT
-                ${createdTournament.id} as ${tournamentPlayersTable.tournamentId.name}
-                ,player_id as ${tournamentPlayersTable.playerId.name}
-                ,is_moderator as ${tournamentPlayersTable.isModerator.name}
-              FROM ${seriesPlayersTable}
-              WHERE 1=1
-                AND series_id = ${body.seriesId}
-                AND player_id != ${user.id}
-            `
+          db
+            .select({
+              tournamentId: sql`${createdTournament.id}`.as(
+                tournamentPlayersTable.tournamentId.name
+              ),
+              playerId: seriesPlayersTable.playerId,
+              isModerator: seriesPlayersTable.isModerator,
+              createdAt: sql`NOW()`.as(tournamentPlayersTable.createdAt.name),
+            })
+            .from(seriesPlayersTable)
+            .where(
+              and(
+                eq(seriesPlayersTable.seriesId, body.seriesId),
+                ne(seriesPlayersTable.playerId, user.id)
+              )
+            )
         )
         .returning({
           tournamentId: tournamentPlayersTable.tournamentId,
           playerId: seriesPlayersTable.playerId,
           isModerator: seriesPlayersTable.isModerator,
         });
+
       for (const seriesPlayer of seriesPlayers) {
         EventManager.trigger(OPTEvent.PLAYER_JOIN_TOURNAMENT, {
           objectId: seriesPlayer.playerId.toString(),
