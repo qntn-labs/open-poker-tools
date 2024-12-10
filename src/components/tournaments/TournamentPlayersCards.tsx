@@ -87,7 +87,8 @@ export default function TournamentPlayersCards({
           <Card
             key={player.id}
             className={cn({
-              'bg-secondary': i >= tournament.maxPlayers,
+              'bg-secondary':
+                tournament.maxPlayers > 0 && i >= tournament.maxPlayers,
             })}>
             <CardHeader>
               <CardTitle className='flex flex-row items-center gap-2'>
@@ -95,7 +96,7 @@ export default function TournamentPlayersCards({
                 {player.mod && (
                   <ShieldCheck aria-label='Moderator' size={16} color='green' />
                 )}
-                {i >= tournament.maxPlayers && (
+                {tournament.maxPlayers > 0 && i >= tournament.maxPlayers && (
                   <sup className='text-sm text-secondary-foreground'>
                     waitlist ({i - tournament.maxPlayers + 1}/
                     {players.length - tournament.maxPlayers})

@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 
 import { db } from '@/db';
 import {
@@ -40,7 +40,8 @@ export const GET = async (req: Request, segmentData: { params: Params }) => {
           )
         )
       )
-      .where(eq(tournamentPlayersTable.tournamentId, tournamentId));
+      .where(eq(tournamentPlayersTable.tournamentId, tournamentId))
+      .orderBy(asc(tournamentPlayersTable.createdAt));
     return Response.json(players as TournamentPlayer[]);
   } catch (e) {
     console.error(e);
