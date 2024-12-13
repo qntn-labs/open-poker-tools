@@ -67,8 +67,6 @@ export async function monteCarloSimulation(
 
   const odds: Odds = new Odds();
 
-  console.log({ wins, ties, losses });
-
   odds.set(hand1, {
     win: wins / simulations,
     tie: ties / simulations,

@@ -1,17 +1,26 @@
 'use client';
 
-import * as React from 'react';
+import {
+  BrainCircuit,
+  CircuitBoard,
+  ImageIcon,
+  ImageOff,
+  Plus,
+} from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+
 import CardSelector from '@/components/card-selector';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Plus } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
 import { monteCarloSimulation } from '@/lib/montecarlo';
 import {
   Card as PokerCard,
-  Hand,
   CardRank,
-  CardSuit,
   Cards,
+  CardSuit,
+  Hand,
   Odds,
 } from '@/lib/poker-utils';
 
@@ -20,9 +29,16 @@ interface HandProps {
   hand: Hand;
   onCardChange: (index: number, value: PokerCard) => void;
   winningOdds: number | null;
+  cardImages: boolean;
 }
 
-function HandCard({ handNumber, hand, onCardChange, winningOdds }: HandProps) {
+function HandCard({
+  handNumber,
+  hand,
+  onCardChange,
+  winningOdds,
+  cardImages,
+}: HandProps) {
   return (
     <Card className='w-full max-w-[200px]'>
       <CardHeader className='p-4'>
@@ -36,10 +52,12 @@ function HandCard({ handNumber, hand, onCardChange, winningOdds }: HandProps) {
           <CardSelector
             value={hand[0]}
             onChange={(value) => onCardChange(0, value)}
+            cardImages={cardImages}
           />
           <CardSelector
             value={hand[1]}
             onChange={(value) => onCardChange(1, value)}
+            cardImages={cardImages}
           />
         </div>
       </CardContent>
@@ -50,21 +68,24 @@ function HandCard({ handNumber, hand, onCardChange, winningOdds }: HandProps) {
 const unknownCard = new PokerCard(CardRank.None, CardSuit.None);
 
 export default function PokerEquityCalculator() {
-  const [hands, setHands] = React.useState<Hand[]>([
+  const [advancedSimulation, setAdvancedSimulation] = useState<boolean>(false);
+  const [cardImages, setCardImages] = useState<boolean>(false);
+  const [hands, setHands] = useState<Hand[]>([
     [unknownCard, unknownCard],
     [unknownCard, unknownCard],
   ]);
-  const [board, setBoard] = React.useState<Cards>([
+  const [board, setBoard] = useState<Cards>([
     unknownCard,
     unknownCard,
     unknownCard,
     unknownCard,
     unknownCard,
   ]);
-  const [result, setResult] = React.useState<Odds | null>(null);
+  const [result, setResult] = useState<Odds | null>(null);
 
   const addHand = () => {
-    setHands([...hands, [unknownCard, unknownCard]]);
+    toast.warning('Only two hands are supported for now. Sorry :(');
+    // setHands([...hands, [unknownCard, unknownCard]]);
   };
 
   const updateHand = (
@@ -77,25 +98,53 @@ export default function PokerEquityCalculator() {
     setHands(newHands);
   };
 
-  const calculateEquity = async () => {
+  async function calculateEquity() {
+    setResult(null);
     const handOne = hands[0];
     const handTwo = hands[1];
-    console.log(handOne, handTwo);
-    const odds = await monteCarloSimulation(
+    monteCarloSimulation(
       handOne,
       handTwo,
-      board.filter((card) => !card.isUnknown())
-    );
-    console.log(odds);
-    setResult(odds);
-  };
+      board.filter((card) => !card.isUnknown()),
+      undefined,
+      advancedSimulation ? 100_000 : 10_000
+    ).then((odds) => setResult(odds));
+  }
 
   return (
     <div className='container mx-auto p-4'>
       <h1 className='text-3xl font-bold mb-6'>Poker Equity Calculator</h1>
 
       <div className='mb-6'>
-        <h2 className='text-2xl font-semibold mb-4'>Player Hands</h2>
+        <div className='flex justify-between items-center'>
+          <h2 className='text-2xl font-semibold mb-4'>Player Hands</h2>
+          <div className='flex gap-6'>
+            <div className='flex items-center space-x-2'>
+              <CircuitBoard className='h-6 w-6' />
+              <label htmlFor='advanced-simulation-switch' className='sr-only'>
+                Enable or disable advanced simulation
+              </label>
+              <Switch
+                id='advanced-simulation-switch'
+                checked={advancedSimulation}
+                onCheckedChange={setAdvancedSimulation}
+              />
+              <BrainCircuit className='h-6 w-6' />
+            </div>
+            <div className='flex items-center space-x-2'>
+              <ImageOff className='h-6 w-6' />
+              <label htmlFor='card-image-switch' className='sr-only'>
+                Enable or disable card images
+              </label>
+              <Switch
+                id='card-image-switch'
+                checked={cardImages}
+                onCheckedChange={setCardImages}
+              />
+              <ImageIcon className='h-6 w-6' />
+            </div>
+          </div>
+        </div>
         <div className='flex flex-wrap gap-4 mb-4'>
           {hands.map((hand, index) => (
             <HandCard
@@ -106,6 +155,7 @@ export default function PokerEquityCalculator() {
                 updateHand(index, cardIndex, value)
               }
               winningOdds={result?.get(hands[index])?.win ?? null}
+              cardImages={cardImages}
             />
           ))}
           <Button
@@ -138,6 +188,7 @@ export default function PokerEquityCalculator() {
                 onChange={(value) =>
                   setBoard(board.map((c, i) => (i === index ? value : c)))
                 }
+                cardImages={cardImages}
               />
             ))}
           </div>
