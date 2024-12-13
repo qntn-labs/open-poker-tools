@@ -2,13 +2,12 @@
 
 import axios from 'axios';
 import ReactModal from 'react-modal';
-import { BadgePlus, LayoutGrid, LayoutList, Pencil } from 'lucide-react';
+import { LayoutGrid, LayoutList, Pencil } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import EventDetail from '@/app/(admin)/events/EventDetail';
 import { GetEventsResponse, Event } from '@/app/api/events/types';
 import { Icons } from '@/components/Icons';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -30,8 +29,6 @@ import {
 } from '@/components/ui/table';
 import { useQuery } from '@tanstack/react-query';
 import Modal from '@/components/Modal';
-import { toast } from 'sonner';
-import { ErrorResponse } from '@/app/api/types';
 
 ReactModal.setAppElement('#main');
 
@@ -40,7 +37,6 @@ export default function Component() {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [deletingCode, setDeletingCode] = useState<string | null>(null);
 
   const {
     data: events,
