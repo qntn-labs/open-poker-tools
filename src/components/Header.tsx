@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { getUser } from '@/lib/auth';
 
 import NavBar from '@/components/NavBar';
-import { Icons } from '@/components/Icons';
 import Image from 'next/image';
 
 export default async function Header() {

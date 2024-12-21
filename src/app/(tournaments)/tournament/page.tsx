@@ -2,7 +2,7 @@
 
 import axios, { AxiosError, HttpStatusCode } from 'axios';
 import { Search } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { notFound, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import Modal from 'react-modal';
@@ -20,8 +20,12 @@ import OPTFormItem from '@/components/ui/OPTFormItem';
 import { createTournamentSchema } from '@/lib/zod';
 import { Level, TournamentFormValues } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useSession } from '@/components/SessionContext';
 
 export default function CreateTournamentPage() {
+  const { user } = useSession();
+  if (!user) notFound();
+
   Modal.setAppElement('#main');
 
   const form = useForm<TournamentFormValues>({

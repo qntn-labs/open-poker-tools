@@ -23,6 +23,12 @@ import {
   Hand,
   Odds,
 } from '@/lib/poker-utils';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 interface HandProps {
   handNumber: number;
@@ -119,28 +125,50 @@ export default function PokerEquityCalculator() {
         <div className='flex justify-between items-center'>
           <h2 className='text-2xl font-semibold mb-4'>Player Hands</h2>
           <div className='flex gap-6'>
-            <div className='flex items-center space-x-2'>
+            <div className='flex items-start space-x-2'>
               <CircuitBoard className='h-6 w-6' />
               <label htmlFor='advanced-simulation-switch' className='sr-only'>
                 Enable or disable advanced simulation
               </label>
-              <Switch
-                id='advanced-simulation-switch'
-                checked={advancedSimulation}
-                onCheckedChange={setAdvancedSimulation}
-              />
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div>
+                      <Switch
+                        id='advanced-simulation-switch'
+                        checked={advancedSimulation}
+                        onCheckedChange={setAdvancedSimulation}
+                      />
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Advanced simulation</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               <BrainCircuit className='h-6 w-6' />
             </div>
-            <div className='flex items-center space-x-2'>
+            <div className='flex items-start space-x-2'>
               <ImageOff className='h-6 w-6' />
               <label htmlFor='card-image-switch' className='sr-only'>
                 Enable or disable card images
               </label>
-              <Switch
-                id='card-image-switch'
-                checked={cardImages}
-                onCheckedChange={setCardImages}
-              />
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div>
+                      <Switch
+                        id='card-image-switch'
+                        checked={cardImages}
+                        onCheckedChange={setCardImages}
+                      />
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Card images</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               <ImageIcon className='h-6 w-6' />
             </div>
           </div>
