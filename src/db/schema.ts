@@ -10,7 +10,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { OPTEndpointMethod, OPTEvent } from '@/lib/events/types';
 import { enumToPgEnum } from '@/lib/utils';
-import { Role } from '@/types';
+import { Role, TournamentVisibility } from '@/types';
 
 // Table of users, a user is someone who can log in to the application, a user can be linked to a player
 export const roleEnum = pgEnum('role_enum', enumToPgEnum(Role));
@@ -146,8 +146,15 @@ export const seriesPlayersTable = pgTable(
 export type InsertSeriesPlayer = typeof seriesPlayersTable.$inferInsert;
 export type SelectSeriesPlayer = typeof seriesPlayersTable.$inferSelect;
 
+export const tournamentVisibilityEnum = pgEnum(
+  'tournament_visibility_enum',
+  enumToPgEnum(TournamentVisibility)
+);
 export const tournamentsTable = pgTable('tournaments', {
   id: serial('id').primaryKey(),
+  visibility: tournamentVisibilityEnum('visibility')
+    .notNull()
+    .default(TournamentVisibility.NotListed),
   name: text('name').notNull(),
   date: timestamp('date', { withTimezone: true, mode: 'date' }).notNull(),
   waitlist: boolean('waitlist').notNull().default(true),

@@ -125,3 +125,9 @@ export enum Role {
   Admin = 'admin',
   Player = 'player',
 }
+
+export enum TournamentVisibility {
+  Public = 'public',
+  NotListed = 'not_listed',
+  Private = 'private',
+}
