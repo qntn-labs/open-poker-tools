@@ -254,22 +254,20 @@ export default function CreateTournamentPage() {
           </div>
           <div className='grid grid-cols-5 min-h-20 gap-4'>
             <div className='grid grid-cols-2 col-span-2'>
-              <div className='space-y-2 flex flex-col justify-center items-center'>
-                <FormField
-                  control={form.control}
-                  name='canReentry'
-                  render={({ field }) => (
-                    <OPTFormItem
-                      label='Re-entry allowed'
-                      className='flex flex-row items-center space-x-3 space-y-0'>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </OPTFormItem>
-                  )}
-                />
-              </div>
+              <FormField
+                control={form.control}
+                name='canReentry'
+                render={({ field }) => (
+                  <OPTFormItem
+                    label='Re-entry allowed'
+                    className='flex flex-row items-center justify-center space-x-3 space-y-0'>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </OPTFormItem>
+                )}
+              />
               <FormField
                 disabled={!watch('canReentry')}
                 control={form.control}
@@ -285,24 +283,21 @@ export default function CreateTournamentPage() {
               />
             </div>
             <div className='grid grid-cols-2 col-span-2'>
-              <div className='space-y-2 flex flex-col justify-center items-center'>
-                <FormField
-                  control={form.control}
-                  name='canLateReg'
-                  render={({ field }) => (
-                    <OPTFormItem
-                      label='Late registration'
-                      className='flex flex-row items-center space-x-3 space-y-0'>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </OPTFormItem>
-                  )}
-                />
-              </div>
               <FormField
-                disabled={!watch('canLateReg')}
+                control={form.control}
+                name='canLateReg'
+                render={({ field }) => (
+                  <OPTFormItem
+                    label='Late registration'
+                    className='flex flex-row items-center justify-center space-x-3 space-y-0'>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </OPTFormItem>
+                )}
+              />
+              <FormField
                 control={form.control}
                 name='lateRegEnd'
                 render={({ field }) => (
@@ -310,7 +305,11 @@ export default function CreateTournamentPage() {
                     label='Late reg end'
                     sup='(number of levels)'
                     required={watch('canLateReg')}>
-                    <Input {...field} type='number' />
+                    <Input
+                      disabled={!watch('canLateReg')}
+                      {...field}
+                      type='number'
+                    />
                   </OPTFormItem>
                 )}
               />

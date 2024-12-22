@@ -76,7 +76,11 @@ export default function DateTimePicker({ onChange }: DateTimePickerProps) {
   React.useEffect(() => {
     if (!time || !date) return;
     const timeSplit = time.split(':');
-    onChange(new Date(date.setHours(+timeSplit[0], +timeSplit[1])));
+    const newDate = new Date(date);
+    newDate.setHours(+timeSplit[0], +timeSplit[1]);
+    if (newDate.getTime() !== date.getTime()) {
+      onChange(newDate);
+    }
   }, [date, time, onChange]);
 
   return (
