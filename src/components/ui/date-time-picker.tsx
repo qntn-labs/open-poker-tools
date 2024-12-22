@@ -73,15 +73,7 @@ export default function DateTimePicker({ onChange }: DateTimePickerProps) {
   const [date, setDate] = React.useState<Date>();
   const [time, setTime] = React.useState<string>();
 
-  React.useEffect(() => {
-    if (!time || !date) return;
-    const timeSplit = time.split(':');
-    const newDate = new Date(date);
-    newDate.setHours(+timeSplit[0], +timeSplit[1]);
-    if (newDate.getTime() !== date.getTime()) {
-      onChange(newDate);
-    }
-  }, [date, time, onChange]);
+  const placeholder = 'Pick a date';
 
   return (
     <Popover>
@@ -93,7 +85,7 @@ export default function DateTimePicker({ onChange }: DateTimePickerProps) {
             !date && 'text-muted-foreground'
           )}>
           <CalendarIcon className='mr-2 h-4 w-4' />
-          {date ? format(date, 'PPP p') : <span>Pick a date</span>}
+          {date ? format(date, 'PPP p') : <span>{placeholder}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent className='w-auto p-0'>
@@ -101,10 +93,11 @@ export default function DateTimePicker({ onChange }: DateTimePickerProps) {
           mode='single'
           selected={date}
           onSelect={(newDate) => {
-            const [hours, minutes] = time?.split(':') ?? [];
             if (!newDate) return setDate(undefined);
+            const [hours, minutes] = time?.split(':') ?? [];
             if (hours && minutes) {
               newDate.setHours(+hours, +minutes);
+              onChange(newDate);
             }
             setDate(newDate);
           }}
@@ -115,11 +108,13 @@ export default function DateTimePicker({ onChange }: DateTimePickerProps) {
           data={timeData}
           value={time}
           placeholder='Start time'
-          onSelect={(time) => {
-            setTime(time);
-            const [hours, minutes] = time.split(':');
-            if (!date) return;
-            setDate(new Date(date.setHours(+hours, +minutes)));
+          onSelect={(value) => {
+            setTime(value);
+            if (date) {
+              const [hours, minutes] = value.split(':');
+              setDate(new Date(date.setHours(+hours, +minutes)));
+              onChange(date);
+            }
           }}
         />
       </PopoverContent>
