@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import OPTReadOnlyField from '@/components/ui/OPTReadOnlyField';
 import { Tournament, TournamentInfo } from '@/types';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
+import InvitePlayerButton from '@/components/tournaments/InvitePlayerButton';
 
 interface TournamentDetails extends Tournament {
   series: string;

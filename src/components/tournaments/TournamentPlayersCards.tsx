@@ -1,15 +1,17 @@
 'use client';
 
-import axios from 'axios';
+import axios, { AxiosError, HttpStatusCode } from 'axios';
 import { ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 
-import TournamentRegisterButton from '@/components/tournaments/RegisterButton';
+import { Icons } from '@/components/Icons';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { TournamentInfo, TournamentPlayer } from '@/types';
 import { useSession } from '@components/SessionContext';
-import AddPlayerButton from '@components/tournaments/AddPlayerButton';
+import InvitePlayerButton from '@components/tournaments/InvitePlayerButton';
 import PlayerCardButtons from '@components/tournaments/PlayerCardButtons';
 import { Skeleton } from '@components/ui/skeleton';
 import { useQuery } from '@tanstack/react-query';
@@ -23,6 +25,7 @@ export default function TournamentPlayersCards({
     data: players,
     isPending,
     isError,
+    refetch,
   } = useQuery({
     queryKey: ['tournament', tournament.id],
     queryFn: () => {
@@ -56,7 +59,11 @@ export default function TournamentPlayersCards({
     );
 
   if (isError || !players)
-    return <section className='text-lg'>Error loading players</section>;
+    return (
+      <section className='text-lg text-destructive'>
+        Error loading players
+      </section>
+    );
 
   const isMod = players.find((p) => p.id === user?.id)?.mod ?? false;
 
@@ -66,7 +73,7 @@ export default function TournamentPlayersCards({
         <h1 className='text-xl'>Players</h1>
       </div>
       <div className='flex gap-2'>
-        {isMod && <AddPlayerButton tournamentId={tournament.id} />}
+        {isMod && <InvitePlayerButton tournamentId={tournament.id} />}
         {user &&
           !players.some((p) => p.id === user.id) &&
           (!tournament.waitlist && players.length >= tournament.maxPlayers ? (
@@ -116,6 +123,7 @@ export default function TournamentPlayersCards({
                   !isLastMod(player) &&
                   (player.id === user?.id || (isMod && !player.mod))
                 }
+                refetch={refetch}
               />
             </CardContent>
           </Card>
@@ -139,6 +147,50 @@ export default function TournamentPlayersCards({
       if (axios.isAxiosError(e) && e.response?.status === 404) return [];
       console.error(e);
       return null;
+    }
+  }
+
+  interface TournamentRegisterButtonProps {
+    tournamentId: number;
+  }
+
+  function TournamentRegisterButton({
+    tournamentId,
+  }: TournamentRegisterButtonProps) {
+    const [registering, setRegistering] = useState<boolean>(false);
+
+    return (
+      <Button variant='default' onClick={registerPlayer}>
+        {registering && <Icons.spinner />}&nbsp;Register
+      </Button>
+    );
+
+    async function registerPlayer() {
+      setRegistering(true);
+      try {
+        const { data, status } = await axios.post(
+          `/api/tournament/${tournamentId}/register`
+        );
+        if (status !== HttpStatusCode.Ok) {
+          toast.error(
+            'Could not register into the tournament, please try again later'
+          );
+        }
+        toast.success('You have been registered into the tournament');
+        refetch();
+      } catch (e) {
+        if (e instanceof AxiosError) {
+          console.error(e);
+          toast.error(
+            'Could not register into the tournament, please try again later'
+          );
+          return;
+        }
+        console.error(e);
+        toast.error('An unexpected error occurred, please try again later');
+      } finally {
+        setRegistering(false);
+      }
     }
   }
 }

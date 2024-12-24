@@ -1,4 +1,5 @@
 import { getUser } from '@/lib/auth';
+import { Role } from '@/types';
 import { redirect } from 'next/navigation';
 
 export default async function AdminLayout({
@@ -8,6 +9,6 @@ export default async function AdminLayout({
 }) {
   const user = await getUser();
   if (!user) redirect('/auth/sign-in');
-  if (user.role !== 'admin') redirect('/');
+  if (user.role !== Role.Admin) redirect('/');
   return <>{children}</>;
 }

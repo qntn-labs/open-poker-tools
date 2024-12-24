@@ -55,6 +55,7 @@ export type ApiErrorResponse = {
 
 export type TournamentFormValues = {
   name: string;
+  visibility: TournamentVisibility;
   date: Date;
   buyIn: number;
   knockout?: boolean;
@@ -77,6 +78,7 @@ export type TournamentFormValues = {
 export type Tournament = {
   id: number;
   name: string;
+  visibility: TournamentVisibility;
   date: Date;
   waitlist: boolean;
   startTime: Date | null;
@@ -114,6 +116,7 @@ export interface TournamentPlayer {
   prize: number;
   bounty: number;
   koCount: number;
+  invited: boolean;
 }
 
 export interface SeriesPlayerForGrid {

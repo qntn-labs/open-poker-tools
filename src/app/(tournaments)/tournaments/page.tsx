@@ -1,5 +1,15 @@
-import { and, count, eq, gte, isNotNull } from 'drizzle-orm';
-import { Crosshair } from 'lucide-react';
+import {
+  and,
+  count,
+  eq,
+  exists,
+  gte,
+  isNotNull,
+  or,
+  sql,
+  sum,
+} from 'drizzle-orm';
+import { Crosshair, MailWarning, UserCheck } from 'lucide-react';
 import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
@@ -14,23 +24,30 @@ import { db } from '@/db';
 import {
   locationsTable,
   seriesTable,
+  tournamentInvitationsTable,
   tournamentPlayersTable,
   tournamentsTable,
 } from '@/db/schema';
 import { cn } from '@/lib/utils';
-import { Tournament } from '@/types';
+import { Tournament, TournamentVisibility } from '@/types';
+import { getUser } from '@/lib/auth';
 
 interface TournamentCard extends Partial<Tournament> {
   location: string;
   series: string;
   currentPlayers: number;
+  isRegistered: number;
+  isInvited: number;
 }
 
-async function fetchTournaments(): Promise<TournamentCard[] | null> {
+async function fetchTournaments(
+  playerId: number | undefined
+): Promise<TournamentCard[] | null> {
   const tournaments = await db
     .select({
       id: tournamentsTable.id,
       name: tournamentsTable.name,
+      visibility: tournamentsTable.visibility,
       date: tournamentsTable.date,
       location: locationsTable.name,
       buyIn: tournamentsTable.buyIn,
@@ -41,6 +58,8 @@ async function fetchTournaments(): Promise<TournamentCard[] | null> {
       maxPlayers: tournamentsTable.maxPlayers,
       variant: tournamentsTable.variant,
       series: seriesTable.name,
+      isRegistered: sql<number>`cast(SUM(CASE WHEN ${tournamentPlayersTable.playerId} = ${playerId} THEN 1 ELSE 0 END) as int)`,
+      isInvited: sql<number>`cast(SUM(CASE WHEN ${tournamentInvitationsTable.playerId} = ${playerId} THEN 1 ELSE 0 END) as int)`,
     })
     .from(tournamentsTable)
     .leftJoin(
@@ -52,10 +71,52 @@ async function fetchTournaments(): Promise<TournamentCard[] | null> {
       tournamentPlayersTable,
       eq(tournamentsTable.id, tournamentPlayersTable.tournamentId)
     )
+    .leftJoin(
+      tournamentInvitationsTable,
+      and(
+        eq(tournamentsTable.id, tournamentInvitationsTable.tournamentId),
+        eq(tournamentInvitationsTable.playerId, playerId ?? -1)
+      )
+    )
     .where(
       and(
         isNotNull(tournamentsTable.date),
-        gte(tournamentsTable.date, new Date())
+        gte(tournamentsTable.date, new Date()),
+        or(
+          eq(tournamentsTable.visibility, TournamentVisibility.Public),
+          playerId // Only show private tournaments if the user is a participant or invited
+            ? exists(
+                db
+                  .select()
+                  .from(tournamentPlayersTable)
+                  .where(
+                    and(
+                      eq(tournamentPlayersTable.playerId, playerId),
+                      eq(
+                        tournamentPlayersTable.tournamentId,
+                        tournamentsTable.id
+                      )
+                    )
+                  )
+              )
+            : sql`false`,
+          playerId
+            ? exists(
+                db
+                  .select()
+                  .from(tournamentInvitationsTable)
+                  .where(
+                    and(
+                      eq(tournamentInvitationsTable.playerId, playerId),
+                      eq(
+                        tournamentInvitationsTable.tournamentId,
+                        tournamentsTable.id
+                      )
+                    )
+                  )
+              )
+            : sql`false`
+        )
       )
     )
     .groupBy(tournamentsTable.id, locationsTable.name, seriesTable.name);
@@ -68,7 +129,9 @@ async function TournamentCard({ tournament }: { tournament: TournamentCard }) {
       <Card
         aria-label={`Details of tournament ${tournament.name}`}
         role='link'
-        className='h-full flex flex-col'>
+        className={cn('h-full flex flex-col', {
+          'bg-secondary': tournament.visibility !== TournamentVisibility.Public,
+        })}>
         <CardHeader>
           <CardTitle tabIndex={0}>{tournament.name}</CardTitle>
           <div
@@ -92,10 +155,10 @@ async function TournamentCard({ tournament }: { tournament: TournamentCard }) {
                     tournament.currentPlayers > tournament.maxPlayers
                       ? `(+${
                           tournament.currentPlayers - tournament.maxPlayers
-                        }) ${tournament.maxPlayers}`
+                        }) ${tournament.currentPlayers}`
                       : tournament.currentPlayers
                   }/${tournament.maxPlayers}`
-                : `${tournament.maxPlayers}/∞}`}
+                : `${tournament.currentPlayers}/∞`}
             </CardDescription>
           </div>
         </CardHeader>
@@ -105,14 +168,18 @@ async function TournamentCard({ tournament }: { tournament: TournamentCard }) {
           )}
           <p className='flex gap-2 items-center' tabIndex={0}>
             Buy-in: {tournament.buyIn ? `${tournament.buyIn}€` : 'FREE'}{' '}
-            {tournament.knockout ? (
+            {tournament.knockout && (
               <Crosshair
                 aria-label='Knockout tournament'
                 size={16}
                 color='red'
               />
-            ) : (
-              <></>
+            )}
+            {tournament.isRegistered === 1 && (
+              <UserCheck aria-label='Registered' size={16} color='green' />
+            )}
+            {tournament.isInvited === 1 && (
+              <MailWarning aria-label='Invited' size={16} color='orange' />
             )}
           </p>
         </CardContent>
@@ -122,7 +189,8 @@ async function TournamentCard({ tournament }: { tournament: TournamentCard }) {
 }
 
 export default async function TournamentsPage() {
-  const tournaments = await fetchTournaments();
+  const user = await getUser();
+  const tournaments = await fetchTournaments(user?.id);
 
   if (!tournaments) {
     return (

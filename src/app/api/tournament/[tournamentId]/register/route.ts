@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { db } from '@/db';
 import { tournamentPlayersTable, tournamentsTable } from '@/db/schema';
 import { getUser } from '@/lib/auth';
+import { playerHasAccessToTournament } from '@/lib/tournament-utils';
+import { NextResponse } from 'next/server';
 
 type Params = Promise<{ tournamentId: string }>;
 
@@ -19,8 +21,16 @@ export const POST = async (req: Request, segmentData: { params: Params }) => {
       );
 
     const body = await req.json().catch(() => null);
-    const playerId = body.playerId ?? user.id;
+    const playerId = body?.playerId ?? user.id;
     const tournamentId = z.coerce.number().min(1).parse(params.tournamentId);
+
+    // Check if the user has access to the tournament
+    if (!(await playerHasAccessToTournament(user.id, tournamentId))) {
+      return NextResponse.json(
+        { errors: ['You do not have access to this tournament'] },
+        { status: HttpStatusCode.Forbidden }
+      );
+    }
 
     const players = await db
       .select({

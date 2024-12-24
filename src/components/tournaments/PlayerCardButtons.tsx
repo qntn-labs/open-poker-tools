@@ -14,6 +14,7 @@ interface PlayerCardButtonsProps {
   tournamentId: number;
   isMod: boolean;
   canUnregister: boolean;
+  refetch: () => void;
 }
 
 export default function PlayerCardButtons({
@@ -21,6 +22,7 @@ export default function PlayerCardButtons({
   tournamentId,
   isMod,
   canUnregister,
+  refetch,
 }: PlayerCardButtonsProps) {
   const [checkedIn, setCheckedIn] = useState<boolean>(player.checkedIn);
   const [checkingIn, setCheckingIn] = useState<boolean>(false);
@@ -104,7 +106,7 @@ export default function PlayerCardButtons({
       );
       if (status === HttpStatusCode.Ok) {
         toast.success('Player unregistered');
-        router.refresh();
+        refetch();
       }
     } catch (e) {
       console.error(e);
