@@ -3,7 +3,11 @@ import { and, count, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { db } from '@/db';
-import { tournamentPlayersTable, tournamentsTable } from '@/db/schema';
+import {
+  tournamentInvitationsTable,
+  tournamentPlayersTable,
+  tournamentsTable,
+} from '@/db/schema';
 import { getUser } from '@/lib/auth';
 import { playerHasAccessToTournament } from '@/lib/tournament-utils';
 import { NextResponse } from 'next/server';
@@ -88,13 +92,30 @@ export const POST = async (req: Request, segmentData: { params: Params }) => {
       );
     }
 
+    // Make a transaction to insert the player and delete the invite
     await db
-      .insert(tournamentPlayersTable)
-      .values({
-        tournamentId,
-        playerId,
+      .transaction(async (tx) => {
+        const insertPlayer = tx
+          .insert(tournamentPlayersTable)
+          .values({
+            tournamentId,
+            playerId,
+          })
+          .onConflictDoNothing();
+        const deleteInvit = tx
+          .delete(tournamentInvitationsTable)
+          .where(
+            and(
+              eq(tournamentInvitationsTable.tournamentId, tournamentId),
+              eq(tournamentInvitationsTable.playerId, playerId)
+            )
+          );
+        await Promise.all([insertPlayer, deleteInvit]);
       })
-      .onConflictDoNothing();
+      .catch((err) => {
+        throw new Error('Failed to register player', err);
+      });
+
     return Response.json({ message: 'Player registered' });
   } catch (e) {
     if (e instanceof z.ZodError) {
@@ -105,7 +126,7 @@ export const POST = async (req: Request, segmentData: { params: Params }) => {
     }
     console.error(e);
     return Response.json(
-      { message: 'Internal server error' },
+      { message: 'Internal server error, please try again later' },
       { status: HttpStatusCode.InternalServerError }
     );
   }

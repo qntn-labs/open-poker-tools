@@ -116,7 +116,11 @@ export interface TournamentPlayer {
   prize: number;
   bounty: number;
   koCount: number;
-  invited: boolean;
+}
+
+export interface InvitedPlayer {
+  id: number;
+  name: string;
 }
 
 export interface SeriesPlayerForGrid {

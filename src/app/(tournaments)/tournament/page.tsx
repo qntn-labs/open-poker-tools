@@ -107,7 +107,7 @@ export default function CreateTournamentPage() {
               control={form.control}
               name='visibility'
               render={({ field }) => (
-                <OPTFormItem label='Visibility' className='col-span-2'>
+                <OPTFormItem required label='Visibility' className='col-span-2'>
                   <StaticCombobox
                     searchable={false}
                     placeholder='Select visibility'

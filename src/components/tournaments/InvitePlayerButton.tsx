@@ -81,7 +81,7 @@ export default function InvitePlayerButton({
           nickname: string;
         }[]
       >(
-        `/api/players?objectType=tournament&operator=notIn&limit=10&objectId=${tournamentId}&query=${query}`
+        `/api/players?objectType=tournament-and-invited&operator=notIn&limit=10&objectId=${tournamentId}&query=${query}`
       );
       return data.map((player) => ({
         value: player.id.toString(),

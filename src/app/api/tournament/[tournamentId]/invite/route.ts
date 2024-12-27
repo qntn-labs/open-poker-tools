@@ -66,11 +66,14 @@ export const POST = async (
     }
 
     // Invite the player
-    await db.insert(tournamentInvitationsTable).values({
-      tournamentId: Number(params.tournamentId),
-      playerId: data.playerId,
-      invitedBy: user.id,
-    });
+    await db
+      .insert(tournamentInvitationsTable)
+      .values({
+        tournamentId: Number(params.tournamentId),
+        playerId: data.playerId,
+        invitedBy: user.id,
+      })
+      .onConflictDoNothing();
 
     return NextResponse.json({
       message: 'Player has been invited to the tournament',

@@ -1,13 +1,19 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
-import { TournamentPlayer } from '@/types';
 import axios, { HttpStatusCode } from 'axios';
-import { UserCheck, DoorOpen, X } from 'lucide-react';
+import { DoorOpen, UserCheck, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+
+import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { TournamentPlayer } from '@/types';
 import { Icons } from '@components/Icons';
-import { useRouter } from 'next/navigation';
 
 interface PlayerCardButtonsProps {
   player: TournamentPlayer;
@@ -29,37 +35,55 @@ export default function PlayerCardButtons({
   const [leaving, setLeaving] = useState<boolean>(false);
   const [unRegistering, setUnRegistering] = useState<boolean>(false);
 
-  const router = useRouter();
-
   return (
-    <div className='flex gap-2'>
-      {isMod && (
-        <>
-          <Button
-            variant='default'
-            title='Check-in'
-            disabled={checkedIn || checkingIn || leaving}
-            onClick={() => checkIn(player.id)}>
-            {checkingIn ? <Icons.spinner /> : <UserCheck />}
-          </Button>
-          <Button
-            variant='outline'
-            title='Leave'
-            disabled={!checkedIn || leaving || checkingIn}
-            onClick={() => leave(player.id)}>
-            {leaving ? <Icons.spinner /> : <DoorOpen />}
-          </Button>
-        </>
-      )}
-      {canUnregister && (
-        <Button
-          variant='destructive'
-          title='Unregister'
-          onClick={() => unRegister(player.id)}>
-          {unRegistering ? <Icons.spinner /> : <X />}
-        </Button>
-      )}
-    </div>
+    <TooltipProvider>
+      <div className='flex gap-2'>
+        {isMod && (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant='default'
+                  disabled={checkedIn || checkingIn || leaving}
+                  onClick={() => checkIn(player.id)}>
+                  {checkingIn ? <Icons.spinner /> : <UserCheck />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Check-in</p>
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant='outline'
+                  disabled={!checkedIn || leaving || checkingIn}
+                  onClick={() => leave(player.id)}>
+                  {leaving ? <Icons.spinner /> : <DoorOpen />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Leave</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )}
+        {canUnregister && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant='destructive'
+                onClick={() => unRegister(player.id)}>
+                {unRegistering ? <Icons.spinner /> : <X />}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Unregister</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
+      </div>
+    </TooltipProvider>
   );
 
   async function checkIn(playerId: number) {

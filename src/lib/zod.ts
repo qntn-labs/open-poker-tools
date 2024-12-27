@@ -105,7 +105,9 @@ export const createTournamentSchema = object({
     1,
     'Name is required'
   ),
-  visibility: nativeEnum(TournamentVisibility)
+  visibility: nativeEnum(TournamentVisibility, {
+    message: 'Visibility is required',
+  })
     .optional()
     .default(TournamentVisibility.NotListed),
   date: coerce.date({ message: 'Date is required' }),

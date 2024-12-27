@@ -7,6 +7,7 @@ import { db } from '@/db';
 import {
   playersTable,
   seriesPlayersTable,
+  tournamentInvitationsTable,
   tournamentPlayersTable,
 } from '@/db/schema';
 
@@ -16,7 +17,7 @@ export const GET = async (req: NextRequest) => {
     const searchParams = req.nextUrl.searchParams;
     const query = searchParams.get('query') || '';
     const objectType = z
-      .enum(['series', 'tournament'])
+      .enum(['series', 'tournament', 'tournament-and-invited'])
       .nullable()
       .optional()
       .parse(searchParams.get('objectType'));
@@ -59,7 +60,7 @@ export const GET = async (req: NextRequest) => {
         whereClauses.push(
           fnExistsOrNot(
             db
-              .select({ playerId: seriesPlayersTable.playerId })
+              .select()
               .from(seriesPlayersTable)
               .where(
                 and(
@@ -74,12 +75,38 @@ export const GET = async (req: NextRequest) => {
         whereClauses.push(
           fnExistsOrNot(
             db
-              .select({ playerId: tournamentPlayersTable.playerId })
+              .select()
               .from(tournamentPlayersTable)
               .where(
                 and(
                   eq(tournamentPlayersTable.playerId, playersTable.id),
                   eq(tournamentPlayersTable.tournamentId, objectId)
+                )
+              )
+          )
+        );
+        break;
+      case 'tournament-and-invited':
+        whereClauses.push(
+          fnExistsOrNot(
+            db
+              .select()
+              .from(tournamentPlayersTable)
+              .where(
+                and(
+                  eq(tournamentPlayersTable.playerId, playersTable.id),
+                  eq(tournamentPlayersTable.tournamentId, objectId)
+                )
+              )
+          ),
+          fnExistsOrNot(
+            db
+              .select()
+              .from(tournamentInvitationsTable)
+              .where(
+                and(
+                  eq(tournamentInvitationsTable.playerId, playersTable.id),
+                  eq(tournamentInvitationsTable.tournamentId, objectId)
                 )
               )
           )
