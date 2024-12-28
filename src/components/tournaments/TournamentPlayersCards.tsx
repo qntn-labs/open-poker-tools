@@ -75,109 +75,117 @@ export default function TournamentPlayersCards({
             <TournamentRegisterButton tournamentId={tournament.id} />
           ))}
       </div>
-      <div className='mt-4 border-2 border-primary rounded-lg p-4'>
-        <h2 className='text-2xl'>Registered players</h2>
-        {isPending && <LoadingPlayers />}
-        {isError && (
-          <div className='text-lg flex items-center justify-center col-span-2 md:col-span-3 lg:col-span-4'>
-            Error loading players
-          </div>
-        )}
-
-        {players?.length === 0 && (
-          <div className='text-lg flex items-center justify-center col-span-2 md:col-span-3 lg:col-span-4'>
-            No players registered
-          </div>
-        )}
-        <div className='grid gap-2 grid-cols:2 md:grid-cols-3 lg:grid-cols-4 my-4'>
-          {players?.map((player, i) => (
-            <Card
-              key={player.id}
-              className={cn({
-                'bg-secondary':
-                  tournament.maxPlayers > 0 && i >= tournament.maxPlayers,
-              })}>
-              <CardHeader>
-                <CardTitle className='flex flex-row items-center gap-2'>
-                  {player.name}
-                  {player.mod && (
-                    <ShieldCheck
-                      aria-label='Moderator'
-                      size={16}
-                      color='green'
-                    />
-                  )}
-                  {tournament.maxPlayers > 0 && i >= tournament.maxPlayers && (
-                    <sup className='text-sm text-secondary-foreground'>
-                      waitlist ({i - tournament.maxPlayers + 1}/
-                      {players.length - tournament.maxPlayers})
-                    </sup>
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className='flex gap-2 justify-end'>
-                <PlayerCardButtons
-                  tournamentId={tournament.id}
-                  player={player}
-                  isMod={isMod}
-                  // Can unregister if the player is not the last mod
-                  // And the current user is moderator or the player is the current user
-                  // Moderators can't unregister other moderators
-                  canUnregister={
-                    !isLastMod(player) &&
-                    (player.id === user?.id || (isMod && !player.mod))
-                  }
-                  refetch={refetch}
-                />
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </div>
-      {tournament.visibility === TournamentVisibility.Private && (
-        <div className='mt-4 border-2 border-primary rounded-lg p-4'>
-          <h2 className='text-2xl'>Invited Players</h2>
-          {isInvitedPlayersPending && <LoadingPlayers count={2} />}
-          {isInvitedPlayersError && (
+      <Card className='mt-4'>
+        <CardHeader>
+          <CardTitle>Registered players</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isPending && <LoadingPlayers />}
+          {isError && (
             <div className='text-lg flex items-center justify-center col-span-2 md:col-span-3 lg:col-span-4'>
-              Error loading invited players
+              Error loading players
             </div>
           )}
-          <div className='grid gap-2 grid-cols:2 md:grid-cols-3 lg:grid-cols-4 my-4'>
-            {invitedPlayers?.length === 0 && (
+          {players?.length === 0 && (
+            <div className='text-lg flex items-center justify-center col-span-2 md:col-span-3 lg:col-span-4'>
+              No players registered
+            </div>
+          )}
+          <div className='grid gap-2 grid-cols:2 md:grid-cols-3 lg:grid-cols-4'>
+            {players?.map((player, i) => (
+              <Card
+                key={player.id}
+                className={cn({
+                  'bg-secondary':
+                    tournament.maxPlayers > 0 && i >= tournament.maxPlayers,
+                })}>
+                <CardHeader>
+                  <CardTitle className='flex flex-row items-center gap-2'>
+                    {player.name}
+                    {player.mod && (
+                      <ShieldCheck
+                        aria-label='Moderator'
+                        size={16}
+                        color='green'
+                      />
+                    )}
+                    {tournament.maxPlayers > 0 &&
+                      i >= tournament.maxPlayers && (
+                        <sup className='text-sm text-secondary-foreground'>
+                          waitlist ({i - tournament.maxPlayers + 1}/
+                          {players.length - tournament.maxPlayers})
+                        </sup>
+                      )}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className='flex gap-2 justify-end'>
+                  <PlayerCardButtons
+                    tournamentId={tournament.id}
+                    player={player}
+                    isMod={isMod}
+                    // Can unregister if the player is not the last mod
+                    // And the current user is moderator or the player is the current user
+                    // Moderators can't unregister other moderators
+                    canUnregister={
+                      !isLastMod(player) &&
+                      (player.id === user?.id || (isMod && !player.mod))
+                    }
+                    refetch={refetch}
+                  />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+      {tournament.visibility === TournamentVisibility.Private && (
+        <Card className='mt-4'>
+          <CardHeader>
+            <CardTitle>Invited Players</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isInvitedPlayersPending && <LoadingPlayers count={2} />}
+            {isInvitedPlayersError && (
               <div className='text-lg flex items-center justify-center col-span-2 md:col-span-3 lg:col-span-4'>
-                No players invited
+                Error loading invited players
               </div>
             )}
-            {invitedPlayers &&
-              invitedPlayers.map((player, i) => (
-                <Card
-                  key={player.id}
-                  className={cn({
-                    'bg-secondary':
-                      tournament.maxPlayers > 0 && i >= tournament.maxPlayers,
-                  })}>
-                  <CardHeader>
-                    <CardTitle className='flex flex-row items-center gap-2'>
-                      {player.name}
-                    </CardTitle>
-                  </CardHeader>
-                  {player.id === user?.id && (
-                    <CardContent className='flex gap-2 justify-end'>
-                      <InvitedPlayerCardButtons
-                        tournamentId={tournament.id}
-                        playerId={player.id}
-                        refetch={() => {
-                          refetch();
-                          refetchInvitedPlayers();
-                        }}
-                      />
-                    </CardContent>
-                  )}
-                </Card>
-              ))}
-          </div>
-        </div>
+            <div className='grid gap-2 grid-cols:2 md:grid-cols-3 lg:grid-cols-4'>
+              {invitedPlayers?.length === 0 && (
+                <div className='text-lg flex items-center justify-center col-span-2 md:col-span-3 lg:col-span-4'>
+                  No players invited
+                </div>
+              )}
+              {invitedPlayers &&
+                invitedPlayers.map((player, i) => (
+                  <Card
+                    key={player.id}
+                    className={cn({
+                      'bg-secondary':
+                        tournament.maxPlayers > 0 && i >= tournament.maxPlayers,
+                    })}>
+                    <CardHeader>
+                      <CardTitle className='flex flex-row items-center gap-2'>
+                        {player.name}
+                      </CardTitle>
+                    </CardHeader>
+                    {player.id === user?.id && (
+                      <CardContent className='flex gap-2 justify-end'>
+                        <InvitedPlayerCardButtons
+                          tournamentId={tournament.id}
+                          playerId={player.id}
+                          refetch={() => {
+                            refetch();
+                            refetchInvitedPlayers();
+                          }}
+                        />
+                      </CardContent>
+                    )}
+                  </Card>
+                ))}
+            </div>
+          </CardContent>
+        </Card>
       )}
     </section>
   );
