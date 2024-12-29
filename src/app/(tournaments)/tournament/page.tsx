@@ -2,7 +2,7 @@
 
 import axios, { AxiosError, HttpStatusCode } from 'axios';
 import { Search } from 'lucide-react';
-import { notFound, useRouter } from 'next/navigation';
+import { notFound, redirect, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import Modal from 'react-modal';
@@ -29,7 +29,7 @@ import { useSession } from '@/components/SessionContext';
 
 export default function CreateTournamentPage() {
   const { user } = useSession();
-  if (!user) notFound();
+  if (!user) redirect('/auth/sign-in');
 
   Modal.setAppElement('#main');
 
