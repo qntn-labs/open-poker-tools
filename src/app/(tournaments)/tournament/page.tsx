@@ -307,7 +307,6 @@ export default function CreateTournamentPage() {
                 )}
               />
               <FormField
-                disabled={!watch('canReentry')}
                 control={form.control}
                 name='reentryEnd'
                 render={({ field }) => (
@@ -315,7 +314,11 @@ export default function CreateTournamentPage() {
                     label='Re-entry end'
                     sup='(number of levels)'
                     required={watch('canReentry')}>
-                    <Input {...field} type='number' />
+                    <Input
+                      disabled={!watch('canReentry')}
+                      {...field}
+                      type='number'
+                    />
                   </OPTFormItem>
                 )}
               />
