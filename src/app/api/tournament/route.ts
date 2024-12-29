@@ -12,6 +12,7 @@ import { getUser } from '@/lib/auth';
 import EventManager from '@/lib/events';
 import { OPTEvent } from '@/lib/events/types';
 import { createTournamentSchema } from '@/lib/zod';
+import { Role, TournamentVisibility } from '@/types';
 
 export const POST = async (req: Request) => {
   try {
@@ -29,6 +30,7 @@ export const POST = async (req: Request) => {
 
     const tournamentDetails = {
       name: body.name,
+      visibility: body.visibility,
       date: body.date,
       buyIn: body.buyIn,
       knockout: body.knockout,
@@ -48,6 +50,16 @@ export const POST = async (req: Request) => {
       variant: body.variant,
       locationId: null, // TODO : Allow location in tournament creation
     };
+
+    if (
+      user.role !== Role.Admin &&
+      body.visibility === TournamentVisibility.Public
+    ) {
+      return Response.json(
+        { message: 'You do not have permission to create public tournaments.' },
+        { status: HttpStatusCode.Forbidden }
+      );
+    }
 
     const [createdTournament] = await db
       .insert(tournamentsTable)

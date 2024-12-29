@@ -6,6 +6,8 @@ import TournamentPlayersCards from '@/components/tournaments/TournamentPlayersCa
 import { db } from '@/db';
 import { seriesTable, structuresTable, tournamentsTable } from '@/db/schema';
 import { TournamentInfo } from '@/types';
+import { getUser } from '@/lib/auth';
+import { playerHasAccessToTournament } from '@/lib/tournament-utils';
 
 type Params = Promise<{ tournamentId: string }>;
 
@@ -13,6 +15,11 @@ export default async function ViewTournamentPage(props: { params: Params }) {
   const params = await props.params;
   const tournamentId = params.tournamentId;
   if (!tournamentId || isNaN(parseInt(tournamentId))) return notFound();
+
+  const user = await getUser();
+
+  if (!(await playerHasAccessToTournament(user?.id, parseInt(tournamentId))))
+    notFound();
 
   const tournament = await fetchTournament();
 
@@ -22,7 +29,9 @@ export default async function ViewTournamentPage(props: { params: Params }) {
     <>
       <section className='flex flex-col items-stretch gap-8 my-4'>
         <div className='flex flex-col items-center'>
-          <h1 className='text-2xl'>Tournament</h1>
+          <h1 className='text-2xl'>
+            {tournament.name} - {tournament.date.toLocaleDateString()}
+          </h1>
         </div>
       </section>
       <TournamentPlayersCards tournament={tournament} />
@@ -36,6 +45,7 @@ export default async function ViewTournamentPage(props: { params: Params }) {
         .select({
           id: tournamentsTable.id,
           name: tournamentsTable.name,
+          visibility: tournamentsTable.visibility,
           date: tournamentsTable.date,
           waitlist: tournamentsTable.waitlist,
           startTime: tournamentsTable.startTime,

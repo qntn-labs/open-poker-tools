@@ -343,3 +343,25 @@ export type InsertNotificationSubscription =
   typeof notificationSubscriptionsTable.$inferInsert;
 export type SelectNotificationSubscription =
   typeof notificationSubscriptionsTable.$inferSelect;
+
+export const tournamentInvitationsTable = pgTable(
+  'tournament_invitation',
+  {
+    tournamentId: integer('tournament_id')
+      .notNull()
+      .references(() => tournamentsTable.id),
+    playerId: integer('player_id')
+      .notNull()
+      .references(() => playersTable.id),
+    invitedBy: integer('invited_by').references(() => playersTable.id),
+    invitedAt: timestamp('invited_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.tournamentId, table.playerId] })]
+);
+export type InsertTournamentInvitation =
+  typeof tournamentInvitationsTable.$inferInsert;
+export type SelectTournamentInvitation =
+  typeof tournamentInvitationsTable.$inferSelect;

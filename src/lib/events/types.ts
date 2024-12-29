@@ -9,6 +9,7 @@ export enum OPTEvent {
   GLOBAL_PLAYER_CREATED = 'g_player_created',
   GLOBAL_PLAYER_DELETED = 'g_player_deleted',
   PLAYER_JOIN_TOURNAMENT = 'player_join_tournament',
+  PLAYER_INVITED_TO_TOURNAMENT = 'player_invited_to_tournament',
   PLAYER_LEAVE_TOURNAMENT = 'player_leave_tournament',
   PLAYER_WIN_TOURNAMENT = 'player_win_tournament',
   PLAYER_ELIMINATED_FROM_TOURNAMENT = 'player_eliminated_from_tournament',

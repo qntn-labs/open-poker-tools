@@ -18,7 +18,12 @@ import { Form, FormField } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import OPTFormItem from '@/components/ui/OPTFormItem';
 import { createTournamentSchema } from '@/lib/zod';
-import { Level, TournamentFormValues } from '@/types';
+import {
+  Level,
+  Role,
+  TournamentFormValues,
+  TournamentVisibility,
+} from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSession } from '@/components/SessionContext';
 
@@ -31,6 +36,7 @@ export default function CreateTournamentPage() {
   const form = useForm<TournamentFormValues>({
     defaultValues: {
       name: '',
+      visibility: TournamentVisibility.NotListed,
       date: undefined,
       buyIn: 0,
       knockout: false,
@@ -63,6 +69,17 @@ export default function CreateTournamentPage() {
   const [structureModalOpen, setStructureModalOpen] = useState<boolean>(false);
   const router = useRouter();
 
+  const availableVisibilities = [
+    { label: 'Private', value: TournamentVisibility.Private },
+    { label: 'Not listed', value: TournamentVisibility.NotListed },
+  ];
+
+  if (user.role === Role.Admin)
+    availableVisibilities.unshift({
+      label: 'Public',
+      value: TournamentVisibility.Public,
+    });
+
   return (
     <section className='flex flex-col items-stretch gap-8 my-4'>
       <div className='flex flex-col items-center'>
@@ -88,17 +105,16 @@ export default function CreateTournamentPage() {
             />
             <FormField
               control={form.control}
-              name='seriesId'
+              name='visibility'
               render={({ field }) => (
-                <OPTFormItem label='Series' className='col-span-2'>
-                  <DynamicCombobox
-                    placeholder='Select series'
-                    emptyLabel='No series found'
-                    fetchItems={(query) => fetchSeries(query)}
-                    onSelect={(value) =>
-                      field.onChange(value ? parseInt(value) : null)
-                    }
-                    value={field.value?.toString() ?? ''}
+                <OPTFormItem required label='Visibility' className='col-span-2'>
+                  <StaticCombobox
+                    searchable={false}
+                    placeholder='Select visibility'
+                    // Do not show public if the user is not an admin
+                    data={availableVisibilities}
+                    onSelect={field.onChange}
+                    value={field.value}
                   />
                 </OPTFormItem>
               )}
@@ -134,40 +150,59 @@ export default function CreateTournamentPage() {
             />
           </div>
           <div className='grid grid-cols-2 gap-4'>
-            <FormField
-              control={form.control}
-              name='structureId'
-              render={({ field }) => (
-                <OPTFormItem label='Structure'>
-                  <div className='flex items-center gap-2'>
+            <div className='grid grid-cols-2 min-h-20 gap-2'>
+              <FormField
+                control={form.control}
+                name='seriesId'
+                render={({ field }) => (
+                  <OPTFormItem label='Series'>
                     <DynamicCombobox
-                      className='flex-grow'
-                      fetchItems={(query) => fetchStructures(query)}
-                      placeholder='Select structure'
+                      placeholder='Select series'
+                      emptyLabel='No series found'
+                      fetchItems={(query) => fetchSeries(query)}
                       onSelect={(value) =>
                         field.onChange(value ? parseInt(value) : null)
                       }
                       value={field.value?.toString() ?? ''}
-                      emptyLabel='No structure found'
-                      searchPlaceholder='Search structure...'
                     />
-                    <Button
-                      type='button'
-                      disabled={watch('structureId', null) === null}
-                      onClick={() => setStructureModalOpen(true)}>
-                      <Search size={16} />
-                    </Button>
-                    <Modal
-                      isOpen={structureModalOpen}
-                      onRequestClose={() => setStructureModalOpen(false)}
-                      overlayClassName='fixed flex justify-center items-center top-0 left-0 w-full h-full bg-black bg-opacity-50 z-50'
-                      className='w-2/3 h-[32rem] flex flex-col text-center bg-white px-4 py-4 gap-4 rounded-sm'>
-                      <StructureModal structureId={watch('structureId')!} />
-                    </Modal>
-                  </div>
-                </OPTFormItem>
-              )}
-            />
+                  </OPTFormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='structureId'
+                render={({ field }) => (
+                  <OPTFormItem label='Structure'>
+                    <div className='flex items-center gap-2'>
+                      <DynamicCombobox
+                        className='flex-grow'
+                        fetchItems={(query) => fetchStructures(query)}
+                        placeholder='Select structure'
+                        onSelect={(value) =>
+                          field.onChange(value ? parseInt(value) : null)
+                        }
+                        value={field.value?.toString() ?? ''}
+                        emptyLabel='No structure found'
+                        searchPlaceholder='Search structure...'
+                      />
+                      <Button
+                        type='button'
+                        disabled={watch('structureId', null) === null}
+                        onClick={() => setStructureModalOpen(true)}>
+                        <Search size={16} />
+                      </Button>
+                      <Modal
+                        isOpen={structureModalOpen}
+                        onRequestClose={() => setStructureModalOpen(false)}
+                        overlayClassName='fixed flex justify-center items-center top-0 left-0 w-full h-full bg-black bg-opacity-50 z-50'
+                        className='w-2/3 h-[32rem] flex flex-col text-center bg-white px-4 py-4 gap-4 rounded-sm'>
+                        <StructureModal structureId={watch('structureId')!} />
+                      </Modal>
+                    </div>
+                  </OPTFormItem>
+                )}
+              />
+            </div>
             <div className='grid grid-cols-2 min-h-20'>
               <div className='space-y-2 flex flex-col justify-center items-center'>
                 <div className='flex flex-col gap-1'>
@@ -203,12 +238,15 @@ export default function CreateTournamentPage() {
                 </div>
               </div>
               <FormField
-                disabled={!watch('knockout')}
                 control={form.control}
                 name='knockoutBounty'
                 render={({ field }) => (
                   <OPTFormItem label='Bounty' required={watch('knockout')}>
-                    <Input {...field} type='number' />
+                    <Input
+                      disabled={!watch('knockout')}
+                      {...field}
+                      type='number'
+                    />
                   </OPTFormItem>
                 )}
               />

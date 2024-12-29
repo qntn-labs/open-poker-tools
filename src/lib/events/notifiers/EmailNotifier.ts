@@ -3,20 +3,26 @@ import { Resend } from 'resend';
 import { NotificationData, Notifier } from '@/lib/events/types';
 import { sanitizeInput } from '@/lib/utils';
 
-const resend = new Resend(process.env.RESEND_APIKEY);
+export default abstract class EmailNotifier extends Notifier {
+  private static resend: Resend | null = null;
 
-export default class EmailNotifier extends Notifier {
   public static async sendNotifications(
     notification: NotificationData,
     recipents: string[]
   ): Promise<void> {
+    if (!this.resend) {
+      if (!process.env.RESEND_APIKEY) {
+        return console.error('RESEND_APIKEY is not set');
+      }
+      this.resend = new Resend(process.env.RESEND_APIKEY);
+    }
     const emails = recipents.map((recipent) => ({
       from: 'Open Poker Tools <opt@vthr.fr>',
       to: recipent,
       subject: notification.subject,
       html: sanitizeInput(notification.html),
     }));
-    const { error } = await resend.batch.send(emails);
+    const { error } = await this.resend.batch.send(emails);
     if (error) {
       // TODO: Logger
       console.error('Error sending email', error);

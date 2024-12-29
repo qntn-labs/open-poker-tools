@@ -1,8 +1,17 @@
 import { count, eq } from 'drizzle-orm';
-import { boolean, coerce, literal, number, object, string } from 'zod';
+import {
+  boolean,
+  coerce,
+  literal,
+  nativeEnum,
+  number,
+  object,
+  string,
+} from 'zod';
 
 import { db } from '@/db';
 import { structuresTable } from '@/db/schema';
+import { TournamentVisibility } from '@/types';
 
 export const signInSchema = object({
   email: string({ message: 'Email or username is required' }).min(
@@ -96,6 +105,11 @@ export const createTournamentSchema = object({
     1,
     'Name is required'
   ),
+  visibility: nativeEnum(TournamentVisibility, {
+    message: 'Visibility is required',
+  })
+    .optional()
+    .default(TournamentVisibility.NotListed),
   date: coerce.date({ message: 'Date is required' }),
   buyIn: coerce.number().min(0, 'Buy-in cannot be less than 0'),
   // .default(0),

@@ -1,19 +1,36 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
-import { TournamentPlayer } from '@/types';
 import axios, { HttpStatusCode } from 'axios';
-import { UserCheck, DoorOpen, X } from 'lucide-react';
+import { DoorOpen, UserCheck, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+
+import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { TournamentPlayer } from '@/types';
 import { Icons } from '@components/Icons';
-import { useRouter } from 'next/navigation';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@components/ui/dialog';
 
 interface PlayerCardButtonsProps {
   player: TournamentPlayer;
   tournamentId: number;
   isMod: boolean;
   canUnregister: boolean;
+  refetch: () => void;
 }
 
 export default function PlayerCardButtons({
@@ -21,43 +38,80 @@ export default function PlayerCardButtons({
   tournamentId,
   isMod,
   canUnregister,
+  refetch,
 }: PlayerCardButtonsProps) {
   const [checkedIn, setCheckedIn] = useState<boolean>(player.checkedIn);
   const [checkingIn, setCheckingIn] = useState<boolean>(false);
   const [leaving, setLeaving] = useState<boolean>(false);
   const [unRegistering, setUnRegistering] = useState<boolean>(false);
 
-  const router = useRouter();
-
   return (
-    <div className='flex gap-2'>
-      {isMod && (
-        <>
-          <Button
-            variant='default'
-            title='Check-in'
-            disabled={checkedIn || checkingIn || leaving}
-            onClick={() => checkIn(player.id)}>
-            {checkingIn ? <Icons.spinner /> : <UserCheck />}
-          </Button>
-          <Button
-            variant='outline'
-            title='Leave'
-            disabled={!checkedIn || leaving || checkingIn}
-            onClick={() => leave(player.id)}>
-            {leaving ? <Icons.spinner /> : <DoorOpen />}
-          </Button>
-        </>
-      )}
-      {canUnregister && (
-        <Button
-          variant='destructive'
-          title='Unregister'
-          onClick={() => unRegister(player.id)}>
-          {unRegistering ? <Icons.spinner /> : <X />}
-        </Button>
-      )}
-    </div>
+    <TooltipProvider>
+      <div className='flex gap-2'>
+        {isMod && (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant='default'
+                  disabled={checkedIn || checkingIn || leaving}
+                  onClick={() => checkIn(player.id)}>
+                  {checkingIn ? <Icons.spinner /> : <UserCheck />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Check-in</p>
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant='outline'
+                  disabled={!checkedIn || leaving || checkingIn}
+                  onClick={() => leave(player.id)}>
+                  {leaving ? <Icons.spinner /> : <DoorOpen />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Leave</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )}
+        {canUnregister && (
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant='destructive' type='button'>
+                {unRegistering ? <Icons.spinner /> : <X />}
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Are you sure?</DialogTitle>
+                <DialogDescription>
+                  If you unregister, you will lose your spot in the tournament.
+                  And you might need an invite to join again.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button type='button' variant='secondary'>
+                    Close
+                  </Button>
+                </DialogClose>
+                <DialogClose asChild>
+                  <Button
+                    variant='default'
+                    onClick={() => unRegister(player.id)}>
+                    Unregister
+                  </Button>
+                </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )}
+      </div>
+    </TooltipProvider>
   );
 
   async function checkIn(playerId: number) {
@@ -104,7 +158,7 @@ export default function PlayerCardButtons({
       );
       if (status === HttpStatusCode.Ok) {
         toast.success('Player unregistered');
-        router.refresh();
+        refetch();
       }
     } catch (e) {
       console.error(e);

@@ -2,7 +2,6 @@
 
 import { format } from 'date-fns';
 import { CalendarIcon, ChevronsUpDown } from 'lucide-react';
-import { useEffect, useState } from 'react';
 
 import StructureModalButton from '@/components/modals/tournament/StructureModalButton';
 import { Button } from '@/components/ui/button';
@@ -15,7 +14,6 @@ import {
 import { Input } from '@/components/ui/input';
 import OPTReadOnlyField from '@/components/ui/OPTReadOnlyField';
 import { Tournament, TournamentInfo } from '@/types';
-import { useAutoAnimate } from '@formkit/auto-animate/react';
 
 interface TournamentDetails extends Tournament {
   series: string;
@@ -27,8 +25,6 @@ export default function TournamentDetails({
 }: {
   tournament: TournamentInfo;
 }) {
-  const [parent, enableAnimations] = useAutoAnimate();
-
   if (!tournament) {
     return <section className='text-lg'>Tournament details not found</section>;
   }
@@ -41,12 +37,14 @@ export default function TournamentDetails({
         <CollapsibleTrigger asChild>
           <div className='flex justify-center items-center'>
             <h1 className='text-xl'>Tournament details</h1>
+            {/* spacer */}
+            <div className='w-2'></div>
             <Button variant='ghost' className='p-2'>
               <ChevronsUpDown size={16} />
             </Button>
           </div>
         </CollapsibleTrigger>
-        <CollapsibleContent ref={parent}>
+        <CollapsibleContent>
           <div className='grid gap-2'>
             <div className='grid grid-cols-8 gap-4'>
               <OPTReadOnlyField label='Tournament name' className='col-span-4'>
