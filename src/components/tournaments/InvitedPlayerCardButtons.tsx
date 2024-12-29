@@ -2,17 +2,18 @@
 
 import axios from 'axios';
 import { Check, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
-
 import {
   Tooltip,
+  TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-  TooltipContent,
 } from '@components/ui/tooltip';
+
 import { Icons } from '../Icons';
 
 interface InvitedPlayerCardButtonsProps {
@@ -28,6 +29,7 @@ export default function InvitedPlayerCardButtons({
 }: InvitedPlayerCardButtonsProps) {
   const [registering, setRegistering] = useState<boolean>(false);
   const [declining, setDeclining] = useState<boolean>(false);
+  const router = useRouter();
 
   return (
     <TooltipProvider>
@@ -37,10 +39,7 @@ export default function InvitedPlayerCardButtons({
             <Button
               variant='destructive'
               disabled={declining || registering}
-              onClick={() => {
-                toast.error('You declined the invitation');
-                refetch();
-              }}>
+              onClick={decline}>
               {declining ? (
                 <Icons.spinner aria-label='Declining invite' />
               ) : (
@@ -79,11 +78,26 @@ export default function InvitedPlayerCardButtons({
     setRegistering(true);
     try {
       await axios.post(`/api/tournament/${tournamentId}/register`);
+      toast.success('Invitation accepted successfully');
     } catch (e) {
       console.error(e);
       toast.error('Could not check-in, please try again later');
     } finally {
       setRegistering(false);
+    }
+  }
+
+  async function decline() {
+    setDeclining(true);
+    try {
+      await axios.post(`/api/tournament/${tournamentId}/invite/decline`);
+      toast.success('Invitation declined successfully');
+      router.replace('/tournaments');
+    } catch (e) {
+      console.error(e);
+      toast.error('Could not decline invite, please try again later');
+    } finally {
+      setDeclining(false);
     }
   }
 }

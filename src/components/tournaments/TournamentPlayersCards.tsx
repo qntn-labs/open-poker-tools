@@ -1,7 +1,7 @@
 'use client';
 
 import axios, { AxiosError, HttpStatusCode } from 'axios';
-import { Check, ShieldCheck, X } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -20,6 +20,7 @@ import InvitePlayerButton from '@components/tournaments/InvitePlayerButton';
 import PlayerCardButtons from '@components/tournaments/PlayerCardButtons';
 import { Skeleton } from '@components/ui/skeleton';
 import { useQuery } from '@tanstack/react-query';
+
 import InvitedPlayerCardButtons from './InvitedPlayerCardButtons';
 
 export default function TournamentPlayersCards({
@@ -67,6 +68,7 @@ export default function TournamentPlayersCards({
         {user &&
           players &&
           !players.some((p) => p.id === user.id) &&
+          tournament.visibility !== TournamentVisibility.Private &&
           (!tournament.waitlist && players.length >= tournament.maxPlayers ? (
             <Button variant='default' disabled>
               Register

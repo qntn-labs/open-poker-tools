@@ -29,7 +29,9 @@ export default async function ViewTournamentPage(props: { params: Params }) {
     <>
       <section className='flex flex-col items-stretch gap-8 my-4'>
         <div className='flex flex-col items-center'>
-          <h1 className='text-2xl'>{tournament.name} - {tournament.date.toLocaleDateString()}</h1>
+          <h1 className='text-2xl'>
+            {tournament.name} - {tournament.date.toLocaleDateString()}
+          </h1>
         </div>
       </section>
       <TournamentPlayersCards tournament={tournament} />

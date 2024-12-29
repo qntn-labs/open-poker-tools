@@ -14,6 +14,16 @@ import {
 } from '@/components/ui/tooltip';
 import { TournamentPlayer } from '@/types';
 import { Icons } from '@components/Icons';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@components/ui/dialog';
 
 interface PlayerCardButtonsProps {
   player: TournamentPlayer;
@@ -69,18 +79,36 @@ export default function PlayerCardButtons({
           </TooltipProvider>
         )}
         {canUnregister && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant='destructive'
-                onClick={() => unRegister(player.id)}>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant='destructive' type='button'>
                 {unRegistering ? <Icons.spinner /> : <X />}
               </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>Unregister</p>
-            </TooltipContent>
-          </Tooltip>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Are you sure?</DialogTitle>
+                <DialogDescription>
+                  If you unregister, you will lose your spot in the tournament.
+                  And you might need an invite to join again.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button type='button' variant='secondary'>
+                    Close
+                  </Button>
+                </DialogClose>
+                <DialogClose asChild>
+                  <Button
+                    variant='default'
+                    onClick={() => unRegister(player.id)}>
+                    Unregister
+                  </Button>
+                </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         )}
       </div>
     </TooltipProvider>

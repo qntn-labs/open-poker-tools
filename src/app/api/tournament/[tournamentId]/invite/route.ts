@@ -6,6 +6,8 @@ import { ErrorResponse, SuccessfulResponse } from '@/app/api/types';
 import { db } from '@/db';
 import { tournamentInvitationsTable } from '@/db/schema';
 import { getUser } from '@/lib/auth';
+import EventManager from '@/lib/events';
+import { OPTEvent } from '@/lib/events/types';
 import {
   playerIsRegisteredOrInvitedToTournament,
   playerIsTournamentMod,
@@ -41,7 +43,7 @@ export const POST = async (
 
     // Read the request body
     const json = await req.json().catch(() => null);
-    const { success, data, error } = invitePlayerSchema.safeParse(json);
+    const { success, data: body, error } = invitePlayerSchema.safeParse(json);
 
     if (!success) {
       return NextResponse.json(
@@ -53,7 +55,7 @@ export const POST = async (
     // Check if the player is already registered or invited to the tournament
     if (
       await playerIsRegisteredOrInvitedToTournament(
-        data.playerId,
+        body.playerId,
         Number(params.tournamentId)
       )
     ) {
@@ -70,11 +72,16 @@ export const POST = async (
       .insert(tournamentInvitationsTable)
       .values({
         tournamentId: Number(params.tournamentId),
-        playerId: data.playerId,
+        playerId: body.playerId,
         invitedBy: user.id,
       })
       .onConflictDoNothing();
 
+    EventManager.trigger(OPTEvent.PLAYER_INVITED_TO_TOURNAMENT, {
+      objectId: body.playerId,
+      tournamentId: Number(params.tournamentId),
+      invitedBy: user.id,
+    });
     return NextResponse.json({
       message: 'Player has been invited to the tournament',
     }) as NextResponse<SuccessfulResponse>;

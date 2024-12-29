@@ -1,5 +1,8 @@
+import { HttpStatusCode } from 'axios';
 import { and, asc, eq, sql } from 'drizzle-orm';
+import { NextRequest, NextResponse } from 'next/server';
 
+import { ErrorResponse } from '@/app/api/types';
 import { db } from '@/db';
 import {
   playersTable,
@@ -7,8 +10,9 @@ import {
   tournamentPlayersTable,
   tournamentRankingsTable,
 } from '@/db/schema';
+import { getUser } from '@/lib/auth';
+import { playerHasAccessToTournament } from '@/lib/tournament-utils';
 import { TournamentPlayer } from '@/types';
-import { NextRequest } from 'next/server';
 
 type Params = Promise<{ tournamentId: string }>;
 
@@ -19,6 +23,14 @@ export const GET = async (
   try {
     const params = await segmentData.params;
     const tournamentId = parseInt(params.tournamentId);
+
+    const user = await getUser();
+    if (!(await playerHasAccessToTournament(user?.id, tournamentId))) {
+      return NextResponse.json(
+        { errors: ['You do not have access to this tournament'] },
+        { status: HttpStatusCode.Forbidden }
+      ) as NextResponse<ErrorResponse>;
+    }
 
     const selectInvited = req.nextUrl.searchParams.has('invited');
     if (selectInvited) {

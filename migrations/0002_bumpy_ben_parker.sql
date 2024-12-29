@@ -1,0 +1,1 @@
+ALTER TYPE "public"."event_code_enum" ADD VALUE 'player_invited_to_tournament' BEFORE 'player_leave_tournament';
