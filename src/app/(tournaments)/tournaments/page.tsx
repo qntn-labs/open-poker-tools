@@ -58,8 +58,12 @@ async function fetchTournaments(
       maxPlayers: tournamentsTable.maxPlayers,
       variant: tournamentsTable.variant,
       series: seriesTable.name,
-      isRegistered: sql<number>`cast(SUM(CASE WHEN ${tournamentPlayersTable.playerId} = ${playerId} THEN 1 ELSE 0 END) as int)`,
-      isInvited: sql<number>`cast(SUM(CASE WHEN ${tournamentInvitationsTable.playerId} = ${playerId} THEN 1 ELSE 0 END) as int)`,
+      isRegistered: playerId
+        ? sql<number>`cast(SUM(CASE WHEN ${tournamentPlayersTable.playerId} = ${playerId} THEN 1 ELSE 0 END) as int)`
+        : sql`0`,
+      isInvited: playerId
+        ? sql<number>`cast(SUM(CASE WHEN ${tournamentInvitationsTable.playerId} = ${playerId} THEN 1 ELSE 0 END) as int)`
+        : sql`0`,
     })
     .from(tournamentsTable)
     .leftJoin(
