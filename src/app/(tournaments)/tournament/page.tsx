@@ -54,6 +54,7 @@ export default function CreateTournamentPage() {
       finalTableSize: 9,
       seriesId: null,
       structureId: null,
+      locationId: null,
     },
     resolver: zodResolver(createTournamentSchema),
   });
@@ -150,7 +151,7 @@ export default function CreateTournamentPage() {
             />
           </div>
           <div className='grid grid-cols-2 gap-4'>
-            <div className='grid grid-cols-2 min-h-20 gap-2'>
+            <div className='grid grid-cols-3 min-h-20 gap-2'>
               <FormField
                 control={form.control}
                 name='seriesId'
@@ -160,6 +161,24 @@ export default function CreateTournamentPage() {
                       placeholder='Select series'
                       emptyLabel='No series found'
                       fetchItems={(query) => fetchSeries(query)}
+                      onSelect={(value) =>
+                        field.onChange(value ? parseInt(value) : null)
+                      }
+                      value={field.value?.toString() ?? ''}
+                    />
+                  </OPTFormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='locationId'
+                render={({ field }) => (
+                  <OPTFormItem label='Location'>
+                    <DynamicCombobox
+                      disabled={watch('seriesId') !== null}
+                      placeholder='Select location'
+                      emptyLabel='No locations found'
+                      fetchItems={(query) => fetchLocations(query)}
                       onSelect={(value) =>
                         field.onChange(value ? parseInt(value) : null)
                       }
@@ -413,6 +432,19 @@ export default function CreateTournamentPage() {
     return data.map((series) => ({
       value: series.id.toString(),
       label: series.name,
+    }));
+  }
+
+  async function fetchLocations(query: string) {
+    const { data } = await axios.get<
+      {
+        id: number;
+        name: string;
+      }[]
+    >(`/api/location?query=${query}`);
+    return data.map((location) => ({
+      value: location.id.toString(),
+      label: location.name,
     }));
   }
 

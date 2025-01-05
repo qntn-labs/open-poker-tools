@@ -48,7 +48,7 @@ export const POST = async (req: Request) => {
       structureId: body.structureId,
       startingStack: body.startingStack,
       variant: body.variant,
-      locationId: null, // TODO : Allow location in tournament creation
+      locationId: body.locationId,
     };
 
     if (

@@ -112,13 +112,9 @@ export const createTournamentSchema = object({
     .default(TournamentVisibility.NotListed),
   date: coerce.date({ message: 'Date is required' }),
   buyIn: coerce.number().min(0, 'Buy-in cannot be less than 0'),
-  // .default(0),
   knockout: boolean().optional().default(false),
   progressiveKo: coerce.boolean().optional().default(false),
-  knockoutBounty: coerce
-    .number()
-    .min(0, 'Bounty cannot be less than 0')
-    .default(0),
+  knockoutBounty: coerce.number().min(0, 'Bounty cannot be less than 0'),
   canReentry: boolean().optional().default(false),
   reentryEnd: coerce
     .number()
@@ -141,7 +137,8 @@ export const createTournamentSchema = object({
     .number()
     .min(2, 'Final table size cannot be less than 2'),
   seriesId: coerce.number().nullable().optional(),
-  structureId: number().nullable().optional(),
+  structureId: coerce.number().nullable().optional(),
+  locationId: coerce.number().nullable().optional(),
 })
   .transform((data) => ({
     ...data,
@@ -149,6 +146,7 @@ export const createTournamentSchema = object({
     reentryEnd: data.canReentry ? data.reentryEnd : null,
     lateRegEnd: data.canLateReg ? data.lateRegEnd : null,
     knockoutBounty: data.knockout ? data.knockoutBounty : 0,
+    locationId: data.seriesId ? null : data.locationId, // if seriesId is set, locationId is taken from series, so nulled in the tournament
   }))
   .refine((data) => !data.knockout || (data.knockoutBounty ?? 0) > 0, {
     message: 'Bounty must be greater than 0',

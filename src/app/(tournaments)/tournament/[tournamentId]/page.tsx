@@ -1,10 +1,15 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
 
 import TournamentDetails from '@/components/tournaments/TournamentDetails';
 import TournamentPlayersCards from '@/components/tournaments/TournamentPlayersCards';
 import { db } from '@/db';
-import { seriesTable, structuresTable, tournamentsTable } from '@/db/schema';
+import {
+  locationsTable,
+  seriesTable,
+  structuresTable,
+  tournamentsTable,
+} from '@/db/schema';
 import { TournamentInfo } from '@/types';
 import { getUser } from '@/lib/auth';
 import { playerHasAccessToTournament } from '@/lib/tournament-utils';
@@ -69,6 +74,7 @@ export default async function ViewTournamentPage(props: { params: Params }) {
           series: seriesTable.name,
           structure: structuresTable.name,
           locationId: seriesTable.locationId,
+          location: locationsTable.name,
         })
         .from(tournamentsTable)
         .leftJoin(
@@ -76,6 +82,10 @@ export default async function ViewTournamentPage(props: { params: Params }) {
           eq(tournamentsTable.structureId, structuresTable.id)
         )
         .leftJoin(seriesTable, eq(tournamentsTable.seriesId, seriesTable.id))
+        .leftJoin(
+          locationsTable,
+          sql`${locationsTable.id} = COALESCE(${tournamentsTable.locationId}, ${seriesTable.locationId})`
+        )
         .where(eq(tournamentsTable.id, parseInt(tournamentId)));
       return tournament;
     } catch (e) {

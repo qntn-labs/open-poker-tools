@@ -73,6 +73,7 @@ export type TournamentFormValues = {
   finalTableSize?: number;
   seriesId: number | null;
   structureId: number | null;
+  locationId: number | null;
 };
 
 export type Tournament = {
@@ -104,6 +105,7 @@ export type Tournament = {
 export interface TournamentInfo extends Tournament {
   structure: string | null;
   series: string | null;
+  location: string | null;
   locationId: number | null;
 }
 

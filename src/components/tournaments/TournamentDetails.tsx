@@ -90,21 +90,31 @@ export default function TournamentDetails({
               </OPTReadOnlyField>
             </div>
             <div className='grid grid-cols-2 gap-4'>
-              <OPTReadOnlyField label='Structure'>
-                <div className='flex items-center gap-2'>
-                  <Input
-                    className='flex-grow'
-                    placeholder='Select structure'
-                    defaultValue={tournament.structure ?? ''}
-                    readOnly
-                  />
-                  {!!tournament.structureId && (
-                    <StructureModalButton
-                      structureId={tournament.structureId}
+              <div className='grid grid-cols-2 gap-2'>
+                <OPTReadOnlyField label='Location'>
+                  <div className='flex items-center gap-2'>
+                    <Input
+                      className='flex-grow'
+                      defaultValue={tournament.location ?? ''}
+                      readOnly
                     />
-                  )}
-                </div>
-              </OPTReadOnlyField>
+                  </div>
+                </OPTReadOnlyField>
+                <OPTReadOnlyField label='Structure'>
+                  <div className='flex items-center gap-2'>
+                    <Input
+                      className='flex-grow'
+                      defaultValue={tournament.structure ?? ''}
+                      readOnly
+                    />
+                    {!!tournament.structureId && (
+                      <StructureModalButton
+                        structureId={tournament.structureId}
+                      />
+                    )}
+                  </div>
+                </OPTReadOnlyField>
+              </div>
               <div className='grid grid-cols-2 min-h-20'>
                 <div className='space-y-2 flex flex-col justify-center items-center'>
                   <div className='flex flex-col gap-1'>
