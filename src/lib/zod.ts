@@ -111,6 +111,7 @@ export const createTournamentSchema = object({
     .optional()
     .default(TournamentVisibility.NotListed),
   date: coerce.date({ message: 'Date is required' }),
+  description: string().optional(),
   buyIn: coerce.number().min(0, 'Buy-in cannot be less than 0'),
   knockout: boolean().optional().default(false),
   progressiveKo: coerce.boolean().optional().default(false),

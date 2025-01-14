@@ -26,6 +26,7 @@ import {
 } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSession } from '@/components/SessionContext';
+import Editor from '@/components/Lexical/Editor';
 
 export default function CreateTournamentPage() {
   const { user } = useSession();
@@ -38,6 +39,7 @@ export default function CreateTournamentPage() {
       name: '',
       visibility: TournamentVisibility.NotListed,
       date: undefined,
+      description: '',
       buyIn: 0,
       knockout: false,
       progressiveKo: false,
@@ -394,6 +396,12 @@ export default function CreateTournamentPage() {
               )}
             />
           </div>
+          <OPTFormItem label='Description' className='mb-2'>
+            <Editor
+              initialValue={form.getValues('description')}
+              onChange={(data) => form.setValue('description', data)}
+            />
+          </OPTFormItem>
           <Button disabled={isSaving} type='submit'>
             {isSaving && (
               <>

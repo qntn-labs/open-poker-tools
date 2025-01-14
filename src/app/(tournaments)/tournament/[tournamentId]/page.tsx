@@ -40,7 +40,7 @@ export default async function ViewTournamentPage(props: { params: Params }) {
         </div>
       </section>
       <TournamentPlayersCards tournament={tournament} />
-      <TournamentDetails tournament={tournament} />
+      <TournamentDetails tournament={tournament} className='mt-4 mb-2' />
     </>
   );
 
@@ -52,6 +52,7 @@ export default async function ViewTournamentPage(props: { params: Params }) {
           name: tournamentsTable.name,
           visibility: tournamentsTable.visibility,
           date: tournamentsTable.date,
+          description: tournamentsTable.description,
           waitlist: tournamentsTable.waitlist,
           startTime: tournamentsTable.startTime,
           endTime: tournamentsTable.endTime,

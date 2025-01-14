@@ -1,15 +1,17 @@
 import axios, { HttpStatusCode } from 'axios';
 import { ArrowLeft, BadgePlus, Save } from 'lucide-react';
-import dynamic from 'next/dynamic';
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
-import { useState } from 'react';
+import { z } from 'zod';
 
 import { GetEventsResponse } from '@/app/api/events/types';
 import {
   CreateNotificationResponse,
   Notification,
 } from '@/app/api/notifications/types';
+import { Icons } from '@/components/Icons';
+import Editor from '@/components/Lexical/Editor';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,18 +26,9 @@ import { Form, FormField, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import OPTFormItem from '@/components/ui/OPTFormItem';
 import { Textarea } from '@/components/ui/textarea';
-import { useQuery } from '@tanstack/react-query';
-import { z } from 'zod';
 import { OPTEvent } from '@/lib/events/types';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Icons } from '@/components/Icons';
-
-const NotificationHTMLEditor = dynamic(
-  () => import('@/app/(admin)/notifications/NotificationHTMLEditor'),
-  {
-    ssr: false,
-  }
-);
+import { useQuery } from '@tanstack/react-query';
 
 const emptyNotification: Partial<Notification> = {
   code: '',
@@ -319,9 +312,10 @@ export default function NotificationDetail({
                 </OPTFormItem>
               )}
             />
-            <NotificationHTMLEditor
-              initialData={form.getValues('html')}
-              onChange={(data) => form.setValue('html', data)}
+            <Editor
+              mode='html'
+              initialValue={form.getValues('html')}
+              onChange={(data) => form.setValue('html', data ?? '')}
             />
             <FormMessage>{form.formState.errors.root?.message}</FormMessage>
           </CardContent>

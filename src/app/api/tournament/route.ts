@@ -1,3 +1,4 @@
+import { sanitizeInput } from '@/lib/utils';
 import { HttpStatusCode } from 'axios';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import { ZodError } from 'zod';
@@ -32,6 +33,7 @@ export const POST = async (req: Request) => {
       name: body.name,
       visibility: body.visibility,
       date: body.date,
+      description: body.description,
       buyIn: body.buyIn,
       knockout: body.knockout,
       progressiveKo: body.progressiveKo,

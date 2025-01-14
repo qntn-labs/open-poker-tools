@@ -1,7 +1,7 @@
 'use client';
 
 import axios, { HttpStatusCode } from 'axios';
-import { DoorOpen, UserCheck, X } from 'lucide-react';
+import { DoorOpen, UserCheck, X, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -13,7 +13,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { TournamentPlayer } from '@/types';
-import { Icons } from '@components/Icons';
+
 import {
   Dialog,
   DialogClose,
@@ -56,7 +56,7 @@ export default function PlayerCardButtons({
                   variant='default'
                   disabled={checkedIn || checkingIn || leaving}
                   onClick={() => checkIn(player.id)}>
-                  {checkingIn ? <Icons.spinner /> : <UserCheck />}
+                  {checkingIn ? <Loader2 size={16} /> : <UserCheck size={16} />}
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
@@ -69,7 +69,7 @@ export default function PlayerCardButtons({
                   variant='outline'
                   disabled={!checkedIn || leaving || checkingIn}
                   onClick={() => leave(player.id)}>
-                  {leaving ? <Icons.spinner /> : <DoorOpen />}
+                  {leaving ? <Loader2 size={16} /> : <DoorOpen size={16} />}
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
@@ -82,7 +82,7 @@ export default function PlayerCardButtons({
           <Dialog>
             <DialogTrigger asChild>
               <Button variant='destructive' type='button'>
-                {unRegistering ? <Icons.spinner /> : <X />}
+                {unRegistering ? <Loader2 size={16} /> : <X size={16} />}
               </Button>
             </DialogTrigger>
             <DialogContent>
@@ -134,7 +134,7 @@ export default function PlayerCardButtons({
   async function leave(playerId: number) {
     setLeaving(true);
     try {
-      const { status, data } = await axios.post(
+      const { status } = await axios.post(
         `/api/tournament/${tournamentId}/leave`,
         { playerId }
       );

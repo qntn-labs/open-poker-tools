@@ -6,7 +6,7 @@ import { db } from '@/db';
 import { eventsTable, notificationsTable } from '@/db/schema';
 import { getUser } from '@/lib/auth';
 import { OPTEvent } from '@/lib/events/types';
-import { formatZodError } from '@/lib/utils';
+import { formatZodError, sanitizeInput } from '@/lib/utils';
 import { Role } from '@/types';
 import { BaseResponse, ErrorResponse } from '@/app/api/types';
 
@@ -54,16 +54,23 @@ export const GET = async () => {
   }
 };
 
-const createNotifBody = z.object({
-  code: z.string(),
-  eventCode: z.nativeEnum(OPTEvent),
-  title: z.string(),
-  description: z.string(),
-  subject: z.string(),
-  message: z.string(),
-  html: z.string(),
-  color: z.string(),
-});
+const createNotifBody = z
+  .object({
+    code: z.string(),
+    eventCode: z.nativeEnum(OPTEvent),
+    title: z.string(),
+    description: z.string(),
+    subject: z.string(),
+    message: z.string(),
+    html: z.string(),
+    color: z.string(),
+  })
+  .transform((data) => {
+    return {
+      ...data,
+      html: data.html ? sanitizeInput(data.html) : '',
+    };
+  });
 
 export const POST = async (req: Request) => {
   try {

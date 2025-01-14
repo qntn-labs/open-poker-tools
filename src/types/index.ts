@@ -57,6 +57,7 @@ export type TournamentFormValues = {
   name: string;
   visibility: TournamentVisibility;
   date: Date;
+  description?: string;
   buyIn: number;
   knockout?: boolean;
   progressiveKo?: boolean;
@@ -81,6 +82,7 @@ export type Tournament = {
   name: string;
   visibility: TournamentVisibility;
   date: Date;
+  description: string | null;
   waitlist: boolean;
   startTime: Date | null;
   endTime: Date | null;

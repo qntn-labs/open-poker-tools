@@ -6,20 +6,27 @@ import { ErrorResponse, SuccessfulResponse } from '@/app/api/types';
 import { db } from '@/db';
 import { notificationsTable } from '@/db/schema';
 import { getUser } from '@/lib/auth';
-import { formatZodError } from '@/lib/utils';
+import { formatZodError, sanitizeInput } from '@/lib/utils';
 import { Role } from '@/types';
 
 type Params = Promise<{ notifCode: string }>;
 
-const updateNotifSchema = z.object({
-  code: z.string().optional(),
-  title: z.string().optional(),
-  description: z.string().optional(),
-  subject: z.string().optional(),
-  message: z.string().optional(),
-  html: z.string().optional(),
-  color: z.string().optional(),
-});
+const updateNotifSchema = z
+  .object({
+    code: z.string().optional(),
+    title: z.string().optional(),
+    description: z.string().optional(),
+    subject: z.string().optional(),
+    message: z.string().optional(),
+    html: z.string().optional(),
+    color: z.string().optional(),
+  })
+  .transform((data) => {
+    return {
+      ...data,
+      html: data.html ? sanitizeInput(data.html) : undefined,
+    };
+  });
 
 export const PUT = async (req: Request, segmentData: { params: Params }) => {
   try {
