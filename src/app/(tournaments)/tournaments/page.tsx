@@ -5,11 +5,18 @@ import {
   exists,
   gte,
   isNotNull,
+  isNull,
   or,
   sql,
   sum,
 } from 'drizzle-orm';
-import { Crosshair, MailWarning, UserCheck } from 'lucide-react';
+import {
+  Crosshair,
+  MailWarning,
+  Play,
+  ShieldCheck,
+  UserCheck,
+} from 'lucide-react';
 import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
@@ -38,6 +45,7 @@ interface TournamentCard extends Partial<Tournament> {
   currentPlayers: number;
   isRegistered: number;
   isInvited: number;
+  isMod: number;
 }
 
 async function fetchTournaments(
@@ -49,6 +57,7 @@ async function fetchTournaments(
       name: tournamentsTable.name,
       visibility: tournamentsTable.visibility,
       date: tournamentsTable.date,
+      startTime: tournamentsTable.startTime,
       location: locationsTable.name,
       buyIn: tournamentsTable.buyIn,
       knockout: tournamentsTable.knockout,
@@ -63,6 +72,9 @@ async function fetchTournaments(
         : sql`0`,
       isInvited: playerId
         ? sql<number>`cast(SUM(CASE WHEN ${tournamentInvitationsTable.playerId} = ${playerId} THEN 1 ELSE 0 END) as int)`
+        : sql`0`,
+      isMod: playerId
+        ? sql<number>`cast(SUM(CASE WHEN ${tournamentPlayersTable.playerId} = ${playerId} AND ${tournamentPlayersTable.isModerator} THEN 1 ELSE 0 END) as int)`
         : sql`0`,
     })
     .from(tournamentsTable)
@@ -85,7 +97,17 @@ async function fetchTournaments(
     .where(
       and(
         isNotNull(tournamentsTable.date),
-        gte(tournamentsTable.date, new Date()),
+        or(
+          gte(tournamentsTable.date, new Date()),
+          and(
+            or(
+              isNotNull(tournamentInvitationsTable.playerId),
+              isNotNull(tournamentPlayersTable.playerId)
+            ),
+            isNotNull(tournamentsTable.startTime),
+            isNull(tournamentsTable.endTime)
+          )
+        ),
         or(
           eq(tournamentsTable.visibility, TournamentVisibility.Public),
           playerId // Only show private tournaments if the user is a participant or invited
@@ -128,6 +150,8 @@ async function fetchTournaments(
 }
 
 async function TournamentCard({ tournament }: { tournament: TournamentCard }) {
+  const isTournamentStarted =
+    tournament.startTime && tournament.startTime < new Date();
   return (
     <Link href={`/tournament/${tournament.id}`}>
       <Card
@@ -137,7 +161,18 @@ async function TournamentCard({ tournament }: { tournament: TournamentCard }) {
           'bg-secondary': tournament.visibility !== TournamentVisibility.Public,
         })}>
         <CardHeader>
-          <CardTitle tabIndex={0}>{tournament.name}</CardTitle>
+          <CardTitle tabIndex={0} className='flex gap-2 items-center'>
+            {tournament.name}
+            {isTournamentStarted && (
+              <>
+                <Play
+                  size={16}
+                  className='text-positive'
+                  aria-label='Started'
+                />
+              </>
+            )}
+          </CardTitle>
           <div
             className={cn('grid', {
               'grid-cols-3': tournament.series,
@@ -179,10 +214,14 @@ async function TournamentCard({ tournament }: { tournament: TournamentCard }) {
                 color='red'
               />
             )}
-            {tournament.isRegistered === 1 && (
-              <UserCheck aria-label='Registered' size={16} color='green' />
+            {Boolean(tournament.isMod) ? (
+              <ShieldCheck aria-label='Moderator' size={16} color='green' />
+            ) : (
+              Boolean(tournament.isRegistered) && (
+                <UserCheck aria-label='Registered' size={16} color='green' />
+              )
             )}
-            {tournament.isInvited === 1 && (
+            {Boolean(tournament.isInvited) && (
               <MailWarning aria-label='Invited' size={16} color='orange' />
             )}
           </p>

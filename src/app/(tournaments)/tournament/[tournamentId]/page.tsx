@@ -2,7 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
 
 import TournamentDetails from '@/components/tournaments/TournamentDetails';
-import TournamentPlayersCards from '@/components/tournaments/TournamentPlayersCards';
+import TournamentPlayersInfo from '@/components/tournaments/TournamentPlayersInfo';
 import { db } from '@/db';
 import {
   locationsTable,
@@ -10,9 +10,9 @@ import {
   structuresTable,
   tournamentsTable,
 } from '@/db/schema';
-import { TournamentInfo } from '@/types';
 import { getUser } from '@/lib/auth';
 import { playerHasAccessToTournament } from '@/lib/tournament-utils';
+import { TournamentInfo } from '@/types';
 
 type Params = Promise<{ tournamentId: string }>;
 
@@ -39,7 +39,7 @@ export default async function ViewTournamentPage(props: { params: Params }) {
           </h1>
         </div>
       </section>
-      <TournamentPlayersCards tournament={tournament} />
+      <TournamentPlayersInfo tournament={tournament} />
       <TournamentDetails tournament={tournament} className='mt-4 mb-2' />
     </>
   );
@@ -90,7 +90,7 @@ export default async function ViewTournamentPage(props: { params: Params }) {
         .where(eq(tournamentsTable.id, parseInt(tournamentId)));
       return tournament;
     } catch (e) {
-      console.error(e);
+      console.error(`Error fetching tournament ${tournamentId} details`, e);
       return null;
     }
   }

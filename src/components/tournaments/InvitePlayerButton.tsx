@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { DynamicCombobox } from '@/components/ui/combobox';
-import { Loader2 } from 'lucide-react';
+import { Icons } from '@components/Icons';
 import { useQueryClient } from '@tanstack/react-query';
 
 interface InvitePlayerButtonProps {
@@ -63,7 +63,7 @@ export default function InvitePlayerButton({
             className='flex gap-1.5'
             disabled={!playerId || isRegistering}
             onClick={() => invitePlayer(playerId!)}>
-            {isRegistering && <Loader2 size={16} />}
+            {isRegistering && <Icons.spinner size={16} />}
             {isRegistering
               ? 'Inviting player...'
               : playerId

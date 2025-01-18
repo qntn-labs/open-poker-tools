@@ -1,7 +1,13 @@
 'use client';
 
 import axios, { HttpStatusCode } from 'axios';
-import { DoorOpen, UserCheck, X, Loader2 } from 'lucide-react';
+import {
+  DoorOpen,
+  UserCheck,
+  X,
+  Crosshair,
+  ArrowLeftCircle,
+} from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -24,12 +30,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@components/ui/dialog';
+import { Icons } from '../Icons';
 
 interface PlayerCardButtonsProps {
   player: TournamentPlayer;
   tournamentId: number;
   isMod: boolean;
   canUnregister: boolean;
+  isTournamentStarted: boolean;
   refetch: () => void;
 }
 
@@ -38,12 +46,15 @@ export default function PlayerCardButtons({
   tournamentId,
   isMod,
   canUnregister,
+  isTournamentStarted,
   refetch,
 }: PlayerCardButtonsProps) {
   const [checkedIn, setCheckedIn] = useState<boolean>(player.checkedIn);
   const [checkingIn, setCheckingIn] = useState<boolean>(false);
   const [leaving, setLeaving] = useState<boolean>(false);
   const [unRegistering, setUnRegistering] = useState<boolean>(false);
+  const [eliminating, setEliminating] = useState<boolean>(false);
+  const [reinstating, setReinstating] = useState<boolean>(false);
 
   return (
     <TooltipProvider>
@@ -56,33 +67,81 @@ export default function PlayerCardButtons({
                   variant='default'
                   disabled={checkedIn || checkingIn || leaving}
                   onClick={() => checkIn(player.id)}>
-                  {checkingIn ? <Loader2 size={16} /> : <UserCheck size={16} />}
+                  {checkingIn ? (
+                    <Icons.spinner size={16} />
+                  ) : (
+                    <UserCheck size={16} />
+                  )}
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
                 <p>Check-in</p>
               </TooltipContent>
             </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant='outline'
-                  disabled={!checkedIn || leaving || checkingIn}
-                  onClick={() => leave(player.id)}>
-                  {leaving ? <Loader2 size={16} /> : <DoorOpen size={16} />}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Leave</p>
-              </TooltipContent>
-            </Tooltip>
+            {!player.position && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant='outline'
+                    disabled={!checkedIn || leaving || checkingIn}
+                    onClick={() => leave(player.id)}>
+                    {leaving ? (
+                      <Icons.spinner size={16} />
+                    ) : (
+                      <DoorOpen size={16} />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Leave</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+            {isTournamentStarted && checkedIn && !player.position && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant='destructive'
+                    onClick={() => eliminatePlayer(player.id)}
+                    aria-label={`Eliminate ${player.name}`}>
+                    {eliminating ? (
+                      <Icons.spinner size={16} />
+                    ) : (
+                      <Crosshair size={16} />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Eliminate</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+            {isTournamentStarted && !!player.position && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant='default'
+                    onClick={() => reinstatePlayer(player.id)}
+                    aria-label={`Reinstate ${player.name}`}>
+                    {reinstating ? (
+                      <Icons.spinner size={16} />
+                    ) : (
+                      <ArrowLeftCircle size={16} />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Reinstate</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
           </TooltipProvider>
         )}
         {canUnregister && (
           <Dialog>
             <DialogTrigger asChild>
               <Button variant='destructive' type='button'>
-                {unRegistering ? <Loader2 size={16} /> : <X size={16} />}
+                {unRegistering ? <Icons.spinner size={16} /> : <X size={16} />}
               </Button>
             </DialogTrigger>
             <DialogContent>
@@ -165,6 +224,64 @@ export default function PlayerCardButtons({
       toast.error('Failed to unregister, please try again later');
     } finally {
       setUnRegistering(false);
+    }
+  }
+
+  async function eliminatePlayer(playerId: number) {
+    setEliminating(true);
+    try {
+      const { status } = await axios.post(
+        `/api/tournament/${tournamentId}/eliminate`,
+        { playerId }
+      );
+      if (status !== HttpStatusCode.Ok) {
+        toast.error('Could not eliminate the player, please try again later');
+      } else {
+        toast.success('The player has been eliminated');
+        refetch();
+      }
+    } catch (e) {
+      console.error(e);
+      if (axios.isAxiosError(e)) {
+        if (e.response?.status === HttpStatusCode.Forbidden) {
+          toast.error('You do not have permission to eliminate the player');
+        } else {
+          toast.error('An unexpected error occurred, please try again later');
+        }
+        return;
+      }
+      toast.error('An unexpected error occurred, please try again later');
+    } finally {
+      setEliminating(false);
+    }
+  }
+
+  async function reinstatePlayer(playerId: number) {
+    setReinstating(true);
+    try {
+      const { status } = await axios.post(
+        `/api/tournament/${tournamentId}/reinstate`,
+        { playerId }
+      );
+      if (status !== HttpStatusCode.Ok) {
+        toast.error('Could not reinstate the player, please try again later');
+      } else {
+        toast.success('The player has been reinstated');
+        refetch();
+      }
+    } catch (e) {
+      console.error(e);
+      if (axios.isAxiosError(e)) {
+        if (e.response?.status === HttpStatusCode.Forbidden) {
+          toast.error('You do not have permission to reinstate the player');
+        } else {
+          toast.error('An unexpected error occurred, please try again later');
+        }
+        return;
+      }
+      toast.error('An unexpected error occurred, please try again later');
+    } finally {
+      setReinstating(false);
     }
   }
 }
