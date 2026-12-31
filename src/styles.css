@@ -1,0 +1,115 @@
+@import '@fontsource-variable/recursive/casl.css';
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'sileo/styles.css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* The palette comes from the hand-drawn court cards: ink, white and the blue,
+   red and yellow of the kings and queens. See docs/design-system.md. */
+:root {
+  --background: #f1f2f7;
+  --card: #ffffff;
+  --foreground: #15161c;
+  --muted: #e6e8f0;
+  --muted-foreground: #575a69;
+  --outline: #15161c;
+  --rule: #d6d8e2;
+  --primary: #2438d4;
+  --primary-foreground: #ffffff;
+  --primary-soft: #e2e6ff;
+  --live: #ffd21f;
+  --live-foreground: #15161c;
+  --danger: #c9142a;
+  --danger-foreground: #ffffff;
+  --danger-soft: #ffe3e4;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #111219;
+  --card: #1a1c26;
+  --foreground: #f3f4f8;
+  --muted: #272a37;
+  --muted-foreground: #a8acbc;
+  --outline: #555a6e;
+  --rule: #303442;
+  --primary: #9aa7ff;
+  --primary-foreground: #111219;
+  --primary-soft: #262c58;
+  --live: #ffd21f;
+  --live-foreground: #15161c;
+  --danger: #ff7a83;
+  --danger-foreground: #1c090b;
+  --danger-soft: #45191f;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-outline: var(--outline);
+  --color-rule: var(--rule);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-live: var(--live);
+  --color-live-foreground: var(--live-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: 'Recursive Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--rule);
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  [role='button'],
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Recursive's casual axis: brush-like letters for titles and big numbers. */
+@utility font-hand {
+  font-variation-settings: 'CASL' 1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* The uneven corners of the hand-drawn cards. */
+@utility drawn {
+  border-width: 2px;
+  border-color: var(--outline);
+  border-radius: 14px 11px 15px 12px / 12px 15px 11px 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
