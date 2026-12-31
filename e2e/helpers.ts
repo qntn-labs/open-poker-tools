@@ -12,6 +12,7 @@ export async function newPerson(
   const address = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`
   const context = await browser.newContext({
     viewport: PHONE,
+    deviceScaleFactor: process.env.SHOTS ? 2 : 1,
     extraHTTPHeaders: { 'x-real-ip': address },
     ...options,
   })

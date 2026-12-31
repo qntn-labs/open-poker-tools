@@ -103,12 +103,12 @@ export function RunPage() {
         </Button>
       </div>
 
-      {status !== 'finished' && (
+      {status !== 'finished' && !winner && (
         <ClockPanel page={page} run={run} pending={pending} />
       )}
 
       {winner && (
-        <div className="drawn grid gap-3 bg-live p-5 text-live-foreground">
+        <div className="drawn sticky top-2 z-20 grid gap-3 bg-live p-5 text-live-foreground">
           <p className="font-hand flex items-center gap-2 text-2xl">
             <Trophy /> {winner.name} wins
           </p>
