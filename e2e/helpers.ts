@@ -1,0 +1,59 @@
+import { randomInt, randomUUID } from 'node:crypto'
+import { expect } from '@playwright/test'
+import type { Browser, BrowserContextOptions, Page } from '@playwright/test'
+
+const PHONE = { width: 390, height: 844 }
+
+/** Every person has their own address, so sign-up limits apply per person. */
+export async function newPerson(
+  browser: Browser,
+  options: BrowserContextOptions = {},
+) {
+  const address = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`
+  const context = await browser.newContext({
+    viewport: PHONE,
+    extraHTTPHeaders: { 'x-real-ip': address },
+    ...options,
+  })
+  const page = await context.newPage()
+  // A console error is a broken page, even when it looks right.
+  page.on('pageerror', (error) => {
+    throw error
+  })
+  return page
+}
+
+export async function signUp(page: Page, name: string) {
+  const username = `${name}-${randomUUID().slice(0, 8)}`
+  await page.goto('/sign-up')
+  await ready(page)
+  await page.getByLabel('Username').fill(username)
+  await page.getByLabel('Email').fill(`${username}@example.com`)
+  await page.getByLabel('Password').fill('a long enough password')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('heading', { name: 'Hello' })).toBeVisible()
+  return username
+}
+
+/** React answers clicks only once it has taken over the page. */
+export async function ready(page: Page) {
+  await page.waitForLoadState('networkidle')
+}
+
+export async function expectNoSidewaysScroll(page: Page) {
+  const tooWide = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth
+    if (document.documentElement.scrollWidth <= width) return []
+    return [...document.querySelectorAll('body *')]
+      .filter((element) => element.getBoundingClientRect().right > width)
+      .slice(0, 5)
+      .map((element) => element.outerHTML.slice(0, 160))
+  })
+  expect(tooWide).toEqual([])
+}
+
+/** Screenshots to look at by hand: SHOTS=1 bun run test:e2e */
+export async function shot(page: Page, name: string) {
+  if (process.env.SHOTS)
+    await page.screenshot({ path: `test-results/shots/${name}.png` })
+}
