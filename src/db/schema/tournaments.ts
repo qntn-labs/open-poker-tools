@@ -1,0 +1,273 @@
+import { sql } from 'drizzle-orm'
+import {
+  check,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core'
+import type { Level } from '#/lib/tournaments/levels'
+import type { PayoutShares } from '#/lib/tournaments/payouts'
+import {
+  TOURNAMENT_STATUSES,
+  VISIBILITIES,
+} from '#/lib/tournaments/permissions'
+import { user } from './auth'
+import { timestamps } from './common'
+
+export const visibilityEnum = pgEnum('visibility', VISIBILITIES)
+export const tournamentStatusEnum = pgEnum(
+  'tournament_status',
+  TOURNAMENT_STATUSES,
+)
+export const memberRoleEnum = pgEnum('member_role', ['organizer', 'player'])
+export const bountyTypeEnum = pgEnum('bounty_type', [
+  'none',
+  'fixed',
+  'progressive',
+])
+export const playerStatusEnum = pgEnum('player_status', [
+  'registered',
+  'waitlisted',
+])
+
+const instant = (name: string) => timestamp(name, { withTimezone: true })
+
+export const locations = pgTable(
+  'locations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    address: text('address').notNull(),
+    city: text('city'),
+    postcode: text('postcode'),
+    ...timestamps,
+  },
+  (table) => [index('locations_owner_idx').on(table.ownerId)],
+)
+
+export const structures = pgTable(
+  'structures',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    levels: jsonb('levels').$type<Level[]>().notNull(),
+    ...timestamps,
+  },
+  (table) => [index('structures_owner_idx').on(table.ownerId)],
+)
+
+export const series = pgTable('series', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  name: text('name').notNull(),
+  description: text('description'),
+  visibility: visibilityEnum('visibility').notNull().default('unlisted'),
+  locationId: uuid('location_id').references(() => locations.id, {
+    onDelete: 'set null',
+  }),
+  ...timestamps,
+})
+
+export const seriesMembers = pgTable(
+  'series_members',
+  {
+    seriesId: uuid('series_id')
+      .notNull()
+      .references(() => series.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    role: memberRoleEnum('role').notNull().default('player'),
+    ...timestamps,
+  },
+  (table) => [
+    primaryKey({ columns: [table.seriesId, table.userId] }),
+    index('series_members_user_idx').on(table.userId),
+  ],
+)
+
+export const tournaments = pgTable(
+  'tournaments',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    name: text('name').notNull(),
+    description: text('description'),
+    visibility: visibilityEnum('visibility').notNull().default('unlisted'),
+    status: tournamentStatusEnum('status').notNull().default('scheduled'),
+    startsAt: instant('starts_at').notNull(),
+    seriesId: uuid('series_id').references(() => series.id, {
+      onDelete: 'set null',
+    }),
+    locationId: uuid('location_id').references(() => locations.id, {
+      onDelete: 'set null',
+    }),
+
+    currency: text('currency').notNull().default('EUR'),
+    /** What a player pays per entry. The bounty is part of it. */
+    buyInCents: integer('buy_in_cents').notNull().default(0),
+    bountyType: bountyTypeEnum('bounty_type').notNull().default('none'),
+    bountyCents: integer('bounty_cents').notNull().default(0),
+    startingStack: integer('starting_stack').notNull(),
+    /** A copy, so editing a saved structure never changes a game. */
+    levels: jsonb('levels').$type<Level[]>().notNull(),
+    /** Levels during which players can still join or buy back in. */
+    lateRegLevels: integer('late_reg_levels').notNull().default(0),
+    maxReentries: integer('max_reentries').notNull().default(0),
+    maxPlayers: integer('max_players'),
+    seatsPerTable: integer('seats_per_table').notNull().default(9),
+    /** Null follows the number of entries. */
+    payoutShares: jsonb('payout_shares').$type<PayoutShares>(),
+
+    clockLevel: integer('clock_level').notNull().default(0),
+    clockElapsedMs: integer('clock_elapsed_ms').notNull().default(0),
+    clockRunningSince: instant('clock_running_since'),
+    startedAt: instant('started_at'),
+    finishedAt: instant('finished_at'),
+    /** Opens the TV screen without an account. */
+    displayCode: text('display_code').notNull().unique(),
+    ...timestamps,
+  },
+  (table) => [
+    index('tournaments_public_idx').on(table.visibility, table.startsAt),
+    index('tournaments_series_idx').on(table.seriesId),
+    check(
+      'tournaments_bounty_within_buy_in',
+      sql`${table.bountyCents} between 0 and ${table.buyInCents}`,
+    ),
+  ],
+)
+
+export const tournamentOrganizers = pgTable(
+  'tournament_organizers',
+  {
+    tournamentId: uuid('tournament_id')
+      .notNull()
+      .references(() => tournaments.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    ...timestamps,
+  },
+  (table) => [
+    primaryKey({ columns: [table.tournamentId, table.userId] }),
+    index('tournament_organizers_user_idx').on(table.userId),
+  ],
+)
+
+export const tournamentInvitations = pgTable(
+  'tournament_invitations',
+  {
+    tournamentId: uuid('tournament_id')
+      .notNull()
+      .references(() => tournaments.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    invitedById: text('invited_by_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    ...timestamps,
+  },
+  (table) => [
+    primaryKey({ columns: [table.tournamentId, table.userId] }),
+    index('tournament_invitations_user_idx').on(table.userId),
+  ],
+)
+
+/** Someone in a tournament: an account, or a guest the organizer typed in. */
+export const tournamentPlayers = pgTable(
+  'tournament_players',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    tournamentId: uuid('tournament_id')
+      .notNull()
+      .references(() => tournaments.id, { onDelete: 'cascade' }),
+    userId: text('user_id').references(() => user.id, { onDelete: 'cascade' }),
+    guestName: text('guest_name'),
+    status: playerStatusEnum('status').notNull().default('registered'),
+    ...timestamps,
+  },
+  (table) => [
+    unique('tournament_players_user_unique').on(
+      table.tournamentId,
+      table.userId,
+    ),
+    index('tournament_players_user_idx').on(table.userId),
+    check(
+      'tournament_players_user_or_guest',
+      sql`num_nonnulls(${table.userId}, ${table.guestName}) = 1`,
+    ),
+  ],
+)
+
+/** One buy-in. A re-entry is another row with the next number. */
+export const entries = pgTable(
+  'entries',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    tournamentId: uuid('tournament_id')
+      .notNull()
+      .references(() => tournaments.id, { onDelete: 'cascade' }),
+    playerId: uuid('player_id')
+      .notNull()
+      .references(() => tournamentPlayers.id, { onDelete: 'cascade' }),
+    number: integer('number').notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    unique('entries_player_number_unique').on(table.playerId, table.number),
+    index('entries_tournament_idx').on(table.tournamentId),
+  ],
+)
+
+export const eliminations = pgTable(
+  'eliminations',
+  {
+    /** Also the order in which players went out. */
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    tournamentId: uuid('tournament_id')
+      .notNull()
+      .references(() => tournaments.id, { onDelete: 'cascade' }),
+    entryId: uuid('entry_id')
+      .notNull()
+      .unique()
+      .references(() => entries.id, { onDelete: 'cascade' }),
+    byPlayerId: uuid('by_player_id').references(() => tournamentPlayers.id, {
+      onDelete: 'set null',
+    }),
+    ...timestamps,
+  },
+  (table) => [index('eliminations_tournament_idx').on(table.tournamentId)],
+)
+
+/** Written when a tournament finishes and removed when it is reopened. */
+export const results = pgTable(
+  'results',
+  {
+    playerId: uuid('player_id')
+      .primaryKey()
+      .references(() => tournamentPlayers.id, { onDelete: 'cascade' }),
+    tournamentId: uuid('tournament_id')
+      .notNull()
+      .references(() => tournaments.id, { onDelete: 'cascade' }),
+    place: integer('place').notNull(),
+    entries: integer('entries').notNull(),
+    knockouts: integer('knockouts').notNull(),
+    prizeCents: integer('prize_cents').notNull(),
+    bountyCents: integer('bounty_cents').notNull(),
+    ...timestamps,
+  },
+  (table) => [index('results_tournament_idx').on(table.tournamentId)],
+)

@@ -1,0 +1,67 @@
+import { db } from '#/db'
+import { user } from '#/db/schema'
+import type { Viewer } from '#/lib/auth/viewer'
+import { PRESETS } from '#/lib/tournaments/levels'
+import { createTournament } from '#/lib/tournaments/manage.server'
+import type { TournamentValues } from '#/lib/tournaments/schemas'
+
+let next = 0
+
+export async function createUser(
+  name = 'player',
+  options: { isAdmin?: boolean } = {},
+): Promise<Viewer> {
+  next += 1
+  const username = `${name}-${next}`
+  await db.insert(user).values({
+    id: username,
+    name: username,
+    username,
+    displayUsername: username,
+    email: `${username}@example.com`,
+    role: options.isAdmin ? 'admin' : 'user',
+  })
+  return {
+    id: username,
+    username,
+    image: null,
+    isAdmin: options.isAdmin ?? false,
+  }
+}
+
+export function tournamentValues(
+  overrides: Partial<TournamentValues> = {},
+): TournamentValues {
+  return {
+    name: 'Friday game',
+    description: null,
+    visibility: 'public',
+    startsAt: new Date(Date.now() + 3_600_000),
+    seriesId: null,
+    locationId: null,
+    currency: 'EUR',
+    buyInCents: 2000,
+    bountyType: 'none',
+    bountyCents: 0,
+    startingStack: 10_000,
+    levels: PRESETS[0].levels,
+    lateRegLevels: 4,
+    maxReentries: 1,
+    maxPlayers: null,
+    seatsPerTable: 9,
+    payoutShares: null,
+    ...overrides,
+  }
+}
+
+export async function createGame(
+  organizer: Viewer,
+  overrides?: Partial<TournamentValues>,
+) {
+  const { id } = await createTournament(
+    db,
+    organizer,
+    tournamentValues(overrides),
+  )
+  return id
+}
