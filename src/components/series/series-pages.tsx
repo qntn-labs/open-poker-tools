@@ -5,6 +5,7 @@ import { PageHeader, useViewer } from '#/components/layout/app-shell'
 import { TournamentList } from '#/components/tournaments/tournament-list'
 import { UsernameForm } from '#/components/tournaments/tournament-page'
 import { VISIBILITY_LABELS } from '#/components/tournaments/tournament-form'
+import { Leaderboard } from './leaderboard'
 import { Avatar } from '#/components/ui/avatar'
 import { Button } from '#/components/ui/button'
 import { ConfirmButton } from '#/components/ui/confirm-button'
@@ -90,7 +91,7 @@ function SeriesList({
 export function SeriesPage() {
   const page = pageRoute.useLoaderData()
   const viewer = useViewer()
-  const { series, can, role, members, tournaments } = page
+  const { series, can, role, members, tournaments, leaderboard } = page
   const { run, pending } = useAction()
   const id = series.id
   return (
@@ -147,17 +148,20 @@ export function SeriesPage() {
         )}
       </PageHeader>
       <div className="grid grid-cols-1 gap-9 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <Section title="Tournaments" aside={tournaments.length || undefined}>
-          {tournaments.length > 0 ? (
-            <TournamentList rows={tournaments} />
-          ) : (
-            <Empty>
-              {role === 'organizer'
-                ? 'No tournaments yet. Create one and choose this series under More settings.'
-                : 'No tournaments yet.'}
-            </Empty>
-          )}
-        </Section>
+        <div className="grid grid-cols-1 content-start gap-9">
+          {leaderboard && <Leaderboard board={leaderboard} />}
+          <Section title="Tournaments" aside={tournaments.length || undefined}>
+            {tournaments.length > 0 ? (
+              <TournamentList rows={tournaments} />
+            ) : (
+              <Empty>
+                {role === 'organizer'
+                  ? 'No tournaments yet. Create one and choose this series under More settings.'
+                  : 'No tournaments yet.'}
+              </Empty>
+            )}
+          </Section>
+        </div>
         <Section title="Members" aside={members?.length}>
           {members ? (
             <div className="grid gap-3">

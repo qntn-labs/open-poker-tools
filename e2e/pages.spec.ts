@@ -60,11 +60,33 @@ test('series, places and structures can be saved and reused', async ({
   await expect(
     page.getByRole('heading', { name: 'Winter league' }),
   ).toBeVisible()
-  await shot(page, 'series')
+  const series = page.url()
 
   await page.goto('/tournaments/new')
+  await ready(page)
   await expect(page.getByText('Work night')).toBeVisible()
   await expect(
     page.getByLabel('Place').getByRole('option', { name: 'The garage' }),
   ).toBeAttached()
+  await page.getByLabel('Name', { exact: true }).fill('First night')
+  await page.getByText('More settings').click()
+  await page.getByLabel('Series').selectOption({ label: 'Winter league' })
+  await page.getByRole('button', { name: 'Create tournament' }).click()
+  await page.getByRole('link', { name: 'Run the game' }).click()
+  for (const guest of ['Ana', 'Bruno']) {
+    await page.getByPlaceholder('Add a guest by name').fill(guest)
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    await page.getByRole('button', { name: `${guest} buys in` }).click()
+  }
+  await page.getByRole('button', { name: 'Start' }).click()
+  await page.getByRole('button', { name: 'Bruno is out' }).click()
+  await page.getByRole('button', { name: 'Finish and save' }).click()
+  await expect(page.getByText('This game is finished')).toBeVisible()
+
+  // The result counts for the series at once.
+  await page.goto(series)
+  await expect(page.getByRole('heading', { name: 'Leaderboard' })).toBeVisible()
+  await expect(page.getByText('1 game · 1 win · won €40')).toBeVisible()
+  await expectNoSidewaysScroll(page)
+  await shot(page, 'series')
 })

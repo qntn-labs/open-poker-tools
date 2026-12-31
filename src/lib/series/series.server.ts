@@ -1,15 +1,19 @@
-import { and, asc, desc, eq, or } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, or } from 'drizzle-orm'
 import type { Db, Tx } from '#/db'
 import {
   locations,
+  results,
   series,
   seriesMembers,
+  tournamentPlayers,
   tournaments,
   user,
 } from '#/db/schema'
+import { DELETED_PLAYER } from '#/lib/account/delete-account.server'
 import type { Viewer } from '#/lib/auth/viewer'
 import { AppError } from '#/lib/errors'
 import { findUser, withPlayerCounts } from '#/lib/tournaments/manage.server'
+import { calculateLeaderboard } from './leaderboard'
 import type { SeriesValues } from './schemas'
 
 type Role = 'organizer' | 'player'
@@ -47,6 +51,53 @@ async function lockManaged(tx: Tx, viewer: Viewer, id: string) {
     throw new AppError('Only an organizer can do this', 'forbidden')
   }
   return found.series
+}
+
+/** `games` are the ones the viewer may see, so nothing else leaks out. */
+async function loadLeaderboard(
+  db: Db,
+  games: Array<{ id: string; status: string; currency: string }>,
+) {
+  const finished = games.filter((game) => game.status === 'finished')
+  if (finished.length === 0) return null
+  const rows = await db
+    .select({
+      tournamentId: results.tournamentId,
+      place: results.place,
+      knockouts: results.knockouts,
+      prizeCents: results.prizeCents,
+      bountyCents: results.bountyCents,
+      userId: tournamentPlayers.userId,
+      guestName: tournamentPlayers.guestName,
+      username: user.displayUsername,
+      image: user.image,
+    })
+    .from(results)
+    .innerJoin(tournamentPlayers, eq(tournamentPlayers.id, results.playerId))
+    .leftJoin(user, eq(user.id, tournamentPlayers.userId))
+    .where(
+      inArray(
+        results.tournamentId,
+        finished.map((game) => game.id),
+      ),
+    )
+    .orderBy(desc(results.updatedAt))
+  const board = calculateLeaderboard(
+    rows.map(({ prizeCents, bountyCents, ...row }) => ({
+      ...row,
+      // A guest who gives the same name every week is the same person.
+      personKey: row.userId ?? `guest:${row.guestName?.trim().toLowerCase()}`,
+      name: row.guestName ?? row.username ?? 'Player',
+      wonCents: prizeCents + bountyCents,
+    })),
+  ).filter((row) => row.key !== `guest:${DELETED_PLAYER.toLowerCase()}`)
+  const currencies = new Set(finished.map((game) => game.currency))
+  return {
+    games: finished.length,
+    rows: board,
+    // Amounts in different currencies cannot be added up.
+    currency: currencies.size === 1 ? finished[0]?.currency : undefined,
+  }
 }
 
 export async function getSeriesPage(db: Db, viewer: Viewer | null, id: string) {
@@ -106,6 +157,8 @@ export async function getSeriesPage(db: Db, viewer: Viewer | null, id: string) {
         ...member,
         name: username ?? name,
       })) ?? null,
+    // Names are for people with an account, as on a tournament page.
+    leaderboard: viewer ? await loadLeaderboard(db, games) : null,
     tournaments: await withPlayerCounts(db, games),
   }
 }
