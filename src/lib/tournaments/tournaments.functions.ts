@@ -1,0 +1,153 @@
+import { createServerFn } from '@tanstack/react-start'
+import { z } from 'zod'
+import { db } from '#/db'
+import { requireViewer, withViewer } from '#/lib/auth/viewer.functions'
+import * as live from './live.server'
+import * as manage from './manage.server'
+import {
+  clockActionSchema,
+  eliminateSchema,
+  guestSchema,
+  idSchema,
+  playerSchema,
+  tournamentSchema,
+  usernameInput,
+} from './schemas'
+import * as view from './view.server'
+
+const personSchema = z.object({ id: z.uuid(), userId: z.string().min(1) })
+
+export const getTournaments = createServerFn({ method: 'GET' })
+  .middleware([withViewer])
+  .handler(({ context }) => manage.listTournaments(db, context.viewer))
+
+export const getTournamentPage = createServerFn({ method: 'GET' })
+  .middleware([withViewer])
+  .validator(idSchema)
+  .handler(({ context, data }) =>
+    view.getTournamentPage(db, context.viewer, data.id),
+  )
+
+export const getDisplay = createServerFn({ method: 'GET' })
+  .validator(z.object({ code: z.string().trim().min(1).max(20) }))
+  .handler(({ data }) => view.getDisplay(db, data.code))
+
+export const saveTournament = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(z.object({ id: z.uuid().nullable(), values: tournamentSchema }))
+  .handler(async ({ context, data: { id, values } }) => {
+    if (!id) return manage.createTournament(db, context.viewer, values)
+    await manage.updateTournament(db, context.viewer, id, values)
+    return { id }
+  })
+
+export const deleteTournament = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(idSchema)
+  .handler(({ context, data }) =>
+    manage.deleteTournament(db, context.viewer, data.id),
+  )
+
+export const register = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(idSchema)
+  .handler(({ context, data }) => manage.register(db, context.viewer, data.id))
+
+export const unregister = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(idSchema)
+  .handler(({ context, data }) =>
+    manage.unregister(db, context.viewer, data.id),
+  )
+
+export const invite = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(usernameInput)
+  .handler(({ context, data }) =>
+    manage.invite(db, context.viewer, data.id, data.username),
+  )
+
+export const removeInvitation = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(personSchema)
+  .handler(({ context, data }) =>
+    manage.removeInvitation(db, context.viewer, data.id, data.userId),
+  )
+
+export const addGuest = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(guestSchema)
+  .handler(({ context, data }) =>
+    manage.addGuest(db, context.viewer, data.id, data.name),
+  )
+
+export const removePlayer = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(playerSchema)
+  .handler(({ context, data }) =>
+    manage.removePlayerAsOrganizer(db, context.viewer, data.playerId),
+  )
+
+export const addOrganizer = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(usernameInput)
+  .handler(({ context, data }) =>
+    manage.addOrganizer(db, context.viewer, data.id, data.username),
+  )
+
+export const removeOrganizer = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(personSchema)
+  .handler(({ context, data }) =>
+    manage.removeOrganizer(db, context.viewer, data.id, data.userId),
+  )
+
+export const admitFromWaitlist = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(playerSchema)
+  .handler(({ context, data }) =>
+    live.admitFromWaitlist(db, context.viewer, data.playerId),
+  )
+
+export const buyIn = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(playerSchema)
+  .handler(({ context, data }) => live.buyIn(db, context.viewer, data.playerId))
+
+export const undoBuyIn = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(playerSchema)
+  .handler(({ context, data }) =>
+    live.undoBuyIn(db, context.viewer, data.playerId),
+  )
+
+export const eliminate = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(eliminateSchema)
+  .handler(({ context, data }) =>
+    live.eliminate(db, context.viewer, data.playerId, data.byPlayerId),
+  )
+
+export const undoElimination = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(idSchema.extend({ eliminationId: z.number().int() }))
+  .handler(({ context, data }) =>
+    live.undoElimination(db, context.viewer, data.id, data.eliminationId),
+  )
+
+export const controlClock = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(clockActionSchema)
+  .handler(({ context, data }) =>
+    live.controlClock(db, context.viewer, data.id, data.action),
+  )
+
+export const finish = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(idSchema)
+  .handler(({ context, data }) => live.finish(db, context.viewer, data.id))
+
+export const reopen = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(idSchema)
+  .handler(({ context, data }) => live.reopen(db, context.viewer, data.id))

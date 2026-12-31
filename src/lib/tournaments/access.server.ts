@@ -1,0 +1,142 @@
+import { and, eq, sql } from 'drizzle-orm'
+import type { Db, Tx } from '#/db'
+import {
+  seriesMembers,
+  tournamentInvitations,
+  tournamentOrganizers,
+  tournamentPlayers,
+  tournaments,
+} from '#/db/schema'
+import type { Viewer } from '#/lib/auth/viewer'
+import { AppError } from '#/lib/errors'
+import { canManage, canView } from './permissions'
+import type { Relation } from './permissions'
+
+export type Tournament = typeof tournaments.$inferSelect
+
+async function getRelation(
+  db: Db | Tx,
+  viewer: Viewer | null,
+  tournament: Pick<Tournament, 'id' | 'seriesId'>,
+): Promise<Relation> {
+  if (!viewer) {
+    return {
+      signedIn: false,
+      siteAdmin: false,
+      organizer: false,
+      registered: false,
+      invited: false,
+      seriesMember: false,
+    }
+  }
+  const [organizer, player, invitation, member] = await Promise.all([
+    db
+      .select({ one: sql`1` })
+      .from(tournamentOrganizers)
+      .where(
+        and(
+          eq(tournamentOrganizers.tournamentId, tournament.id),
+          eq(tournamentOrganizers.userId, viewer.id),
+        ),
+      ),
+    db
+      .select({ one: sql`1` })
+      .from(tournamentPlayers)
+      .where(
+        and(
+          eq(tournamentPlayers.tournamentId, tournament.id),
+          eq(tournamentPlayers.userId, viewer.id),
+        ),
+      ),
+    db
+      .select({ one: sql`1` })
+      .from(tournamentInvitations)
+      .where(
+        and(
+          eq(tournamentInvitations.tournamentId, tournament.id),
+          eq(tournamentInvitations.userId, viewer.id),
+        ),
+      ),
+    tournament.seriesId
+      ? db
+          .select({ role: seriesMembers.role })
+          .from(seriesMembers)
+          .where(
+            and(
+              eq(seriesMembers.seriesId, tournament.seriesId),
+              eq(seriesMembers.userId, viewer.id),
+            ),
+          )
+      : [],
+  ])
+  return {
+    signedIn: true,
+    siteAdmin: viewer.isAdmin,
+    organizer: organizer.length > 0 || member[0]?.role === 'organizer',
+    registered: player.length > 0,
+    invited: invitation.length > 0,
+    seriesMember: member.length > 0,
+  }
+}
+
+// A private tournament must not reveal that it exists, so a viewer who may not
+// see it gets the same answer as for a wrong link.
+const missing = () => new AppError('Tournament not found', 'missing')
+
+export async function loadVisible(
+  db: Db | Tx,
+  viewer: Viewer | null,
+  id: string,
+) {
+  const [tournament] = await db
+    .select()
+    .from(tournaments)
+    .where(eq(tournaments.id, id))
+  if (!tournament) throw missing()
+  const relation = await getRelation(db, viewer, tournament)
+  if (!canView(tournament.visibility, relation)) throw missing()
+  return { tournament, relation }
+}
+
+/**
+ * Locks the tournament until the transaction ends. Every change to a
+ * tournament or its players goes through here or `lockManaged`, so two people
+ * tapping at once cannot both take the last seat or record the same player out.
+ */
+export async function lockVisible(tx: Tx, viewer: Viewer, id: string) {
+  await tx
+    .select({ id: tournaments.id })
+    .from(tournaments)
+    .where(eq(tournaments.id, id))
+    .for('update')
+  return loadVisible(tx, viewer, id)
+}
+
+export async function lockManaged(tx: Tx, viewer: Viewer, id: string) {
+  const { tournament, relation } = await lockVisible(tx, viewer, id)
+  if (!canManage(relation)) {
+    throw new AppError('Only an organizer can do this', 'forbidden')
+  }
+  return tournament
+}
+
+/** The same, starting from one of its players. */
+export async function lockManagedPlayer(
+  tx: Tx,
+  viewer: Viewer,
+  playerId: string,
+) {
+  const [found] = await tx
+    .select({ tournamentId: tournamentPlayers.tournamentId })
+    .from(tournamentPlayers)
+    .where(eq(tournamentPlayers.id, playerId))
+  if (!found) throw missing()
+  const tournament = await lockManaged(tx, viewer, found.tournamentId)
+  // Read again under the lock: the player may just have been removed.
+  const [player] = await tx
+    .select()
+    .from(tournamentPlayers)
+    .where(eq(tournamentPlayers.id, playerId))
+  if (!player) throw new AppError('This player is no longer in the tournament')
+  return { tournament, player }
+}

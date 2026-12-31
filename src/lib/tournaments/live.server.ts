@@ -1,0 +1,262 @@
+import { and, desc, eq } from 'drizzle-orm'
+import type { Db } from '#/db'
+import {
+  eliminations,
+  entries,
+  results,
+  tournamentPlayers,
+  tournaments,
+} from '#/db/schema'
+import type { Viewer } from '#/lib/auth/viewer'
+import { AppError } from '#/lib/errors'
+import { lockManaged, lockManagedPlayer } from './access.server'
+import type { Tournament } from './access.server'
+import { applyClockAction } from './clock'
+import type { ClockAction } from './clock'
+import { clockState, lateRegOpen, loadField } from './view.server'
+
+function assertRunning(tournament: Tournament) {
+  if (tournament.status === 'scheduled') {
+    throw new AppError('Start the tournament first')
+  }
+  if (tournament.status === 'finished') {
+    throw new AppError('This tournament is finished')
+  }
+}
+
+/** Takes a buy-in: the first one checks a player in, later ones re-enter. */
+export function buyIn(db: Db, viewer: Viewer, playerId: string) {
+  return db.transaction(async (tx) => {
+    const { tournament, player } = await lockManagedPlayer(tx, viewer, playerId)
+    if (tournament.status === 'finished') {
+      throw new AppError('This tournament is finished')
+    }
+    if (player.status === 'waitlisted') {
+      throw new AppError('This player is on the waiting list')
+    }
+    if (tournament.status === 'running' && !lateRegOpen(tournament)) {
+      throw new AppError('Late registration is closed')
+    }
+    const field = await loadField(tx, tournament)
+    const standing = field.players.find((other) => other.id === playerId)
+    if (standing?.state === 'playing') {
+      throw new AppError('This player is already playing')
+    }
+    const bought = standing?.entries ?? 0
+    if (bought > tournament.maxReentries) {
+      throw new AppError('This player has no re-entries left')
+    }
+    await tx.insert(entries).values({
+      tournamentId: tournament.id,
+      playerId,
+      number: bought + 1,
+    })
+  })
+}
+
+/** Takes back a player's latest buy-in, unless they already went out on it. */
+export function undoBuyIn(db: Db, viewer: Viewer, playerId: string) {
+  return db.transaction(async (tx) => {
+    const { tournament } = await lockManagedPlayer(tx, viewer, playerId)
+    if (tournament.status === 'finished') {
+      throw new AppError('This tournament is finished')
+    }
+    const [latest] = await tx
+      .select({ id: entries.id, out: eliminations.id })
+      .from(entries)
+      .leftJoin(eliminations, eq(eliminations.entryId, entries.id))
+      .where(eq(entries.playerId, playerId))
+      .orderBy(desc(entries.number))
+      .limit(1)
+    if (!latest || latest.out !== null) {
+      throw new AppError('This player is not in play')
+    }
+    await tx.delete(entries).where(eq(entries.id, latest.id))
+  })
+}
+
+export function eliminate(
+  db: Db,
+  viewer: Viewer,
+  playerId: string,
+  byPlayerId: string | null,
+) {
+  return db.transaction(async (tx) => {
+    const { tournament } = await lockManagedPlayer(tx, viewer, playerId)
+    assertRunning(tournament)
+    const { players, entryRows, counts } = await loadField(tx, tournament)
+    const isPlaying = (id: string) =>
+      players.some((player) => player.id === id && player.state === 'playing')
+
+    if (!isPlaying(playerId)) throw new AppError('This player is already out')
+    if (counts.playing < 2) {
+      throw new AppError('The last player standing has won')
+    }
+    if (byPlayerId && (byPlayerId === playerId || !isPlaying(byPlayerId))) {
+      throw new AppError('Choose a player who is still in')
+    }
+    const entry = entryRows
+      .filter((row) => row.playerId === playerId)
+      .reduce((a, b) => (b.number > a.number ? b : a))
+    await tx.insert(eliminations).values({
+      tournamentId: tournament.id,
+      entryId: entry.id,
+      byPlayerId,
+    })
+  })
+}
+
+/**
+ * Brings back the last player who went out. `eliminationId` is the one the
+ * organizer was looking at, so two taps never undo two players.
+ */
+export function undoElimination(
+  db: Db,
+  viewer: Viewer,
+  id: string,
+  eliminationId: number,
+) {
+  return db.transaction(async (tx) => {
+    const tournament = await lockManaged(tx, viewer, id)
+    assertRunning(tournament)
+    const [last] = await tx
+      .select({
+        id: eliminations.id,
+        entryId: eliminations.entryId,
+        playerId: entries.playerId,
+        number: entries.number,
+      })
+      .from(eliminations)
+      .innerJoin(entries, eq(entries.id, eliminations.entryId))
+      .where(eq(eliminations.tournamentId, id))
+      .orderBy(desc(eliminations.id))
+      .limit(1)
+    if (last?.id !== eliminationId) {
+      throw new AppError('Someone else went out in the meantime')
+    }
+    const [later] = await tx
+      .select({ id: entries.id })
+      .from(entries)
+      .where(
+        and(
+          eq(entries.playerId, last.playerId),
+          eq(entries.number, last.number + 1),
+        ),
+      )
+    if (later) {
+      throw new AppError('This player has re-entered. Undo the re-entry first')
+    }
+    await tx.delete(eliminations).where(eq(eliminations.id, last.id))
+  })
+}
+
+export function controlClock(
+  db: Db,
+  viewer: Viewer,
+  id: string,
+  action: ClockAction,
+) {
+  return db.transaction(async (tx) => {
+    const tournament = await lockManaged(tx, viewer, id)
+    if (tournament.status === 'finished') {
+      throw new AppError('This tournament is finished')
+    }
+    const now = new Date()
+    const starting = tournament.status === 'scheduled'
+    if (starting) {
+      if (action.type !== 'start') {
+        throw new AppError('Start the tournament first')
+      }
+      const { counts } = await loadField(tx, tournament)
+      if (counts.playing < 2) {
+        throw new AppError('Check in at least two players first')
+      }
+    }
+    const next = applyClockAction(
+      tournament.levels,
+      clockState(tournament),
+      action,
+      now,
+    )
+    await tx
+      .update(tournaments)
+      .set({
+        clockLevel: next.level,
+        clockElapsedMs: Math.round(next.elapsedMs),
+        clockRunningSince: next.runningSince,
+        ...(starting && { status: 'running' as const, startedAt: now }),
+      })
+      .where(eq(tournaments.id, id))
+  })
+}
+
+export function finish(db: Db, viewer: Viewer, id: string) {
+  return db.transaction(async (tx) => {
+    const tournament = await lockManaged(tx, viewer, id)
+    assertRunning(tournament)
+    const { players, counts } = await loadField(tx, tournament)
+    if (counts.playing !== 1) {
+      throw new AppError('One player must be left before you can finish')
+    }
+    const now = new Date()
+    const stopped = applyClockAction(
+      tournament.levels,
+      clockState(tournament),
+      { type: 'pause' },
+      now,
+    )
+    await tx
+      .update(tournaments)
+      .set({
+        status: 'finished',
+        finishedAt: now,
+        clockLevel: stopped.level,
+        clockElapsedMs: Math.round(stopped.elapsedMs),
+        clockRunningSince: null,
+      })
+      .where(eq(tournaments.id, id))
+    await tx.insert(results).values(
+      players.flatMap((player) =>
+        player.place === null
+          ? []
+          : [
+              {
+                playerId: player.id,
+                tournamentId: id,
+                place: player.place,
+                entries: player.entries,
+                knockouts: player.knockouts,
+                prizeCents: player.prizeCents,
+                bountyCents: player.bountyCents,
+              },
+            ],
+      ),
+    )
+  })
+}
+
+/** For a tournament that was finished too early. */
+export function reopen(db: Db, viewer: Viewer, id: string) {
+  return db.transaction(async (tx) => {
+    const tournament = await lockManaged(tx, viewer, id)
+    if (tournament.status !== 'finished') {
+      throw new AppError('This tournament is not finished')
+    }
+    await tx.delete(results).where(eq(results.tournamentId, id))
+    await tx
+      .update(tournaments)
+      .set({ status: 'running', finishedAt: null })
+      .where(eq(tournaments.id, id))
+  })
+}
+
+/** Moves a waiting player into the field, even past the player limit. */
+export function admitFromWaitlist(db: Db, viewer: Viewer, playerId: string) {
+  return db.transaction(async (tx) => {
+    await lockManagedPlayer(tx, viewer, playerId)
+    await tx
+      .update(tournamentPlayers)
+      .set({ status: 'registered' })
+      .where(eq(tournamentPlayers.id, playerId))
+  })
+}

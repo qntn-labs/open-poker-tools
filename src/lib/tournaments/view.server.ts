@@ -1,0 +1,250 @@
+import { asc, eq } from 'drizzle-orm'
+import type { Db, Tx } from '#/db'
+import {
+  eliminations,
+  entries,
+  locations,
+  series,
+  tournamentInvitations,
+  tournamentOrganizers,
+  tournamentPlayers,
+  tournaments,
+  user,
+} from '#/db/schema'
+import type { Viewer } from '#/lib/auth/viewer'
+import { AppError } from '#/lib/errors'
+import { loadVisible } from './access.server'
+import type { Tournament } from './access.server'
+import { isLateRegOpen, readClock } from './clock'
+import { calculatePayouts, defaultPayoutShares } from './payouts'
+import { canManage, canRegister, canSeePlayers } from './permissions'
+import { calculateStandings } from './standings'
+
+/** Reads everyone in a tournament and works out places and money. */
+export async function loadField(db: Db | Tx, tournament: Tournament) {
+  const [players, entryRows, eliminationRows] = await Promise.all([
+    db
+      .select({
+        id: tournamentPlayers.id,
+        userId: tournamentPlayers.userId,
+        guestName: tournamentPlayers.guestName,
+        username: user.displayUsername,
+        fallbackName: user.name,
+        image: user.image,
+        status: tournamentPlayers.status,
+        createdAt: tournamentPlayers.createdAt,
+      })
+      .from(tournamentPlayers)
+      .leftJoin(user, eq(user.id, tournamentPlayers.userId))
+      .where(eq(tournamentPlayers.tournamentId, tournament.id))
+      .orderBy(asc(tournamentPlayers.createdAt), asc(tournamentPlayers.id)),
+    db
+      .select({
+        id: entries.id,
+        playerId: entries.playerId,
+        number: entries.number,
+      })
+      .from(entries)
+      .where(eq(entries.tournamentId, tournament.id)),
+    db
+      .select({
+        id: eliminations.id,
+        entryId: eliminations.entryId,
+        byPlayerId: eliminations.byPlayerId,
+      })
+      .from(eliminations)
+      .where(eq(eliminations.tournamentId, tournament.id))
+      .orderBy(asc(eliminations.id)),
+  ])
+
+  const standings = new Map(
+    calculateStandings({
+      players,
+      entries: entryRows,
+      eliminations: eliminationRows,
+      bounty: { type: tournament.bountyType, cents: tournament.bountyCents },
+    }).map((standing) => [standing.playerId, standing]),
+  )
+  const poolCents =
+    entryRows.length * (tournament.buyInCents - tournament.bountyCents)
+  const payouts = calculatePayouts(
+    poolCents,
+    tournament.payoutShares ?? defaultPayoutShares(entryRows.length),
+  )
+
+  const field = players.map((player) => {
+    const standing = standings.get(player.id)
+    if (!standing) throw new Error('Every player has a standing')
+    return {
+      id: player.id,
+      userId: player.userId,
+      name:
+        player.guestName ?? player.username ?? player.fallbackName ?? 'Player',
+      image: player.image,
+      isGuest: player.userId === null,
+      status: player.status,
+      state: standing.state,
+      place: standing.place,
+      entries: standing.entries,
+      knockouts: standing.knockouts,
+      bountyCents: standing.bountyCents,
+      prizeCents: standing.place ? (payouts[standing.place - 1] ?? 0) : 0,
+    }
+  })
+
+  return {
+    players: field,
+    entryRows,
+    lastElimination: eliminationRows.at(-1) ?? null,
+    payouts,
+    poolCents,
+    counts: {
+      registered: field.filter((p) => p.status === 'registered').length,
+      waitlisted: field.filter((p) => p.status === 'waitlisted').length,
+      entries: entryRows.length,
+      playing: field.filter((p) => p.state === 'playing').length,
+    },
+  }
+}
+
+export function clockState(tournament: Tournament) {
+  return {
+    level: tournament.clockLevel,
+    elapsedMs: tournament.clockElapsedMs,
+    runningSince: tournament.clockRunningSince,
+  }
+}
+
+export function lateRegOpen(tournament: Tournament, now = new Date()) {
+  const { level } = readClock(tournament.levels, clockState(tournament), now)
+  return isLateRegOpen(tournament.levels, level, tournament.lateRegLevels)
+}
+
+export async function getTournamentPage(
+  db: Db,
+  viewer: Viewer | null,
+  id: string,
+) {
+  const { tournament, relation } = await loadVisible(db, viewer, id)
+  const manage = canManage(relation)
+  const [field, [place], [partOf], organizers, invitations] = await Promise.all(
+    [
+      loadField(db, tournament),
+      tournament.locationId
+        ? db
+            .select()
+            .from(locations)
+            .where(eq(locations.id, tournament.locationId))
+        : [],
+      tournament.seriesId
+        ? db
+            .select({ id: series.id, name: series.name })
+            .from(series)
+            .where(eq(series.id, tournament.seriesId))
+        : [],
+      db
+        .select({
+          id: user.id,
+          name: user.name,
+          username: user.displayUsername,
+        })
+        .from(tournamentOrganizers)
+        .innerJoin(user, eq(user.id, tournamentOrganizers.userId))
+        .where(eq(tournamentOrganizers.tournamentId, id))
+        .orderBy(asc(tournamentOrganizers.createdAt)),
+      manage
+        ? db
+            .select({
+              userId: user.id,
+              name: user.name,
+              username: user.displayUsername,
+            })
+            .from(tournamentInvitations)
+            .innerJoin(user, eq(user.id, tournamentInvitations.userId))
+            .where(eq(tournamentInvitations.tournamentId, id))
+            .orderBy(asc(tournamentInvitations.createdAt))
+        : [],
+    ],
+  )
+
+  const seePlayers = canSeePlayers(tournament.visibility, relation)
+  const now = new Date()
+  const open = lateRegOpen(tournament, now)
+  // A home address is only for the people who are coming.
+  const seeAddress =
+    manage || relation.registered || relation.invited || relation.seriesMember
+  const { displayCode, ...details } = tournament
+  const named = (person: { name: string; username: string | null }) =>
+    person.username ?? person.name
+
+  return {
+    tournament: details,
+    displayCode: manage ? displayCode : null,
+    clock: clockState(tournament),
+    lateRegOpen: open,
+    location: place
+      ? {
+          name: place.name,
+          city: place.city,
+          address: seeAddress
+            ? [place.address, place.postcode, place.city]
+                .filter(Boolean)
+                .join(', ')
+            : null,
+        }
+      : null,
+    series: partOf ?? null,
+    organizers: relation.signedIn
+      ? organizers.map((person) => ({ id: person.id, name: named(person) }))
+      : [],
+    invitations: invitations.map((person) => ({
+      userId: person.userId,
+      name: named(person),
+    })),
+    players: seePlayers ? field.players : null,
+    lastEliminationId: manage ? (field.lastElimination?.id ?? null) : null,
+    counts: field.counts,
+    payouts: field.payouts,
+    poolCents: field.poolCents,
+    can: {
+      manage,
+      register: canRegister({ ...tournament, lateRegOpen: open }, relation),
+    },
+    me:
+      field.players.find((p) => viewer !== null && p.userId === viewer.id) ??
+      null,
+    invited: relation.invited,
+    serverNow: now,
+  }
+}
+
+export type TournamentPage = Awaited<ReturnType<typeof getTournamentPage>>
+export type FieldPlayer = Awaited<
+  ReturnType<typeof loadField>
+>['players'][number]
+
+/** What the TV shows. Anyone with the code can see it, so it names nobody. */
+export async function getDisplay(db: Db, code: string) {
+  const [tournament] = await db
+    .select()
+    .from(tournaments)
+    .where(eq(tournaments.displayCode, code.toUpperCase()))
+  if (!tournament) {
+    throw new AppError('No tournament has this screen code', 'missing')
+  }
+  const { counts, payouts, poolCents } = await loadField(db, tournament)
+  return {
+    name: tournament.name,
+    status: tournament.status,
+    currency: tournament.currency,
+    levels: tournament.levels,
+    lateRegLevels: tournament.lateRegLevels,
+    startingStack: tournament.startingStack,
+    startsAt: tournament.startsAt,
+    clock: clockState(tournament),
+    counts,
+    payouts,
+    poolCents,
+    serverNow: new Date(),
+  }
+}
