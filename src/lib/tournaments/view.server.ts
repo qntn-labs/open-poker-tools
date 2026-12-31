@@ -18,6 +18,8 @@ import type { Tournament } from './access.server'
 import { isLateRegOpen, readClock } from './clock'
 import { calculatePayouts, defaultPayoutShares } from './payouts'
 import { canManage, canRegister, canSeePlayers } from './permissions'
+import { adviseSeating } from './seating'
+import type { Seated } from './seating'
 import { calculateStandings } from './standings'
 
 /** Reads everyone in a tournament and works out places and money. */
@@ -43,6 +45,8 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
         id: entries.id,
         playerId: entries.playerId,
         number: entries.number,
+        tableNumber: entries.tableNumber,
+        seatNumber: entries.seatNumber,
       })
       .from(entries)
       .where(eq(entries.tournamentId, tournament.id)),
@@ -72,6 +76,20 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
     tournament.payoutShares ?? defaultPayoutShares(entryRows.length),
   )
 
+  const out = new Set(eliminationRows.map((row) => row.entryId))
+  const seated: Seated[] = entryRows.flatMap((entry) =>
+    entry.tableNumber === null || entry.seatNumber === null || out.has(entry.id)
+      ? []
+      : [
+          {
+            playerId: entry.playerId,
+            table: entry.tableNumber,
+            seat: entry.seatNumber,
+          },
+        ],
+  )
+  const seats = new Map(seated.map((seat) => [seat.playerId, seat]))
+
   const field = players.map((player) => {
     const standing = standings.get(player.id)
     if (!standing) throw new Error('Every player has a standing')
@@ -84,6 +102,8 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
       isGuest: player.userId === null,
       status: player.status,
       state: standing.state,
+      table: seats.get(player.id)?.table ?? null,
+      seat: seats.get(player.id)?.seat ?? null,
       place: standing.place,
       entries: standing.entries,
       knockouts: standing.knockouts,
@@ -95,6 +115,7 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
   return {
     players: field,
     entryRows,
+    seated,
     lastElimination: eliminationRows.at(-1) ?? null,
     payouts,
     poolCents,
@@ -202,6 +223,10 @@ export async function getTournamentPage(
       name: named(person),
     })),
     players: seePlayers ? field.players : null,
+    seatingAdvice:
+      manage && tournament.status !== 'finished'
+        ? adviseSeating(field.seated, tournament.seatsPerTable)
+        : null,
     lastEliminationId: manage ? (field.lastElimination?.id ?? null) : null,
     counts: field.counts,
     payouts: field.payouts,

@@ -37,6 +37,7 @@ import {
 } from '#/lib/tournaments/tournaments.functions'
 import type { FieldPlayer, TournamentPage } from '#/lib/tournaments/view.server'
 import { cn } from '#/lib/utils'
+import { SeatingControls, seatText } from './seating'
 import { UsernameForm } from './tournament-page'
 
 const route = getRouteApi('/_app/tournaments/$id/run')
@@ -139,6 +140,8 @@ export function RunPage() {
       )}
 
       {status !== 'scheduled' && <Totals page={page} />}
+
+      {!winner && <SeatingControls page={page} />}
 
       {playing.length > 0 && (
         <Section
@@ -483,6 +486,7 @@ function PlayerRows({
       {players.map((player) => {
         const won = player.prizeCents + player.bountyCents
         const notes = [
+          seatText(player),
           player.place && ordinal(player.place),
           won > 0 && formatMoney(won, currency),
           player.entries > 1 && plural(player.entries, 'entry', 'entries'),

@@ -13,6 +13,8 @@ import { lockManaged, lockManagedPlayer } from './access.server'
 import type { Tournament } from './access.server'
 import { applyClockAction } from './clock'
 import type { ClockAction } from './clock'
+import { toColumns } from './seating.server'
+import { findSeat } from './seating'
 import { clockState, lateRegOpen, loadField } from './view.server'
 
 function assertRunning(tournament: Tournament) {
@@ -50,6 +52,9 @@ export function buyIn(db: Db, viewer: Viewer, playerId: string) {
       tournamentId: tournament.id,
       playerId,
       number: bought + 1,
+      // Once seats are drawn, a late player gets one right away.
+      ...(field.seated.length > 0 &&
+        toColumns(findSeat(field.seated, tournament.seatsPerTable))),
     })
   })
 }
@@ -125,6 +130,8 @@ export function undoElimination(
         entryId: eliminations.entryId,
         playerId: entries.playerId,
         number: entries.number,
+        table: entries.tableNumber,
+        seat: entries.seatNumber,
       })
       .from(eliminations)
       .innerJoin(entries, eq(entries.id, eliminations.entryId))
@@ -146,7 +153,20 @@ export function undoElimination(
     if (later) {
       throw new AppError('This player has re-entered. Undo the re-entry first')
     }
+    const { seated } = await loadField(tx, tournament)
     await tx.delete(eliminations).where(eq(eliminations.id, last.id))
+    // Their old seat, unless it is gone: taken, or its table was broken up.
+    const free =
+      seated.some((other) => other.table === last.table) &&
+      !seated.some(
+        (other) => other.table === last.table && other.seat === last.seat,
+      )
+    if (seated.length > 0 && !free) {
+      await tx
+        .update(entries)
+        .set(toColumns(findSeat(seated, tournament.seatsPerTable)))
+        .where(eq(entries.id, last.entryId))
+    }
   })
 }
 

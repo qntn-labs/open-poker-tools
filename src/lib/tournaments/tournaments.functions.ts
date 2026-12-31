@@ -3,12 +3,14 @@ import { z } from 'zod'
 import { db } from '#/db'
 import { requireViewer, withViewer } from '#/lib/auth/viewer.functions'
 import * as live from './live.server'
+import * as seating from './seating.server'
 import * as manage from './manage.server'
 import {
   clockActionSchema,
   eliminateSchema,
   guestSchema,
   idSchema,
+  moveSchema,
   playerSchema,
   tournamentSchema,
   usernameInput,
@@ -151,3 +153,20 @@ export const reopen = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
   .validator(idSchema)
   .handler(({ context, data }) => live.reopen(db, context.viewer, data.id))
+
+export const drawSeats = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(idSchema)
+  .handler(({ context, data }) => seating.draw(db, context.viewer, data.id))
+
+export const movePlayer = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(moveSchema)
+  .handler(({ context, data }) => seating.movePlayer(db, context.viewer, data))
+
+export const breakTable = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(idSchema.extend({ table: z.number().int() }))
+  .handler(({ context, data }) =>
+    seating.breakTable(db, context.viewer, data.id, data.table),
+  )

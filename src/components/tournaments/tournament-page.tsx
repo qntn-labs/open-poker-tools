@@ -25,6 +25,7 @@ import {
 } from '#/lib/tournaments/tournaments.functions'
 import type { TournamentPage as Page } from '#/lib/tournaments/view.server'
 import { cn } from '#/lib/utils'
+import { seatText, TableMap } from './seating'
 import { LevelTable } from './level-table'
 import { describeLevels } from './tournament-form'
 import { PayoutTable } from './money'
@@ -99,6 +100,13 @@ export function TournamentPage() {
         >
           <Players page={page} />
         </Section>
+
+        {page.players?.some((player) => player.table !== null) &&
+          tournament.status !== 'finished' && (
+            <Section title="Tables">
+              <TableMap players={page.players} />
+            </Section>
+          )}
 
         <Section
           title="Payouts"
@@ -182,6 +190,11 @@ function SidePanel({ page }: { page: Page }) {
                 : me.state === 'playing'
                   ? 'You are in the game'
                   : 'You are registered'}
+          </p>
+        )}
+        {me?.table && tournament.status !== 'finished' && (
+          <p className="font-hand rounded-lg bg-primary-soft px-4 py-3 text-2xl">
+            {seatText(me)}
           </p>
         )}
 

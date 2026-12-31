@@ -17,6 +17,7 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
   await ready(host)
   await host.getByLabel('Name', { exact: true }).fill('Friday night poker')
   await host.getByText('More settings').click()
+  await host.getByLabel('Seats per table').fill('3')
   await host.getByLabel('Bounties').selectOption('fixed')
   await host.getByLabel('Bounty, out of the buy-in').fill('5')
   await host.getByRole('button', { name: 'Create tournament' }).click()
@@ -44,6 +45,12 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
   }
   for (const name of [friendName, 'Ana', 'Bruno', 'Chloe', 'Dries'])
     await host.getByRole('button', { name: `${name} buys in` }).click()
+  await host.getByRole('button', { name: 'Draw seats' }).click()
+  await expect(host.getByText('Tables', { exact: true })).toBeVisible()
+  await friend.reload()
+  await expect(
+    friend.getByText(/^Table [12], seat [1-3]$/).filter({ visible: true }),
+  ).toBeVisible()
   await host.getByRole('button', { name: 'Start' }).click()
   await expect(host.getByRole('button', { name: 'Pause' })).toBeVisible()
 
@@ -86,6 +93,17 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
   await knockOut('Chloe', friendName)
   await shot(host, 'run')
   await expectNoSidewaysScroll(host)
+  // Three players fit on one table, so the other one is broken up.
+  await expect(host.getByText(/^Break table/)).toBeVisible()
+  await shot(host, 'break')
+  await host.getByRole('button', { name: 'Move everyone' }).click()
+  await expect(host.getByText(/^Break table/)).toBeHidden()
+  await host.getByText('Tables', { exact: true }).click()
+  await host.getByRole('button', { name: /^Move Ana/ }).click()
+  await shot(host, 'move')
+  await host.getByRole('button', { name: 'Swap with Dries' }).click()
+  await expect(host.getByRole('dialog')).toBeHidden()
+
   await knockOut('Dries', 'Ana')
   await knockOut(friendName, 'Ana')
 

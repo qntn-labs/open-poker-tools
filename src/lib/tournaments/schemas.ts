@@ -97,6 +97,11 @@ export const eliminateSchema = z.object({
   playerId: z.uuid(),
   byPlayerId: z.uuid().nullable(),
 })
+export const moveSchema = z.object({
+  playerId: z.uuid(),
+  table: z.number().int().min(1).max(100),
+  seat: z.number().int().min(1).max(10),
+})
 export const usernameInput = z.object({
   id: z.uuid(),
   username: z.string().trim().min(1, 'Enter a username').max(32),

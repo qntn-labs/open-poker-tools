@@ -224,11 +224,18 @@ export const entries = pgTable(
       .notNull()
       .references(() => tournamentPlayers.id, { onDelete: 'cascade' }),
     number: integer('number').notNull(),
+    /** Null until seats are drawn. Kept after a knockout, for undo. */
+    tableNumber: integer('table_number'),
+    seatNumber: integer('seat_number'),
     ...timestamps,
   },
   (table) => [
     unique('entries_player_number_unique').on(table.playerId, table.number),
     index('entries_tournament_idx').on(table.tournamentId),
+    check(
+      'entries_whole_seat',
+      sql`num_nulls(${table.tableNumber}, ${table.seatNumber}) in (0, 2)`,
+    ),
   ],
 )
 
