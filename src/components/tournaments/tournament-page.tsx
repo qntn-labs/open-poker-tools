@@ -1,0 +1,524 @@
+import { Link, getRouteApi, useLocation } from '@tanstack/react-router'
+import { Check, Copy, MapPin, Pencil, Play, Tv, X } from 'lucide-react'
+import { useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
+import { sileo } from 'sileo'
+import { useViewer } from '#/components/layout/app-shell'
+import { Avatar } from '#/components/ui/avatar'
+import { Button } from '#/components/ui/button'
+import { inputClass } from '#/components/ui/field'
+import { LocalTime } from '#/components/ui/local-time'
+import { Empty, Section } from '#/components/ui/section'
+import { useAction } from '#/hooks/use-action'
+import { useClock } from '#/hooks/use-clock'
+import { usePolling } from '#/hooks/use-polling'
+import { formatChips, formatMoney, ordinal, plural } from '#/lib/format'
+import { formatClock } from '#/lib/tournaments/clock'
+import { levelNumber } from '#/lib/tournaments/levels'
+import {
+  addOrganizer,
+  invite,
+  register,
+  removeInvitation,
+  removeOrganizer,
+  unregister,
+} from '#/lib/tournaments/tournaments.functions'
+import type { TournamentPage as Page } from '#/lib/tournaments/view.server'
+import { cn } from '#/lib/utils'
+import { LevelTable } from './level-table'
+import { describeLevels } from './tournament-form'
+import { PayoutTable } from './money'
+import { StatusBadge } from './tournament-list'
+
+const route = getRouteApi('/_app/tournaments/$id/')
+
+export function TournamentPage() {
+  const page = route.useLoaderData()
+  const { tournament, counts, payouts, can } = page
+  const live = tournament.status === 'running'
+  usePolling('/_app/tournaments/$id/', live ? 5000 : 20_000)
+  const winners = Object.fromEntries(
+    (page.players ?? []).flatMap((p) => (p.place ? [[p.place, p.name]] : [])),
+  )
+
+  return (
+    <div className="grid grid-cols-1 gap-9 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className="grid grid-cols-1 gap-9">
+        <header>
+          <div className="mb-2 flex flex-wrap items-center gap-2 text-muted-foreground empty:hidden">
+            <StatusBadge status={tournament.status} />
+            {page.series && (
+              <Link
+                to="/series/$id"
+                params={{ id: page.series.id }}
+                className="font-medium underline underline-offset-4"
+              >
+                {page.series.name}
+              </Link>
+            )}
+          </div>
+          <h1 className="font-hand text-4xl break-words sm:text-5xl">
+            {tournament.name}
+          </h1>
+          <p className="mt-3 text-xl font-semibold">
+            <LocalTime date={tournament.startsAt} format="full" />
+          </p>
+          {page.location && (
+            <p className="mt-1 flex items-start gap-1.5 text-lg text-muted-foreground">
+              <MapPin className="mt-1 size-5 shrink-0" />
+              <span>
+                {page.location.name}
+                {page.location.address
+                  ? `, ${page.location.address}`
+                  : page.location.city && `, ${page.location.city}`}
+              </span>
+            </p>
+          )}
+          {tournament.description && (
+            <p className="mt-4 max-w-prose whitespace-pre-line">
+              {tournament.description}
+            </p>
+          )}
+        </header>
+
+        <div className="grid gap-6 lg:hidden">
+          <SidePanel page={page} />
+        </div>
+
+        {live && <LiveStrip page={page} />}
+
+        <Facts page={page} />
+
+        <Section
+          title={tournament.status === 'finished' ? 'Results' : 'Players'}
+          aside={
+            tournament.maxPlayers
+              ? `${counts.registered} of ${tournament.maxPlayers}`
+              : counts.registered
+          }
+        >
+          <Players page={page} />
+        </Section>
+
+        <Section
+          title="Payouts"
+          aside={
+            page.poolCents > 0 &&
+            `${formatMoney(page.poolCents, tournament.currency)} in total`
+          }
+        >
+          {payouts.length > 0 ? (
+            <PayoutTable
+              payouts={payouts}
+              currency={tournament.currency}
+              winners={winners}
+            />
+          ) : (
+            <Empty>
+              {tournament.buyInCents > 0
+                ? 'Payouts appear here as players buy in.'
+                : 'This is a free game.'}
+            </Empty>
+          )}
+        </Section>
+
+        <details>
+          <summary className="font-hand w-fit rounded-md text-xl">
+            Blind levels
+          </summary>
+          <div className="mt-3">
+            <LevelTable levels={tournament.levels} />
+          </div>
+        </details>
+      </div>
+
+      <aside className="grid gap-6 max-lg:hidden">
+        <SidePanel page={page} />
+      </aside>
+
+      {can.manage && (
+        <div className="lg:col-start-2 lg:row-start-2">
+          <OrganizerPanel page={page} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** What a player came for: the price, the button and where they stand. */
+function SidePanel({ page }: { page: Page }) {
+  const { tournament, me, can } = page
+  const viewer = useViewer()
+  const href = useLocation({ select: (location) => location.href })
+  const { run, pending } = useAction()
+  const id = { id: tournament.id }
+  const canLeave = me?.entries === 0 && tournament.status !== 'finished'
+
+  return (
+    <>
+      <div className="drawn grid gap-4 bg-card p-5">
+        <p>
+          <span className="font-hand block text-4xl">
+            {tournament.buyInCents
+              ? formatMoney(tournament.buyInCents, tournament.currency)
+              : 'Free'}
+          </span>
+          <span className="text-muted-foreground">
+            {tournament.bountyCents > 0
+              ? `Buy-in, with a ${formatMoney(tournament.bountyCents, tournament.currency)} ${tournament.bountyType === 'progressive' ? 'progressive ' : ''}bounty`
+              : tournament.buyInCents > 0
+                ? 'Buy-in, paid at the table'
+                : 'No buy-in'}
+          </span>
+        </p>
+
+        {me && (
+          <p className="flex items-center gap-2 font-semibold">
+            <Check className="size-5 text-primary" />
+            {me.status === 'waitlisted'
+              ? 'You are on the waiting list'
+              : me.place
+                ? `You finished ${ordinal(me.place)}`
+                : me.state === 'playing'
+                  ? 'You are in the game'
+                  : 'You are registered'}
+          </p>
+        )}
+
+        {can.register && (
+          <Button
+            size="lg"
+            disabled={pending}
+            onClick={() => void run(() => register({ data: id }))}
+          >
+            Register
+          </Button>
+        )}
+        {!viewer && tournament.status !== 'finished' && (
+          <Button asChild size="lg">
+            <Link to="/sign-in" search={{ redirect: href }}>
+              Sign in to register
+            </Link>
+          </Button>
+        )}
+        {page.invited && viewer && (
+          <Button
+            variant="ghost"
+            disabled={pending}
+            onClick={() =>
+              void run(
+                () => removeInvitation({ data: { ...id, userId: viewer.id } }),
+                'Invitation declined',
+              )
+            }
+          >
+            Decline invitation
+          </Button>
+        )}
+        {canLeave && (
+          <Button
+            variant="outline"
+            disabled={pending}
+            onClick={() =>
+              void run(
+                () => unregister({ data: id }),
+                'You are no longer registered',
+              )
+            }
+          >
+            Unregister
+          </Button>
+        )}
+      </div>
+
+      {can.manage && (
+        <div className="grid grid-cols-2 gap-2">
+          <Button asChild variant="live" size="lg" className="col-span-2">
+            <Link to="/tournaments/$id/run" params={id}>
+              <Play />
+              {tournament.status === 'finished'
+                ? 'See the game'
+                : 'Run the game'}
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/tournaments/$id/edit" params={id}>
+              <Pencil /> Edit
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/tv/$code" params={{ code: page.displayCode ?? '' }}>
+              <Tv /> TV clock
+            </Link>
+          </Button>
+        </div>
+      )}
+    </>
+  )
+}
+
+function LiveStrip({ page }: { page: Page }) {
+  const { tournament, counts } = page
+  const reading = useClock(tournament.levels, page.clock, page.serverNow)
+  const level = tournament.levels[reading.level]
+  return (
+    <div className="drawn flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-live px-5 py-4 text-live-foreground">
+      <span className="font-hand text-3xl tabular-nums">
+        {formatClock(reading.remainingMs)}
+      </span>
+      <span className="text-lg font-semibold">
+        {level?.kind === 'blinds'
+          ? `Level ${levelNumber(tournament.levels, reading.level)}: ${formatChips(level.smallBlind)} / ${formatChips(level.bigBlind)}`
+          : 'Break'}
+        {!reading.running && ', paused'}
+      </span>
+      <span className="text-lg">{counts.playing} players left</span>
+    </div>
+  )
+}
+
+function Facts({ page: { tournament, lateRegOpen } }: { page: Page }) {
+  const { lateRegLevels, maxReentries } = tournament
+  const facts: Array<[string, ReactNode]> = [
+    ['Stack', `${formatChips(tournament.startingStack)} chips`],
+    ['Pace', describeLevels(tournament.levels)],
+    [
+      'Late registration',
+      lateRegLevels === 0
+        ? 'Closes at the start'
+        : tournament.status === 'running' && !lateRegOpen
+          ? 'Closed'
+          : `Until the end of level ${lateRegLevels}`,
+    ],
+    [
+      'Re-entries',
+      maxReentries > 0 && lateRegLevels > 0
+        ? `Up to ${maxReentries} per player`
+        : 'None',
+    ],
+  ]
+  return (
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-rule py-5 sm:grid-cols-4">
+      {facts.map(([term, detail]) => (
+        <div key={term}>
+          <dt className="text-sm text-muted-foreground">{term}</dt>
+          <dd className="font-semibold">{detail}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function Players({ page }: { page: Page }) {
+  const { players, tournament } = page
+  if (!players) {
+    return <Empty>Sign in to see who is playing.</Empty>
+  }
+  if (players.length === 0) {
+    return <Empty>Nobody has registered yet.</Empty>
+  }
+  // Players still in come first, then places from best to worst.
+  const rank = (player: (typeof players)[number]) =>
+    player.status === 'waitlisted'
+      ? 3000
+      : player.state === 'absent'
+        ? 2000
+        : (player.place ?? 0)
+  return (
+    <ol className="drawn divide-y divide-rule bg-card">
+      {players
+        .toSorted((a, b) => rank(a) - rank(b))
+        .map((player) => (
+          <li key={player.id} className="flex items-center gap-3 px-4 py-2.5">
+            <Avatar name={player.name} image={player.image} />
+            <span
+              className={cn(
+                'min-w-0 flex-1 truncate font-medium',
+                player.state === 'out' && 'text-muted-foreground',
+              )}
+            >
+              {player.name}
+              {player.knockouts > 0 && (
+                <span className="ml-2 text-sm text-muted-foreground">
+                  {plural(player.knockouts, 'knockout')}
+                </span>
+              )}
+            </span>
+            {player.prizeCents + player.bountyCents > 0 && (
+              <span className="font-bold">
+                {formatMoney(
+                  player.prizeCents + player.bountyCents,
+                  tournament.currency,
+                )}
+              </span>
+            )}
+            <span className="text-right text-muted-foreground">
+              {player.status === 'waitlisted'
+                ? 'Waiting'
+                : player.place
+                  ? ordinal(player.place)
+                  : player.state === 'playing' &&
+                      tournament.status === 'running'
+                    ? 'Playing'
+                    : ''}
+            </span>
+          </li>
+        ))}
+    </ol>
+  )
+}
+
+function OrganizerPanel({ page }: { page: Page }) {
+  const { tournament, invitations, organizers } = page
+  const { run, pending } = useAction()
+  const id = tournament.id
+  return (
+    <div className="grid gap-6">
+      {tournament.status !== 'finished' && (
+        <Section title="Invite players">
+          <div className="grid gap-3">
+            <Button
+              variant="outline"
+              onClick={() => {
+                const url = `${window.location.origin}/tournaments/${id}`
+                void navigator.clipboard
+                  .writeText(url)
+                  .then(() => sileo.success({ title: 'Link copied' }))
+                  .catch(() => sileo.info({ title: url }))
+              }}
+            >
+              <Copy /> Copy the link
+            </Button>
+            {tournament.visibility === 'private' && (
+              <p className="text-sm text-muted-foreground">
+                This tournament is private: the link only works for people you
+                invite here.
+              </p>
+            )}
+            <UsernameForm
+              label="Invite by username"
+              action="Invite"
+              disabled={pending}
+              onSubmit={(username) =>
+                run(
+                  () => invite({ data: { id, username } }),
+                  `${username} is invited`,
+                )
+              }
+            />
+            <PeopleList
+              people={invitations.map((person) => ({
+                id: person.userId,
+                name: person.name,
+              }))}
+              removeLabel={(name) => `Withdraw the invitation of ${name}`}
+              onRemove={(userId) =>
+                run(() => removeInvitation({ data: { id, userId } }))
+              }
+            />
+          </div>
+        </Section>
+      )}
+      <Section title="Organizers">
+        <div className="grid gap-3">
+          <PeopleList
+            people={organizers}
+            removeLabel={(name) => `Remove ${name} as organizer`}
+            onRemove={
+              organizers.length > 1
+                ? (userId) =>
+                    run(() => removeOrganizer({ data: { id, userId } }))
+                : undefined
+            }
+          />
+          <UsernameForm
+            label="Add an organizer by username"
+            action="Add"
+            disabled={pending}
+            onSubmit={(username) =>
+              run(
+                () => addOrganizer({ data: { id, username } }),
+                `${username} can now run this tournament`,
+              )
+            }
+          />
+        </div>
+      </Section>
+    </div>
+  )
+}
+
+export function UsernameForm({
+  label,
+  action,
+  disabled,
+  onSubmit,
+}: {
+  label: string
+  action: string
+  disabled: boolean
+  onSubmit: (value: string) => Promise<unknown>
+}) {
+  const [value, setValue] = useState('')
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    const text = value.trim()
+    if (text && (await onSubmit(text))) setValue('')
+  }
+  return (
+    <form onSubmit={submit} className="flex gap-2">
+      <input
+        aria-label={label}
+        placeholder={label}
+        value={value}
+        maxLength={40}
+        autoCapitalize="none"
+        onChange={(event) => setValue(event.target.value)}
+        className={inputClass}
+      />
+      <Button
+        type="submit"
+        variant="outline"
+        disabled={disabled || !value.trim()}
+      >
+        {action}
+      </Button>
+    </form>
+  )
+}
+
+function PeopleList({
+  people,
+  removeLabel,
+  onRemove,
+}: {
+  people: Array<{ id: string; name: string }>
+  removeLabel: (name: string) => string
+  onRemove?: (id: string) => unknown
+}) {
+  if (people.length === 0) return null
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {people.map((person) => (
+        <li
+          key={person.id}
+          className="flex items-center gap-1 rounded-lg bg-muted py-1 pr-1 pl-3 font-medium"
+        >
+          <span className="max-w-48 truncate">{person.name}</span>
+          {onRemove ? (
+            <button
+              type="button"
+              aria-label={removeLabel(person.name)}
+              className="rounded-md p-1.5 hover:bg-danger-soft hover:text-danger"
+              onClick={() => void onRemove(person.id)}
+            >
+              <X className="size-4" />
+            </button>
+          ) : (
+            <span className="w-2" />
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
