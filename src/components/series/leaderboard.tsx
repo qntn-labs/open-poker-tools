@@ -23,6 +23,7 @@ export function Leaderboard({
                 {[
                   plural(row.games, 'game'),
                   row.wins > 0 && plural(row.wins, 'win'),
+                  row.knockouts > 0 && plural(row.knockouts, 'knockout'),
                   currency &&
                     row.wonCents > 0 &&
                     `won ${formatMoney(row.wonCents, currency)}`,

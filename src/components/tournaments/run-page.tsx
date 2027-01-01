@@ -107,11 +107,13 @@ export function RunPage() {
       (kind) => !purchaseProblem(kind, tournament, player, page.purchasesOpen),
     )
 
-  // Who did it only matters for the money when there are bounties.
+  // Between the last two there is only one person who can have done it.
   function knockOut(player: FieldPlayer) {
-    if (tournament.bountyType === 'none') {
+    const others = playing.filter((other) => other.id !== player.id)
+    const [only] = others
+    if (only && others.length === 1) {
       void run(() =>
-        eliminate({ data: { playerId: player.id, byPlayerId: null } }),
+        eliminate({ data: { playerId: player.id, byPlayerId: only.id } }),
       )
     } else setLeaving(player)
   }
@@ -391,12 +393,29 @@ export function RunPage() {
         open={leaving !== null}
         onOpenChange={(open) => !open && setLeaving(null)}
         title={`Who knocked out ${leaving?.name ?? ''}?`}
-        description="They get the bounty."
+        description={
+          tournament.bountyType === 'none'
+            ? 'It counts in the knockout stats.'
+            : 'They get the bounty.'
+        }
       >
         <div className="grid gap-2">
           {[
-            ...playing.filter((player) => player.id !== leaving?.id),
-            { id: null, name: 'Nobody in particular' },
+            ...playing
+              .filter((player) => player.id !== leaving?.id)
+              // Most likely someone at the same table.
+              .toSorted(
+                (a, b) =>
+                  Number(b.table === leaving?.table) -
+                  Number(a.table === leaving?.table),
+              ),
+            {
+              id: null,
+              name:
+                tournament.bountyType === 'none'
+                  ? 'Skip'
+                  : 'Nobody in particular',
+            },
           ].map((player) => (
             <Button
               key={player.id ?? 'nobody'}

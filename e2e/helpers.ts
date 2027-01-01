@@ -48,6 +48,15 @@ export async function startClock(page: Page) {
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
 }
 
+/** `by` is someone who is still in, or "Skip". */
+export async function knockOut(page: Page, name: string, by: string) {
+  await page
+    .getByRole('button', { name: `${name} is out`, exact: true })
+    .click()
+  await page.getByRole('dialog').getByRole('button', { name: by }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+}
+
 export async function expectNoSidewaysScroll(page: Page) {
   const tooWide = await page.evaluate(() => {
     const width = document.documentElement.clientWidth
