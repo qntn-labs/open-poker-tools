@@ -1,12 +1,12 @@
 import { getLocations, getStructures } from '#/lib/library/library.functions'
-import { getManagedSeries } from '#/lib/series/series.functions'
+import { getManagedClubs } from '#/lib/clubs/clubs.functions'
 
 /** What the tournament form offers from the organizer's own saved things. */
 export async function loadChoices() {
-  const [locations, structures, series] = await Promise.all([
+  const [locations, structures, clubs] = await Promise.all([
     getLocations(),
     getStructures(),
-    getManagedSeries(),
+    getManagedClubs(),
   ])
-  return { locations, structures, series }
+  return { locations, structures, clubs }
 }

@@ -3,7 +3,7 @@ import type { Db, Tx } from '#/db'
 import { eliminations, entries } from '#/db/schema'
 import type { Viewer } from '#/lib/auth/viewer'
 import { AppError } from '#/lib/errors'
-import { assertOpen, lockManaged, lockManagedPlayer } from './access.server'
+import { assertOpen, lockRun, lockRunPlayer } from './access.server'
 import { adviseSeating, drawSeats } from './seating'
 import type { Seat, Seated } from './seating'
 import { loadField } from './view.server'
@@ -34,7 +34,7 @@ async function seatPlayers(tx: Tx, moves: readonly Seated[]) {
 /** Draws a new seat for everyone in play. Returns who got a seat. */
 export function draw(db: Db, viewer: Viewer, id: string) {
   return db.transaction(async (tx) => {
-    const tournament = await lockManaged(tx, viewer, id)
+    const tournament = await lockRun(tx, viewer, id)
     assertOpen(tournament)
     const { players } = await loadField(tx, tournament)
     const playing = players.filter((player) => player.state === 'playing')
@@ -57,7 +57,7 @@ export function movePlayer(
   { playerId, table, seat }: Seated,
 ) {
   return db.transaction(async (tx) => {
-    const { tournament } = await lockManagedPlayer(tx, viewer, playerId)
+    const { tournament } = await lockRunPlayer(tx, viewer, playerId)
     assertOpen(tournament)
     if (seat > tournament.seatsPerTable) {
       throw new AppError('That table has no such seat')
@@ -83,7 +83,7 @@ export function movePlayer(
 /** `table` is the one the organizer was told to break. */
 export function breakTable(db: Db, viewer: Viewer, id: string, table: number) {
   return db.transaction(async (tx) => {
-    const tournament = await lockManaged(tx, viewer, id)
+    const tournament = await lockRun(tx, viewer, id)
     assertOpen(tournament)
     const { seated } = await loadField(tx, tournament)
     const advice = adviseSeating(seated, tournament.seatsPerTable)

@@ -1,8 +1,8 @@
 import { beforeAll, expect, it } from 'vitest'
 import { db } from '#/db'
 import type { Viewer } from '#/lib/auth/viewer'
-import * as seriesService from '#/lib/series/series.server'
-import { createGame, createUser } from '#/test/fixtures'
+import * as clubService from '#/lib/clubs/clubs.server'
+import { clubValues, createGame, createUser } from '#/test/fixtures'
 import * as live from './live.server'
 import * as manage from './manage.server'
 import * as people from './people.server'
@@ -21,8 +21,8 @@ const names = async (viewer: Viewer, id: string) =>
   )
 
 /** The first guest wins. */
-async function played(seriesId: string | null, guests: string[]) {
-  const id = await createGame(host, { seriesId })
+async function played(clubId: string | null, guests: string[]) {
+  const id = await createGame(host, { clubId })
   const ids: string[] = []
   for (const guest of guests) {
     const { id: playerId } = await people.addGuest(db, host, id, guest)
@@ -37,17 +37,11 @@ async function played(seriesId: string | null, guests: string[]) {
 }
 
 it('moves the results of a guest to an account, and back', async () => {
-  const { id: seriesId } = await seriesService.createSeries(db, host, {
-    name: 'League',
-    description: null,
-    visibility: 'unlisted',
-    locationId: null,
-    discordWebhookUrl: null,
-  })
-  const one = await played(seriesId, ['Zoé', 'Bo'])
-  const two = await played(seriesId, ['zoe', 'Bo'])
+  const { id: clubId } = await clubService.createClub(db, host, clubValues())
+  const one = await played(clubId, ['Zoé', 'Bo'])
+  const two = await played(clubId, ['zoe', 'Bo'])
   const top = async () =>
-    (await seriesService.getSeriesPage(db, host, seriesId)).leaderboard?.rows[0]
+    (await clubService.getClubPage(db, host, clubId)).leaderboard?.rows[0]
   expect(await top()).toMatchObject({ games: 2, wins: 2 })
 
   const others = await people.listGuestGames(db, host, one.first)

@@ -1,3 +1,4 @@
+import type { ClubVisibility } from '#/lib/clubs/roles'
 import { moneyInput, parseMoney } from '#/lib/format'
 import { PRESETS } from './levels'
 import type { Level } from './levels'
@@ -15,7 +16,8 @@ export type TournamentForm = {
   startsAt: string
   /** Empty opens sign-up right away. */
   signUpOpensAt: string
-  seriesId: string
+  clubId: string
+  seasonId: string
   locationId: string
   currency: TournamentInput['currency']
   buyIn: string
@@ -59,7 +61,8 @@ export function emptyForm(): TournamentForm {
     visibility: 'unlisted',
     startsAt: toLocalInput(nextFriday()),
     signUpOpensAt: '',
-    seriesId: '',
+    clubId: '',
+    seasonId: '',
     locationId: '',
     currency: 'EUR',
     buyIn: '20',
@@ -98,7 +101,8 @@ export function toForm(
     visibility: value.visibility,
     startsAt: toLocalInput(value.startsAt),
     signUpOpensAt: value.signUpOpensAt ? toLocalInput(value.signUpOpensAt) : '',
-    seriesId: value.seriesId ?? '',
+    clubId: value.clubId ?? '',
+    seasonId: value.seasonId ?? '',
     locationId: value.locationId ?? '',
     currency: value.currency,
     buyIn: moneyInput(value.buyInCents),
@@ -137,7 +141,8 @@ export function toInput(form: TournamentForm): TournamentInput {
     startsAt: new Date(form.startsAt),
     timeZone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
     signUpOpensAt: form.signUpOpensAt ? new Date(form.signUpOpensAt) : null,
-    seriesId: form.seriesId || null,
+    clubId: form.clubId || null,
+    seasonId: (form.clubId && form.seasonId) || null,
     locationId: form.locationId || null,
     currency: form.currency,
     buyInCents: price(buyIn),
@@ -175,4 +180,30 @@ export const FIELD_OF: Partial<
   rebuyCents: 'rebuyPrice',
   addOnCents: 'addOnPrice',
   payoutShares: 'payouts',
+}
+
+/** What a game takes over from the club it is in. */
+export function clubDefaults(
+  club:
+    | {
+        id: string
+        visibility: ClubVisibility
+        locationId: string | null
+        seasons: Array<{ id: string }>
+      }
+    | undefined,
+  current: Pick<TournamentForm, 'locationId' | 'visibility'>,
+): Pick<TournamentForm, 'clubId' | 'seasonId' | 'locationId' | 'visibility'> {
+  const { visibility } = current
+  return {
+    clubId: club?.id ?? '',
+    seasonId: club?.seasons[0]?.id ?? '',
+    locationId: current.locationId || (club?.locationId ?? ''),
+    visibility:
+      club?.visibility === 'private' && visibility === 'unlisted'
+        ? 'members'
+        : !club && visibility === 'members'
+          ? 'unlisted'
+          : visibility,
+  }
 }

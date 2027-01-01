@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
+  boolean,
   check,
   index,
   integer,
@@ -12,6 +13,8 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
+import { CLUB_ROLES, CLUB_VISIBILITIES } from '#/lib/clubs/roles'
 import type { Level } from '#/lib/tournaments/levels'
 import type { PayoutShares } from '#/lib/tournaments/payouts'
 import {
@@ -27,7 +30,8 @@ export const tournamentStatusEnum = pgEnum(
   'tournament_status',
   TOURNAMENT_STATUSES,
 )
-export const memberRoleEnum = pgEnum('member_role', ['organizer', 'player'])
+export const clubVisibilityEnum = pgEnum('club_visibility', CLUB_VISIBILITIES)
+export const clubRoleEnum = pgEnum('club_role', CLUB_ROLES)
 export const bountyTypeEnum = pgEnum('bounty_type', [
   'none',
   'fixed',
@@ -48,13 +52,20 @@ export const locations = pgTable(
     ownerId: text('owner_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
+    /** Every organizer of this club can use it. */
+    clubId: uuid('club_id').references((): AnyPgColumn => clubs.id, {
+      onDelete: 'set null',
+    }),
     name: text('name').notNull(),
     address: text('address').notNull(),
     city: text('city'),
     postcode: text('postcode'),
     ...timestamps,
   },
-  (table) => [index('locations_owner_idx').on(table.ownerId)],
+  (table) => [
+    index('locations_owner_idx').on(table.ownerId),
+    index('locations_club_idx').on(table.clubId),
+  ],
 )
 
 export const structures = pgTable(
@@ -64,42 +75,105 @@ export const structures = pgTable(
     ownerId: text('owner_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
+    /** Every organizer of this club can use it. */
+    clubId: uuid('club_id').references((): AnyPgColumn => clubs.id, {
+      onDelete: 'set null',
+    }),
     name: text('name').notNull(),
     levels: jsonb('levels').$type<Level[]>().notNull(),
     ...timestamps,
   },
-  (table) => [index('structures_owner_idx').on(table.ownerId)],
+  (table) => [
+    index('structures_owner_idx').on(table.ownerId),
+    index('structures_club_idx').on(table.clubId),
+  ],
 )
 
-export const series = pgTable('series', {
+/** People who play together. Seasons, games and guests belong to one. */
+export const clubs = pgTable('clubs', {
   id: uuid('id').defaultRandom().primaryKey(),
-  /** Anyone with this can post in the channel: only organizers may see it. */
-  discordWebhookUrl: text('discord_webhook_url'),
   name: text('name').notNull(),
   description: text('description'),
-  visibility: visibilityEnum('visibility').notNull().default('unlisted'),
-  locationId: uuid('location_id').references(() => locations.id, {
+  visibility: clubVisibilityEnum('visibility').notNull().default('unlisted'),
+  /** Whether an organizer has to let new members in. */
+  approval: boolean('approval').notNull().default(true),
+  /** Part of the invite link. It also opens a private club. */
+  inviteCode: text('invite_code').notNull().unique(),
+  /** Anyone with this can post in the channel: only organizers may see it. */
+  discordWebhookUrl: text('discord_webhook_url'),
+  locationId: uuid('location_id').references((): AnyPgColumn => locations.id, {
     onDelete: 'set null',
   }),
   ...timestamps,
 })
 
-export const seriesMembers = pgTable(
-  'series_members',
+export const clubMembers = pgTable(
+  'club_members',
   {
-    seriesId: uuid('series_id')
+    clubId: uuid('club_id')
       .notNull()
-      .references(() => series.id, { onDelete: 'cascade' }),
+      .references(() => clubs.id, { onDelete: 'cascade' }),
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    role: memberRoleEnum('role').notNull().default('player'),
+    role: clubRoleEnum('role').notNull().default('member'),
     ...timestamps,
   },
   (table) => [
-    primaryKey({ columns: [table.seriesId, table.userId] }),
-    index('series_members_user_idx').on(table.userId),
+    primaryKey({ columns: [table.clubId, table.userId] }),
+    index('club_members_user_idx').on(table.userId),
   ],
+)
+
+/**
+ * People who are not in the club: they asked to join, or were blocked. Apart
+ * from the members, so nothing meant for members can reach them by mistake.
+ */
+export const clubRequests = pgTable(
+  'club_requests',
+  {
+    clubId: uuid('club_id')
+      .notNull()
+      .references(() => clubs.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    blocked: boolean('blocked').notNull().default(false),
+    ...timestamps,
+  },
+  (table) => [
+    primaryKey({ columns: [table.clubId, table.userId] }),
+    index('club_requests_user_idx').on(table.userId),
+  ],
+)
+
+/** Regulars without an account. In a game they are a player with this name. */
+export const clubGuests = pgTable(
+  'club_guests',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    clubId: uuid('club_id')
+      .notNull()
+      .references(() => clubs.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** The name as it is compared, see `usernameKey`. */
+    key: text('key').notNull(),
+    ...timestamps,
+  },
+  (table) => [unique('club_guests_key_unique').on(table.clubId, table.key)],
+)
+
+export const seasons = pgTable(
+  'seasons',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    clubId: uuid('club_id')
+      .notNull()
+      .references(() => clubs.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    ...timestamps,
+  },
+  (table) => [index('seasons_club_idx').on(table.clubId)],
 )
 
 export const tournaments = pgTable(
@@ -119,7 +193,11 @@ export const tournaments = pgTable(
     signUpAnnouncedAt: instant('sign_up_announced_at'),
     dayReminderAt: instant('day_reminder_at'),
     hourReminderAt: instant('hour_reminder_at'),
-    seriesId: uuid('series_id').references(() => series.id, {
+    clubId: uuid('club_id').references(() => clubs.id, {
+      onDelete: 'set null',
+    }),
+    /** A season of that club. */
+    seasonId: uuid('season_id').references(() => seasons.id, {
       onDelete: 'set null',
     }),
     locationId: uuid('location_id').references(() => locations.id, {
@@ -159,7 +237,8 @@ export const tournaments = pgTable(
     ...timestamps,
   },
   (table) => [
-    index('tournaments_series_idx').on(table.seriesId),
+    index('tournaments_club_idx').on(table.clubId),
+    index('tournaments_season_idx').on(table.seasonId),
     check(
       'tournaments_bounty_within_buy_in',
       sql`${table.bountyCents} between 0 and ${table.buyInCents}`,
@@ -201,6 +280,24 @@ export const tournamentInvitations = pgTable(
   (table) => [
     primaryKey({ columns: [table.tournamentId, table.userId] }),
     index('tournament_invitations_user_idx').on(table.userId),
+  ],
+)
+
+/** People who said they cannot make it. */
+export const tournamentDeclines = pgTable(
+  'tournament_declines',
+  {
+    tournamentId: uuid('tournament_id')
+      .notNull()
+      .references(() => tournaments.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    ...timestamps,
+  },
+  (table) => [
+    primaryKey({ columns: [table.tournamentId, table.userId] }),
+    index('tournament_declines_user_idx').on(table.userId),
   ],
 )
 

@@ -1,9 +1,22 @@
 import { db } from '#/db'
 import { user } from '#/db/schema'
 import type { Viewer } from '#/lib/auth/viewer'
+import type { ClubValues } from '#/lib/clubs/schemas'
 import { PRESETS } from '#/lib/tournaments/levels'
 import { createTournament } from '#/lib/tournaments/manage.server'
 import type { TournamentValues } from '#/lib/tournaments/schemas'
+
+export const clubValues = (
+  overrides: Partial<ClubValues> = {},
+): ClubValues => ({
+  name: 'League',
+  description: null,
+  visibility: 'unlisted',
+  approval: false,
+  locationId: null,
+  discordWebhookUrl: null,
+  ...overrides,
+})
 
 let next = 0
 
@@ -39,7 +52,8 @@ export function tournamentValues(
     startsAt: new Date(Date.now() + 3_600_000),
     timeZone: 'Europe/Brussels',
     signUpOpensAt: null,
-    seriesId: null,
+    clubId: null,
+    seasonId: null,
     locationId: null,
     currency: 'EUR',
     buyInCents: 2000,

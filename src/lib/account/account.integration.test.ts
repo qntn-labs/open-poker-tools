@@ -1,10 +1,10 @@
 import { eq } from 'drizzle-orm'
 import { expect, it } from 'vitest'
 import { db } from '#/db'
-import { avatars, series, tournamentPlayers, user } from '#/db/schema'
+import { avatars, clubs, tournamentPlayers, user } from '#/db/schema'
 import { auth } from '#/lib/auth/server'
-import { createSeries, joinSeries } from '#/lib/series/series.server'
-import { createGame, createUser } from '#/test/fixtures'
+import { createClub, joinClub } from '#/lib/clubs/clubs.server'
+import { clubValues, createGame, createUser } from '#/test/fixtures'
 import { leaveEverything } from './delete-account.server'
 import { avatarResponse, removeAvatar, saveAvatar } from './avatars.server'
 
@@ -67,23 +67,17 @@ it('ignores a picture address, and keeps the seats of a deleted account', async 
 })
 
 it('keeps an account that is the only organizer of something in use', async () => {
-  const values = {
-    name: 'League',
-    description: null,
-    visibility: 'unlisted' as const,
-    locationId: null,
-    discordWebhookUrl: null,
-  }
+  const values = clubValues()
   const host = await createUser('host')
   const friend = await createUser('friend')
-  const shared = await createSeries(db, host, values)
-  await joinSeries(db, friend, shared.id)
+  const shared = await createClub(db, host, values)
+  await joinClub(db, friend, shared.id)
   await expect(leaveEverything(db, host.id)).rejects.toThrow('only organizer')
 
   const alone = await createUser('alone')
-  const own = await createSeries(db, alone, values)
+  const own = await createClub(db, alone, values)
   await leaveEverything(db, alone.id)
-  expect(await db.$count(series, eq(series.id, own.id))).toBe(0)
+  expect(await db.$count(clubs, eq(clubs.id, own.id))).toBe(0)
 
   const runner = await createUser('runner')
   await createGame(runner)

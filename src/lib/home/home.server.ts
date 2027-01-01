@@ -2,7 +2,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm'
 import type { Db } from '#/db'
 import { results, tournamentPlayers, tournaments, user } from '#/db/schema'
 import type { Viewer } from '#/lib/auth/viewer'
-import { getSeriesPage, listSeries } from '#/lib/series/series.server'
+import { getClubPage, listClubs } from '#/lib/clubs/clubs.server'
 import { listTournaments } from '#/lib/tournaments/manage.server'
 import { organizedBy } from '#/lib/tournaments/people.server'
 
@@ -12,7 +12,7 @@ const LATEST = 3
 /** What someone opens the app for, or null for a visitor. */
 export async function getHome(db: Db, viewer: Viewer | null) {
   if (!viewer) return null
-  const { mine, invited, series } = await listTournaments(db, viewer)
+  const { mine, invited, club } = await listTournaments(db, viewer)
   // A game nobody started is not what comes next, a day later.
   const recent = Date.now() - 24 * 3_600_000
   const ahead = mine
@@ -39,12 +39,17 @@ export async function getHome(db: Db, viewer: Viewer | null) {
     (a, b) => a.startsAt.getTime() - b.startsAt.getTime(),
   )
 
-  const [manage, joined, scores, mySeries] = await Promise.all([
+  const [manage, joined, scores, myClubs] = await Promise.all([
     next
       ? db
           .select({ id: tournaments.id })
           .from(tournaments)
-          .where(and(eq(tournaments.id, next.id), organizedBy(db, viewer)))
+          .where(
+            and(
+              eq(tournaments.id, next.id),
+              organizedBy(db, viewer, ['organizer', 'floor']),
+            ),
+          )
       : [],
     next
       ? db
@@ -82,7 +87,7 @@ export async function getHome(db: Db, viewer: Viewer | null) {
           )
           .orderBy(asc(results.place))
       : [],
-    listSeries(db, viewer),
+    listClubs(db, viewer),
   ])
 
   return {
@@ -95,7 +100,7 @@ export async function getHome(db: Db, viewer: Viewer | null) {
       : null,
     later: later.slice(0, LATEST),
     invited,
-    series,
+    club,
     played: played.map((game) => {
       const of = scores.filter((score) => score.tournamentId === game.id)
       const me = of.find((score) => score.userId === viewer.id)
@@ -110,9 +115,9 @@ export async function getHome(db: Db, viewer: Viewer | null) {
           : null,
       }
     }),
-    mySeries: await Promise.all(
-      mySeries.slice(0, LATEST).map(async ({ id, name }) => {
-        const { leaderboard } = await getSeriesPage(db, viewer, id)
+    myClubs: await Promise.all(
+      myClubs.slice(0, LATEST).map(async ({ id, name }) => {
+        const { leaderboard } = await getClubPage(db, viewer, id)
         return {
           id,
           name,

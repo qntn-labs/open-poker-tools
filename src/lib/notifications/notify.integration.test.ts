@@ -6,14 +6,19 @@ import { db } from '#/db'
 import { emailDeliveries, pushSubscriptions, user } from '#/db/schema'
 import type { Viewer } from '#/lib/auth/viewer'
 import {
-  addSeriesMember,
-  createSeries,
-  getSeriesPage,
-  joinSeries,
-} from '#/lib/series/series.server'
+  addClubMember,
+  createClub,
+  getClubPage,
+  joinClub,
+} from '#/lib/clubs/clubs.server'
 import * as manage from '#/lib/tournaments/manage.server'
 import * as people from '#/lib/tournaments/people.server'
-import { createGame, createUser, tournamentValues } from '#/test/fixtures'
+import {
+  clubValues,
+  createGame,
+  createUser,
+  tournamentValues,
+} from '#/test/fixtures'
 import * as notify from './notify.server'
 import { setAlert, subscribe } from './push.server'
 
@@ -42,39 +47,35 @@ beforeEach(() => {
   discord.mockReset().mockImplementation(async () => new Response(null))
 })
 
-it('tells the members of a series, and Discord unless the game is private', async () => {
+it('tells the members of a club, and Discord unless the game is private', async () => {
   const host = await subscribed('host')
   const member = await subscribed('member')
   await subscribed('stranger')
-  const { id: seriesId } = await createSeries(db, host, {
-    name: 'League',
-    description: null,
-    visibility: 'unlisted',
-    locationId: null,
-    discordWebhookUrl: webhook,
-  })
-  await joinSeries(db, member, seriesId)
+  const { id: clubId } = await createClub(
+    db,
+    host,
+    clubValues({ discordWebhookUrl: webhook }),
+  )
+  await joinClub(db, member, clubId)
 
-  const open = await createGame(host, { seriesId })
+  const open = await createGame(host, { clubId })
   await notify.announceTournament(db, host, open)
   expect(sentTo()).toEqual([endpoint(member)])
   expect(discord).toHaveBeenCalledTimes(1)
   expect(discord.mock.calls[0]?.[0]).toBe(webhook)
 
-  const secret = await createGame(host, { seriesId, visibility: 'private' })
+  const secret = await createGame(host, { clubId, visibility: 'private' })
   await notify.announceTournament(db, host, secret)
   await notify.announceResults(db, secret)
-  // Anyone could have joined this series.
+  // Anyone could have joined this club.
   expect(sentTo()).toHaveLength(1)
   expect(discord).toHaveBeenCalledTimes(1)
 
   // The address lets anyone post in the channel.
-  expect((await getSeriesPage(db, host, seriesId)).discordWebhookUrl).toBe(
-    webhook,
+  expect((await getClubPage(db, host, clubId)).discordWebhookUrl).toBe(webhook)
+  expect(JSON.stringify(await getClubPage(db, member, clubId))).not.toContain(
+    'webhooks',
   )
-  expect(
-    JSON.stringify(await getSeriesPage(db, member, seriesId)),
-  ).not.toContain('webhooks')
 })
 
 it('tells the first person on the waiting list that a place came free', async () => {
@@ -199,18 +200,16 @@ it('tells everyone who is coming that a game is called off', async () => {
 it('tells organizers who joined, and members when sign-up opens', async () => {
   const host = await subscribed('host')
   const member = await subscribed('member')
-  const { id: seriesId } = await createSeries(db, host, {
-    name: 'League',
-    description: null,
-    visibility: 'private',
-    locationId: null,
-    discordWebhookUrl: webhook,
-  })
-  await addSeriesMember(db, host, seriesId, member.username)
+  const { id: clubId } = await createClub(
+    db,
+    host,
+    clubValues({ visibility: 'private', discordWebhookUrl: webhook }),
+  )
+  await addClubMember(db, host, clubId, member.username)
   const signUpOpensAt = new Date(Date.now() + HOUR)
   const startsAt = new Date(Date.now() + 100 * HOUR)
   const id = await createGame(host, {
-    seriesId,
+    clubId,
     signUpOpensAt,
     startsAt,
     visibility: 'unlisted',
@@ -232,7 +231,7 @@ it('tells organizers who joined, and members when sign-up opens', async () => {
     db,
     host,
     id,
-    tournamentValues({ seriesId, startsAt, visibility: 'unlisted' }),
+    tournamentValues({ clubId, startsAt, visibility: 'unlisted' }),
   )
   await manage.register(db, member, id)
   await notify.notifySignUp(db, member, id, 'registered')

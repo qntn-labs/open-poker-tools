@@ -3,8 +3,8 @@ import { and, eq, ne, notExists, notInArray } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import type { Db } from '#/db'
 import {
-  series,
-  seriesMembers,
+  clubMembers,
+  clubs,
   tournamentOrganizers,
   tournamentPlayers,
   tournaments,
@@ -49,24 +49,19 @@ export function leaveEverything(db: Db, userId: string) {
     if (game) throw onlyOrganizer(game.name)
 
     const mine = await tx
-      .select({ id: series.id, name: series.name })
-      .from(seriesMembers)
-      .innerJoin(series, eq(series.id, seriesMembers.seriesId))
+      .select({ id: clubs.id, name: clubs.name })
+      .from(clubMembers)
+      .innerJoin(clubs, eq(clubs.id, clubMembers.clubId))
       .where(
-        and(
-          eq(seriesMembers.userId, userId),
-          eq(seriesMembers.role, 'organizer'),
-        ),
+        and(eq(clubMembers.userId, userId), eq(clubMembers.role, 'organizer')),
       )
     for (const { id, name } of mine) {
       const others = await tx
-        .select({ role: seriesMembers.role })
-        .from(seriesMembers)
-        .where(
-          and(eq(seriesMembers.seriesId, id), ne(seriesMembers.userId, userId)),
-        )
-      // A series of one goes with its owner.
-      if (others.length === 0) await tx.delete(series).where(eq(series.id, id))
+        .select({ role: clubMembers.role })
+        .from(clubMembers)
+        .where(and(eq(clubMembers.clubId, id), ne(clubMembers.userId, userId)))
+      // A club of one goes with its owner.
+      if (others.length === 0) await tx.delete(clubs).where(eq(clubs.id, id))
       else if (!others.some(({ role }) => role === 'organizer'))
         throw onlyOrganizer(name)
     }

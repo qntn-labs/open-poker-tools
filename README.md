@@ -12,9 +12,9 @@ TV, knockouts, bounties and payouts. Plus an equity calculator.
   `/tv` on any screen and type the tournament's code. No account needed.
 - **Payouts**: follow the number of entries, or your own percentages. The last
   players can make a deal, and split the prizes by chips or evenly.
-- **Series**, saved places and saved blind structures.
+- **Clubs** with members, roles, an invite link, seasons and rankings; saved places and saved blind structures.
 - **Seating**: draws seats, and says when to balance or break a table.
-- **Leaderboards** per series, and **notifications** on phones, by email and in
+- **Notifications** on phones, by email and in
   Discord: new games, reminders, changes and sign-ups.
 - **Hand tracker**: record a hand with its bets and side pots, replay it, share it.
 - **Equity calculator**: up to eight hands, exact when every hand is known.
@@ -35,7 +35,7 @@ Emails are printed in the terminal until `EMAIL_DELIVERY` is `resend`.
 
 Push notifications need a key pair: `bunx web-push generate-vapid-keys`, then set
 `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. Without them the setting is hidden.
-Discord needs no setup here: organizers paste a webhook in their series.
+Discord needs no setup here: organizers paste a webhook in their club.
 
 Make yourself an admin with
 `update "user" set role = 'admin' where username = '…'`. Admins see every

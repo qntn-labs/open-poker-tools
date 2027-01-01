@@ -30,7 +30,7 @@ test('equity calculator deals cards and shows exact odds', async ({
   await shot(page, 'equity')
 })
 
-test('series, places and structures can be saved and reused', async ({
+test('clubs, places and structures can be saved and reused', async ({
   browser,
 }) => {
   const page = await newPerson(browser)
@@ -68,24 +68,74 @@ test('series, places and structures can be saved and reused', async ({
   await page.getByRole('button', { name: 'Save structure' }).click()
   await expect(page.getByText('Work night')).toBeVisible()
 
-  await page.goto('/series/new')
+  await page.goto('/clubs')
   await ready(page)
-  await page.getByLabel('Name', { exact: true }).fill('Winter league')
+  await page.getByRole('link', { name: 'New club' }).click()
+  await page.getByLabel('Name', { exact: true }).fill('Thursday club')
+  await page.getByLabel('Who can see it').selectOption('private')
   await page.getByLabel('Usual place').selectOption({ label: 'The garage' })
-  await page.getByRole('button', { name: 'Create series' }).click()
+  await expectNoSidewaysScroll(page)
+  await shot(page, 'club-form')
+  await page.getByRole('button', { name: 'Create club' }).click()
   await expect(
-    page.getByRole('heading', { name: 'Winter league' }),
+    page.getByRole('heading', { name: 'Thursday club' }),
   ).toBeVisible()
-  const series = page.url()
+  const club = page.url()
+  await page.getByPlaceholder('Name of a new season').fill('Winter league')
+  await page.getByPlaceholder('Name of a new season').press('Enter')
+  await expect(
+    page.getByRole('button', { name: 'Change Winter league' }),
+  ).toBeVisible()
+  await page.getByPlaceholder('Name of a guest').fill('Ana')
+  await page.getByPlaceholder('Name of a guest').press('Enter')
+  await expect(page.getByRole('button', { name: 'Change Ana' })).toBeVisible()
 
-  await page.goto('/tournaments/new')
+  // A friend opens the invite link, makes an account, and asks to join.
+  await page.getByRole('button', { name: 'Invite' }).click()
+  await expect(page.getByAltText('QR code of the invite link')).toBeVisible()
+  await shot(page, 'club-invite')
+  await page
+    .context()
+    .grantPermissions(['clipboard-read', 'clipboard-write'])
+    .catch(() => undefined)
+  await page.getByRole('button', { name: 'Copy the link' }).click()
+  const link = await page.evaluate(() => navigator.clipboard.readText())
+  await page.getByRole('button', { name: 'Close' }).click()
+  const friend = await newPerson(browser)
+  await friend.goto(club)
+  await expect(friend.getByText('Nothing here')).toBeVisible()
+  await friend.goto(link)
+  await expect(
+    friend.getByRole('link', { name: 'Sign in to join' }),
+  ).toBeVisible()
+  const friendName = await signUp(friend, 'friend')
+  await friend.goto(link)
+  await ready(friend)
+  await shot(friend, 'club-outside')
+  await friend.getByRole('button', { name: 'Ask to join' }).click()
+  await expect(friend.getByText('You asked to join')).toBeVisible()
+  await page.reload()
   await ready(page)
+  await shot(page, 'club-request')
+  await page.getByRole('button', { name: `Let ${friendName} in` }).click()
+  await page.getByRole('button', { name: `Change ${friendName}` }).click()
+  await page.getByLabel('Role').selectOption('floor')
+  await shot(page, 'club-member')
+  await page.getByRole('button', { name: 'Save role' }).click()
+  await expect(page.getByText('Floor', { exact: true })).toBeVisible()
+
+  await page.getByRole('link', { name: 'New game' }).click()
   await expect(page.getByText('Work night')).toBeVisible()
   await expect(
     page.getByLabel('Place').getByRole('option', { name: 'The garage' }),
   ).toBeAttached()
   await page.getByLabel('Name', { exact: true }).fill('First night')
-  await page.getByLabel('Series').selectOption({ label: 'Winter league' })
+  await expect(page.getByLabel('Club').locator('option:checked')).toHaveText(
+    'Thursday club',
+  )
+  await expect(page.getByLabel('Season').locator('option:checked')).toHaveText(
+    'Winter league',
+  )
   await expect(page.getByLabel('Place')).toHaveValue(/.+/)
   await expectNoSidewaysScroll(page)
   await shot(page, 'new-game')
@@ -110,6 +160,20 @@ test('series, places and structures can be saved and reused', async ({
   await expect(page.getByLabel('Player limit')).toBeFocused()
   await page.getByLabel('Player limit').fill('')
   await page.getByRole('button', { name: 'Create game' }).click()
+  await expect(page.getByText('No answer yet')).toBeVisible()
+  // The member says no, and can run the game but not change it.
+  await friend.goto(page.url())
+  await ready(friend)
+  await friend.getByRole('button', { name: 'I can’t make it' }).click()
+  await expect(
+    friend
+      .getByRole('paragraph')
+      .filter({ hasText: 'You said you can’t make it' }),
+  ).toBeVisible()
+  await expect(friend.getByRole('link', { name: 'Run the game' })).toBeVisible()
+  await expect(friend.getByRole('link', { name: 'Edit' })).toHaveCount(0)
+  await expectNoSidewaysScroll(friend)
+  await shot(friend, 'club-game')
   await page.getByRole('link', { name: 'Run the game' }).click()
   for (const guest of ['Ana', 'Bruno']) {
     await page.getByPlaceholder('Add a player by name').fill(guest)
@@ -121,14 +185,25 @@ test('series, places and structures can be saved and reused', async ({
   await page.getByRole('button', { name: 'Finish and save' }).click()
   await expect(page.getByText('This game is finished')).toBeVisible()
 
-  // The result counts for the series at once.
-  await page.goto(series)
+  // The result counts for the season at once.
+  await page.goto(club)
   await expect(page.getByRole('heading', { name: 'Leaderboard' })).toBeVisible()
   await expect(
     page.getByText('1 game · 1 win · 1 knockout · won €40'),
   ).toBeVisible()
   await expectNoSidewaysScroll(page)
-  await shot(page, 'series')
+  await shot(page, 'club')
+  const season = await page
+    .getByRole('link', { name: 'Winter league' })
+    .getAttribute('href')
+  await page.getByRole('link', { name: 'All time' }).click()
+  await expect(page).toHaveURL(/period=all/)
+  // An old link to a series opens its season.
+  const id = new URL(season ?? '', club).searchParams.get('period')
+  await page.goto(`/series/${id}`)
+  await expect(page).toHaveURL(new RegExp(`/clubs/.*period=${id}`))
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await shot(page, 'club-bottom')
 })
 
 test('a hand can be recorded, replayed and shared', async ({ browser }) => {

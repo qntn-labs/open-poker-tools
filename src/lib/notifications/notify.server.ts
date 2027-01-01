@@ -3,9 +3,9 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { and, eq, gt, isNull, lte, ne } from 'drizzle-orm'
 import type { Db } from '#/db'
 import {
+  clubMembers,
+  clubs,
   locations,
-  series,
-  seriesMembers,
   tournamentInvitations,
   tournamentOrganizers,
   tournamentPlayers,
@@ -46,13 +46,12 @@ async function load(db: Db, id: string) {
     .select({
       tournament: tournaments,
       place: locations.name,
-      seriesName: series.name,
-      seriesVisibility: series.visibility,
-      webhook: series.discordWebhookUrl,
+      clubName: clubs.name,
+      webhook: clubs.discordWebhookUrl,
     })
     .from(tournaments)
     .leftJoin(locations, eq(locations.id, tournaments.locationId))
-    .leftJoin(series, eq(series.id, tournaments.seriesId))
+    .leftJoin(clubs, eq(clubs.id, tournaments.clubId))
     .where(eq(tournaments.id, id))
   if (!found) throw new Error('The tournament was deleted')
   const path = `/tournaments/${id}`
@@ -60,13 +59,13 @@ async function load(db: Db, id: string) {
     ...found,
     path,
     url: new URL(path, env.BETTER_AUTH_URL).href,
-    // A channel can have readers who may not know about a private game.
-    discord: found.tournament.visibility === 'private' ? null : found.webhook,
+    // A channel can have readers who are not in the club.
+    discord: found.tournament.visibility === 'unlisted' ? found.webhook : null,
   }
 }
 
 /**
- * Tells a series about a new tournament, and again when sign-up opens later.
+ * Tells a club about a new tournament, and again when sign-up opens later.
  * Nobody did the second one, so it has no `viewer`.
  */
 export async function announceTournament(
@@ -74,27 +73,17 @@ export async function announceTournament(
   viewer: Viewer | null,
   id: string,
 ) {
-  const {
-    tournament,
-    place,
-    seriesName,
-    seriesVisibility,
-    path,
-    url,
-    discord,
-  } = await load(db, id)
-  if (!tournament.seriesId) return
-  // Anyone can join an open series, so only its organizers hear of these.
-  const organizersOnly =
-    tournament.visibility === 'private' && seriesVisibility !== 'private'
+  const { tournament, place, clubName, path, url, discord } = await load(db, id)
+  if (!tournament.clubId) return
+  const organizersOnly = tournament.visibility === 'private'
   const members = await db
-    .select({ userId: seriesMembers.userId })
-    .from(seriesMembers)
+    .select({ userId: clubMembers.userId })
+    .from(clubMembers)
     .where(
       and(
-        eq(seriesMembers.seriesId, tournament.seriesId),
-        viewer ? ne(seriesMembers.userId, viewer.id) : undefined,
-        organizersOnly ? eq(seriesMembers.role, 'organizer') : undefined,
+        eq(clubMembers.clubId, tournament.clubId),
+        viewer ? ne(clubMembers.userId, viewer.id) : undefined,
+        organizersOnly ? eq(clubMembers.role, 'organizer') : undefined,
       ),
     )
   const game = { ...tournament, place, url }
@@ -116,8 +105,8 @@ export async function announceTournament(
         body: !viewer
           ? 'Sign-up is open. Tap to join.'
           : isSignUpOpen(tournament)
-            ? `A new game in ${seriesName}. Tap to join.`
-            : `A new game in ${seriesName}. Sign-up opens ${when}.`,
+            ? `A new game in ${clubName}. Tap to join.`
+            : `A new game in ${clubName}. Sign-up opens ${when}.`,
         path,
       },
       { alert: 'newGames' },
@@ -311,12 +300,57 @@ async function emailPlayers(
   }
 }
 
+/** Tells the organizers of a club that someone wants to join it. */
+export async function notifyRequest(db: Db, viewer: Viewer, clubId: string) {
+  const [club] = await db
+    .select({ name: clubs.name })
+    .from(clubs)
+    .where(eq(clubs.id, clubId))
+  if (!club) return
+  const organizers = await db
+    .select({ userId: clubMembers.userId })
+    .from(clubMembers)
+    .where(
+      and(eq(clubMembers.clubId, clubId), eq(clubMembers.role, 'organizer')),
+    )
+  await sendPush(
+    db,
+    organizers.map((organizer) => organizer.userId),
+    {
+      title: club.name,
+      body: `${viewer.username} wants to join. Tap to answer.`,
+      path: `/clubs/${clubId}`,
+    },
+    { alert: 'signUps' },
+  )
+}
+
+/** Tells someone that an organizer let them into a club. */
+export async function notifyMember(
+  db: Db,
+  viewer: Viewer,
+  clubId: string,
+  userId: string,
+) {
+  if (userId === viewer.id) return
+  const [club] = await db
+    .select({ name: clubs.name })
+    .from(clubs)
+    .where(eq(clubs.id, clubId))
+  if (!club) return
+  await sendPush(db, [userId], {
+    title: club.name,
+    body: 'You are in the club. Tap to see its games.',
+    path: `/clubs/${clubId}`,
+  })
+}
+
 /** Tells the organizers that someone joined or left. */
 export async function notifySignUp(
   db: Db,
   viewer: Viewer,
   id: string,
-  what: 'registered' | 'waitlisted' | 'left',
+  what: 'registered' | 'waitlisted' | 'left' | 'declined',
 ) {
   const { tournament, path } = await load(db, id)
   const organizers = await db
@@ -337,6 +371,7 @@ export async function notifySignUp(
     registered: 'joined',
     waitlisted: 'is on the waiting list',
     left: 'left',
+    declined: 'cannot make it',
   }[what]
   await sendPush(
     db,

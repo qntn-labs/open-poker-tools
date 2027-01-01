@@ -16,6 +16,7 @@ import {
 } from '#/lib/library/library.functions'
 import { PRESETS } from '#/lib/tournaments/levels'
 import type { Level } from '#/lib/tournaments/levels'
+import { ClubSelect } from './club-select'
 import { PlaceForm } from './place-form'
 import type { Place } from './place-form'
 
@@ -65,7 +66,7 @@ function SavedRow({
 }
 
 export function PlacesPage() {
-  const places = placesRoute.useLoaderData()
+  const { places, clubs } = placesRoute.useLoaderData()
   const [editing, setEditing] = useState<Place | 'new' | null>(null)
   const { run } = useAction()
 
@@ -74,6 +75,7 @@ export function PlacesPage() {
       <div className="max-w-xl">
         <PlaceForm
           place={editing === 'new' ? null : editing}
+          clubs={clubs}
           onDone={() => setEditing(null)}
         />
       </div>
@@ -111,10 +113,15 @@ export function PlacesPage() {
   )
 }
 
-type Draft = { id: string | null; name: string; levels: Level[] }
+type Draft = {
+  id: string | null
+  name: string
+  levels: Level[]
+  clubId: string | null
+}
 
 export function StructuresPage() {
-  const structures = structuresRoute.useLoaderData()
+  const { structures, clubs } = structuresRoute.useLoaderData()
   const [draft, setDraft] = useState<Draft | null>(null)
   const { run, pending } = useAction()
 
@@ -132,6 +139,13 @@ export function StructuresPage() {
           required
           value={draft.name}
           onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+        />
+        <ClubSelect
+          clubs={clubs}
+          value={draft.clubId ?? ''}
+          onChange={(event) =>
+            setDraft({ ...draft, clubId: event.target.value || null })
+          }
         />
         <BlindCalculator onUse={(levels) => setDraft({ ...draft, levels })} />
         <LevelEditor
@@ -176,7 +190,12 @@ export function StructuresPage() {
       <Button
         className="w-fit"
         onClick={() =>
-          setDraft({ id: null, name: '', levels: PRESETS[0].levels })
+          setDraft({
+            id: null,
+            name: '',
+            levels: PRESETS[0].levels,
+            clubId: null,
+          })
         }
       >
         <Plus /> Add a structure

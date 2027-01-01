@@ -8,15 +8,18 @@ import {
   exists,
   gte,
   inArray,
+  isNull,
   ne,
   or,
 } from 'drizzle-orm'
 import type { Db, Tx } from '#/db'
 import {
+  clubMembers,
+  clubs,
   entries,
   locations,
-  series,
-  seriesMembers,
+  seasons,
+  tournamentDeclines,
   tournamentInvitations,
   tournamentOrganizers,
   tournamentPlayers,
@@ -26,16 +29,17 @@ import {
 import { usernameKey } from '#/lib/auth/schemas'
 import type { Viewer } from '#/lib/auth/viewer'
 import { AppError } from '#/lib/errors'
+import { assertMayUsePlace } from '#/lib/library/library.server'
 import {
   assertOpen,
   lockManaged,
-  lockManagedPlayer,
+  lockRunPlayer,
   lockVisible,
 } from './access.server'
 import type { Tournament } from './access.server'
 import { readClock } from './clock'
 import { moveLevel } from './levels'
-import { canRegister, isSignUpOpen } from './permissions'
+import { canDecline, canRegister, isSignUpOpen } from './permissions'
 import type { TournamentValues } from './schemas'
 import { clockState, lateRegOpen, loadField } from './view.server'
 
@@ -49,43 +53,45 @@ function createDisplayCode() {
   ).join('')
 }
 
-/** An organizer may only attach a series they run and a place of their own. */
+/** An organizer may only attach a club they run, and a place they may use. */
 async function checkLinks(
   tx: Tx,
   viewer: Viewer,
-  values: Pick<TournamentValues, 'seriesId' | 'locationId'>,
+  values: Pick<TournamentValues, 'clubId' | 'seasonId' | 'locationId'>,
   current?: Tournament,
 ) {
-  if (values.seriesId && values.seriesId !== current?.seriesId) {
+  if (values.clubId && values.clubId !== current?.clubId) {
     const [member] = await tx
-      .select({ role: seriesMembers.role })
-      .from(seriesMembers)
+      .select({ role: clubMembers.role })
+      .from(clubMembers)
       .where(
         and(
-          eq(seriesMembers.seriesId, values.seriesId),
-          eq(seriesMembers.userId, viewer.id),
+          eq(clubMembers.clubId, values.clubId),
+          eq(clubMembers.userId, viewer.id),
         ),
       )
     if (member?.role !== 'organizer' && !viewer.isAdmin) {
-      throw new AppError('Only an organizer of the series can add to it')
+      throw new AppError('Only an organizer of the club can add to it')
+    }
+  }
+  if (values.seasonId) {
+    const [season] = await tx
+      .select({ clubId: seasons.clubId })
+      .from(seasons)
+      .where(eq(seasons.id, values.seasonId))
+    if (!season || season.clubId !== values.clubId) {
+      throw new AppError('Choose a season of this club')
     }
   }
   if (values.locationId && values.locationId !== current?.locationId) {
-    const [place] = await tx
-      .select({ ownerId: locations.ownerId })
-      .from(locations)
-      .where(eq(locations.id, values.locationId))
-    const [shared] = values.seriesId
+    const [club] = values.clubId
       ? await tx
-          .select({ locationId: series.locationId })
-          .from(series)
-          .where(eq(series.id, values.seriesId))
+          .select({ locationId: clubs.locationId })
+          .from(clubs)
+          .where(eq(clubs.id, values.clubId))
       : []
-    if (
-      place?.ownerId !== viewer.id &&
-      shared?.locationId !== values.locationId
-    ) {
-      throw new AppError('Choose one of your own locations')
+    if (club?.locationId !== values.locationId) {
+      await assertMayUsePlace(tx, viewer, values.locationId)
     }
   }
 }
@@ -151,7 +157,8 @@ export function updateTournament(
           name: values.name,
           description: values.description,
           visibility: values.visibility,
-          seriesId: values.seriesId,
+          clubId: values.clubId,
+          seasonId: values.seasonId,
           locationId: values.locationId,
         })
         .where(eq(tournaments.id, id))
@@ -308,6 +315,14 @@ export async function addPlayer(
   if (!player) throw new AppError('This player is already in the game')
   if ('userId' in who) {
     await tx
+      .delete(tournamentDeclines)
+      .where(
+        and(
+          eq(tournamentDeclines.tournamentId, tournament.id),
+          eq(tournamentDeclines.userId, who.userId),
+        ),
+      )
+    await tx
       .delete(tournamentInvitations)
       .where(
         and(
@@ -385,8 +400,46 @@ export function removePlayerAsOrganizer(
   playerId: string,
 ) {
   return db.transaction(async (tx) => {
-    const { tournament, player } = await lockManagedPlayer(tx, viewer, playerId)
+    const { tournament, player } = await lockRunPlayer(tx, viewer, playerId)
     return removePlayer(tx, tournament, player)
+  })
+}
+
+/** Says that the viewer is not coming, and gives up their place if they had one. */
+export function decline(db: Db, viewer: Viewer, id: string) {
+  return db.transaction(async (tx) => {
+    const { tournament, relation } = await lockVisible(tx, viewer, id)
+    if (!canDecline(tournament.status, relation)) {
+      throw new AppError('This game does not need an answer')
+    }
+    const [player] = await tx
+      .select()
+      .from(tournamentPlayers)
+      .where(
+        and(
+          eq(tournamentPlayers.tournamentId, id),
+          eq(tournamentPlayers.userId, viewer.id),
+        ),
+      )
+    const left = player
+      ? await removePlayer(tx, tournament, player)
+      : { id, promoted: [] }
+    await tx
+      .delete(tournamentInvitations)
+      .where(
+        and(
+          eq(tournamentInvitations.tournamentId, id),
+          eq(tournamentInvitations.userId, viewer.id),
+        ),
+      )
+    // Without the invitation they could not take it back: it was their way in.
+    if (relation.clubMember) {
+      await tx
+        .insert(tournamentDeclines)
+        .values({ tournamentId: id, userId: viewer.id })
+        .onConflictDoNothing()
+    }
+    return { ...left, wasIn: player !== undefined }
   })
 }
 
@@ -521,10 +574,14 @@ function takesPart(db: Db, viewer: Viewer) {
   )
 }
 
-/** The games of an open series a viewer sees: not the private ones of others. */
-export function openTo(db: Db, viewer: Viewer) {
+/** The games of a club that the viewer sees. */
+export function openTo(db: Db, viewer: Viewer | null, member: boolean) {
+  const open = member
+    ? ne(tournaments.visibility, 'private')
+    : eq(tournaments.visibility, 'unlisted')
+  if (!viewer) return open
   return or(
-    ne(tournaments.visibility, 'private'),
+    open,
     takesPart(db, viewer),
     exists(
       db
@@ -611,24 +668,28 @@ export async function listTournaments(db: Db, viewer: Viewer) {
     .where(inArray(tournaments.status, ['scheduled', 'running']))
     .orderBy(asc(tournaments.startsAt))
 
-  const inSeries = await from()
+  const inClubs = await from()
     .innerJoin(
-      seriesMembers,
+      clubMembers,
       and(
-        eq(seriesMembers.seriesId, tournaments.seriesId),
-        eq(seriesMembers.userId, viewer.id),
+        eq(clubMembers.clubId, tournaments.clubId),
+        eq(clubMembers.userId, viewer.id),
       ),
     )
-    .innerJoin(series, eq(series.id, tournaments.seriesId))
+    .leftJoin(
+      tournamentDeclines,
+      and(
+        eq(tournamentDeclines.tournamentId, tournaments.id),
+        eq(tournamentDeclines.userId, viewer.id),
+      ),
+    )
     .where(
       and(
         inArray(tournaments.status, ['scheduled', 'running']),
         gte(tournaments.startsAt, recent),
-        or(
-          eq(series.visibility, 'private'),
-          eq(seriesMembers.role, 'organizer'),
-          openTo(db, viewer),
-        ),
+        or(eq(clubMembers.role, 'organizer'), openTo(db, viewer, true)),
+        // They know about it, and are not coming.
+        isNull(tournamentDeclines.userId),
       ),
     )
     .orderBy(asc(tournaments.startsAt))
@@ -639,9 +700,9 @@ export async function listTournaments(db: Db, viewer: Viewer) {
   return {
     mine: await withPlayerCounts(db, mine),
     invited: await withPlayerCounts(db, invited),
-    series: await withPlayerCounts(
+    club: await withPlayerCounts(
       db,
-      inSeries.filter((row) => !own.has(row.id)),
+      inClubs.filter((row) => !own.has(row.id)),
     ),
   }
 }
