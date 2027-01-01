@@ -151,7 +151,6 @@ export const tournaments = pgTable(
     ...timestamps,
   },
   (table) => [
-    index('tournaments_public_idx').on(table.visibility, table.startsAt),
     index('tournaments_series_idx').on(table.seriesId),
     check(
       'tournaments_bounty_within_buy_in',

@@ -35,7 +35,7 @@ export function tournamentValues(
   return {
     name: 'Friday game',
     description: null,
-    visibility: 'public',
+    visibility: 'unlisted',
     startsAt: new Date(Date.now() + 3_600_000),
     seriesId: null,
     locationId: null,

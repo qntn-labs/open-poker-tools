@@ -68,7 +68,7 @@ describe('a private tournament', () => {
     const { id: seriesId } = await seriesService.createSeries(db, host, {
       name: 'League',
       description: null,
-      visibility: 'public',
+      visibility: 'unlisted',
       locationId: null,
       discordWebhookUrl: null,
     })
@@ -142,7 +142,7 @@ describe('only an organizer', () => {
     const { id } = await seriesService.createSeries(db, host, {
       name: 'League',
       description: null,
-      visibility: 'public',
+      visibility: 'unlisted',
       locationId: null,
       discordWebhookUrl: null,
     })
@@ -166,7 +166,7 @@ it('an organizer can leave a series unless they are the last one', async () => {
   const { id } = await seriesService.createSeries(db, host, {
     name: 'League',
     description: null,
-    visibility: 'public',
+    visibility: 'unlisted',
     locationId: null,
     discordWebhookUrl: null,
   })

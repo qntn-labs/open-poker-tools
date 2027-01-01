@@ -9,7 +9,7 @@ import * as service from './series.server'
 const memberSchema = z.object({ id: z.uuid(), userId: z.string().min(1) })
 
 export const getSeriesList = createServerFn({ method: 'GET' })
-  .middleware([withViewer])
+  .middleware([requireViewer])
   .handler(({ context }) => service.listSeries(db, context.viewer))
 
 export const getManagedSeries = createServerFn({ method: 'GET' })
