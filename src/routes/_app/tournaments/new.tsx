@@ -8,6 +8,6 @@ export const Route = createFileRoute('/_app/tournaments/new')({
   ssr: false,
   beforeLoad: ({ location }) => requireSignIn(location.href),
   loader: () => loadChoices(),
-  head: () => ({ meta: [{ title: 'New tournament · Open Poker Tools' }] }),
+  head: () => ({ meta: [{ title: 'New game · Open Poker Tools' }] }),
   component: NewTournamentPage,
 })

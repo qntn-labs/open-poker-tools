@@ -6,7 +6,7 @@ export const Route = createFileRoute('/tv/$code')({
   loader: ({ params }) => getDisplay({ data: params }),
   head: ({ loaderData }) => ({
     meta: [
-      { title: `${loaderData?.name ?? 'Tournament'} clock` },
+      { title: `${loaderData?.name ?? 'Game'} clock` },
       // The code in the address is the only thing protecting this page.
       { name: 'robots', content: 'noindex' },
       { name: 'referrer', content: 'no-referrer' },

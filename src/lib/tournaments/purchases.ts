@@ -45,14 +45,14 @@ export function purchaseProblem(
 ) {
   if (player.state !== 'playing') return 'This player is not in play'
   if (kind === 'rebuy') {
-    if (offer.maxRebuys === 0) return 'This tournament has no rebuys'
+    if (offer.maxRebuys === 0) return 'This game has no rebuys'
     if (!open.rebuy) return 'Rebuys are closed'
     if (player.rebuys >= offer.maxRebuys) {
       return 'This player has no rebuys left'
     }
     return null
   }
-  if (offer.addOnChips === 0) return 'This tournament has no add-on'
+  if (offer.addOnChips === 0) return 'This game has no add-on'
   if (!open.addOn) return 'Add-ons are closed'
   if (player.addOns > 0) return 'This player already took the add-on'
   return null

@@ -35,7 +35,7 @@ export function SeriesListPage() {
     <>
       <PageHeader
         title="Series"
-        intro="A season, a league or a weekly game: tournaments that belong together."
+        intro="A season, a league or a weekly evening: games that belong together."
       >
         <Button asChild>
           <Link to="/series/new">
@@ -150,14 +150,14 @@ export function SeriesPage() {
       <div className="grid grid-cols-1 gap-9 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid grid-cols-1 content-start gap-9">
           {leaderboard && <Leaderboard board={leaderboard} />}
-          <Section title="Tournaments" aside={tournaments.length || undefined}>
+          <Section title="Games" aside={tournaments.length || undefined}>
             {tournaments.length > 0 ? (
               <TournamentList rows={tournaments} />
             ) : (
               <Empty>
                 {role === 'organizer'
-                  ? 'No tournaments yet. Create one and choose this series under More settings.'
-                  : 'No tournaments yet.'}
+                  ? 'No games yet. Create one and choose this series under More settings.'
+                  : 'No games yet.'}
               </Empty>
             )}
           </Section>
@@ -341,7 +341,7 @@ function SeriesForm({
         name="discordWebhookUrl"
         label="Discord webhook"
         placeholder="https://discord.com/api/webhooks/…"
-        hint="Posts new tournaments and results, with names, in a channel. In Discord: Channel settings, Integrations, Webhooks. Private tournaments are never posted."
+        hint="Posts new games and results, with names, in a channel. In Discord: Channel settings, Integrations, Webhooks. Private games are never posted."
         autoComplete="off"
         defaultValue={initial.discordWebhookUrl ?? ''}
       />
@@ -392,7 +392,7 @@ export function EditSeriesPage() {
           variant="outline"
           className="text-danger"
           title={`Delete ${page.series.name}?`}
-          description="Its tournaments stay, but no longer belong to a series. This cannot be undone."
+          description="Its games stay, but no longer belong to a series. This cannot be undone."
           confirm="Delete series"
           onConfirm={() =>
             run(async () => {

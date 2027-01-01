@@ -15,12 +15,14 @@ import type { ReactNode } from 'react'
 import { Button } from '#/components/ui/button'
 import { ConfirmButton } from '#/components/ui/confirm-button'
 import { Dialog } from '#/components/ui/dialog'
+import { LocalTime } from '#/components/ui/local-time'
 import { Empty, Section } from '#/components/ui/section'
 import { useAction } from '#/hooks/use-action'
 import { useClock } from '#/hooks/use-clock'
+import { useHydrated } from '#/hooks/use-hydrated'
 import { useLive } from '#/hooks/use-live'
 import { formatChips, formatMoney, ordinal, plural } from '#/lib/format'
-import { formatClock } from '#/lib/tournaments/clock'
+import { formatClock, isAnotherDay } from '#/lib/tournaments/clock'
 import type { ClockAction } from '#/lib/tournaments/clock'
 import { levelNumber } from '#/lib/tournaments/levels'
 import type { Level } from '#/lib/tournaments/levels'
@@ -80,6 +82,8 @@ export function RunPage() {
   const id = tournament.id
   const status = tournament.status
   const { run, pending } = useAction()
+  // The address this site is opened at is only known in the browser.
+  const hydrated = useHydrated()
   const [leaving, setLeaving] = useState<FieldPlayer | null>(null)
   const [selected, setSelected] = useState<FieldPlayer | null>(null)
 
@@ -130,6 +134,16 @@ export function RunPage() {
         </Button>
       </div>
 
+      {status !== 'finished' && hydrated && (
+        <p className="-mt-4 text-sm text-muted-foreground">
+          On the TV, open{' '}
+          <span className="font-medium break-all text-foreground">
+            {window.location.host}/tv
+          </span>{' '}
+          and type {page.displayCode}.
+        </p>
+      )}
+
       {offline && (
         <output className="font-medium text-danger">
           No connection. Changes cannot be saved until it is back.
@@ -179,7 +193,7 @@ export function RunPage() {
         <Section
           title={
             status === 'scheduled'
-              ? 'Checked in'
+              ? 'Bought in'
               : status === 'running'
                 ? 'In play'
                 : page.deal
@@ -269,8 +283,7 @@ export function RunPage() {
             ) : (
               players.length === 0 && (
                 <Empty>
-                  Share the tournament link, or add players without an account
-                  below.
+                  Share the game link, or add players without an account below.
                 </Empty>
               )
             )}
@@ -282,7 +295,7 @@ export function RunPage() {
                 onSubmit={(name) => run(() => addGuest({ data: { id, name } }))}
               />
             ) : (
-              <p className="text-muted-foreground">Late sign-up is closed.</p>
+              <p className="text-muted-foreground">Late entry is closed.</p>
             )}
           </div>
         </Section>
@@ -530,6 +543,12 @@ function ClockPanel({
   const act = (action: ClockAction) =>
     void run(() => controlClock({ data: { id: tournament.id, action } }))
   const started = tournament.status === 'running'
+  const [asking, setAsking] = useState(false)
+  const early = tournament.startsAt > page.serverNow
+  const start = (playedNow: boolean) => {
+    setAsking(false)
+    act({ type: 'start', playedNow })
+  }
 
   return (
     <div className="sticky top-0 z-20 -mx-5 grid gap-4 border-b border-rule bg-background px-5 pt-2 pb-4">
@@ -578,7 +597,12 @@ function ClockPanel({
         </Button>
         <Button
           disabled={pending || (!started && page.counts.playing < 2)}
-          onClick={() => act({ type: reading.running ? 'pause' : 'start' })}
+          onClick={() => {
+            if (reading.running) act({ type: 'pause' })
+            else if (!started && isAnotherDay(tournament.startsAt, new Date()))
+              setAsking(true)
+            else act({ type: 'start' })
+          }}
         >
           {reading.running ? <Pause /> : <Play />}
           {reading.running ? 'Pause' : started ? 'Resume' : 'Start'}
@@ -602,6 +626,38 @@ function ClockPanel({
           <ChevronRight />
         </Button>
       </div>
+      <Dialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Start this game now?"
+        description={
+          early
+            ? 'It is planned for another day. Starting now moves it to today.'
+            : 'It was planned for another day. Which day goes with the results?'
+        }
+      >
+        <div className="grid gap-2">
+          <p className="mb-2 font-medium">
+            Planned for <LocalTime date={tournament.startsAt} format="full" />
+          </p>
+          <Button size="lg" onClick={() => start(true)}>
+            {early ? 'Start and move it to today' : 'Today'}
+          </Button>
+          {early ? (
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => setAsking(false)}
+            >
+              Not yet
+            </Button>
+          ) : (
+            <Button size="lg" variant="outline" onClick={() => start(false)}>
+              The planned day
+            </Button>
+          )}
+        </div>
+      </Dialog>
     </div>
   )
 }

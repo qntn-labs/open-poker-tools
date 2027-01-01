@@ -57,6 +57,10 @@ Nothing is smaller than 13 px.
 Say what happens: "Undo: Bruno is out", not "Revert". Buttons are verbs. Money
 and chips go through `src/lib/format.ts`.
 
+One word for one thing: a _game_, never a tournament, outside the code. Players
+_join_ it, and _buy in_ when they pay. Joining after the start is _late entry_.
+_Sign up_ is only for an account.
+
 ## Layout
 
 Phone first at 390 px, with tabs at the bottom. A page is one column until

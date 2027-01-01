@@ -19,13 +19,13 @@ export type Announcement = {
 export function newGameMessage(game: Announcement) {
   const start = Math.floor(game.startsAt.getTime() / 1000)
   return [
-    `**New tournament: ${plain(game.name)}**`,
+    `**New game: ${plain(game.name)}**`,
     // Discord shows this in each reader's own time zone.
     `<t:${start}:F>${game.place ? ` at ${plain(game.place)}` : ''}`,
     game.buyInCents > 0
       ? `Buy-in ${formatMoney(game.buyInCents, game.currency)}`
       : 'Free to play',
-    `Register: ${game.url}`,
+    `Join: ${game.url}`,
   ].join('\n')
 }
 

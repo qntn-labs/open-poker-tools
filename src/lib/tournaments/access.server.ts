@@ -83,7 +83,7 @@ async function getRelation(
 
 // A private tournament must not reveal that it exists, so a viewer who may not
 // see it gets the same answer as for a wrong link.
-const missing = () => new AppError('Tournament not found', 'missing')
+const missing = () => new AppError('Game not found', 'missing')
 
 export async function loadVisible(
   db: Db | Tx,
@@ -139,6 +139,6 @@ export async function lockManagedPlayer(
     .select()
     .from(tournamentPlayers)
     .where(eq(tournamentPlayers.id, playerId))
-  if (!player) throw new AppError('This player is no longer in the tournament')
+  if (!player) throw new AppError('This player is no longer in the game')
   return { tournament, player }
 }

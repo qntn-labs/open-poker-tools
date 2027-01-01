@@ -79,7 +79,7 @@ export function UsersPage() {
                         ? `Take admin rights from ${person.name}?`
                         : `Make ${person.name} an admin?`
                     }
-                    description="Admins can see and change every tournament and every account."
+                    description="Admins can see and change every game and every account."
                     confirm={isAdmin ? 'Take rights' : 'Make admin'}
                     onConfirm={() =>
                       run(() =>

@@ -11,7 +11,7 @@ export const Route = createFileRoute('/_app/tournaments/$id/run')({
     return page
   },
   head: ({ loaderData }) => ({
-    meta: [{ title: `Run ${loaderData?.tournament.name ?? 'tournament'}` }],
+    meta: [{ title: `Run ${loaderData?.tournament.name ?? 'game'}` }],
   }),
   component: RunPage,
 })

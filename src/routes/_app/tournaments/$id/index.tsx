@@ -7,7 +7,7 @@ export const Route = createFileRoute('/_app/tournaments/$id/')({
   head: ({ loaderData }) => ({
     meta: [
       {
-        title: `${loaderData?.tournament.name ?? 'Tournament'} · Open Poker Tools`,
+        title: `${loaderData?.tournament.name ?? 'Game'} · Open Poker Tools`,
       },
     ],
   }),

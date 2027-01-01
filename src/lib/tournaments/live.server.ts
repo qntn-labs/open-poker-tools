@@ -30,10 +30,10 @@ import {
 
 function assertRunning(tournament: Tournament) {
   if (tournament.status === 'scheduled') {
-    throw new AppError('Start the tournament first')
+    throw new AppError('Start the game first')
   }
   if (tournament.status === 'finished') {
-    throw new AppError('This tournament is finished')
+    throw new AppError('This game is finished')
   }
 }
 
@@ -52,13 +52,13 @@ export function buyIn(db: Db, viewer: Viewer, playerId: string) {
   return db.transaction(async (tx) => {
     const { tournament, player } = await lockManagedPlayer(tx, viewer, playerId)
     if (tournament.status === 'finished') {
-      throw new AppError('This tournament is finished')
+      throw new AppError('This game is finished')
     }
     if (player.status === 'waitlisted') {
       throw new AppError('This player is on the waiting list')
     }
     if (tournament.status === 'running' && !lateRegOpen(tournament)) {
-      throw new AppError('Late registration is closed')
+      throw new AppError('Late entry is closed')
     }
     const field = await loadField(tx, tournament)
     const standing = field.players.find((other) => other.id === playerId)
@@ -85,7 +85,7 @@ export function undoBuyIn(db: Db, viewer: Viewer, playerId: string) {
   return db.transaction(async (tx) => {
     const { tournament } = await lockManagedPlayer(tx, viewer, playerId)
     if (tournament.status === 'finished') {
-      throw new AppError('This tournament is finished')
+      throw new AppError('This game is finished')
     }
     const [latest] = await tx
       .select({ id: entries.id, out: eliminations.id })
@@ -289,17 +289,17 @@ export function controlClock(
   return db.transaction(async (tx) => {
     const tournament = await lockManaged(tx, viewer, id)
     if (tournament.status === 'finished') {
-      throw new AppError('This tournament is finished')
+      throw new AppError('This game is finished')
     }
     const now = new Date()
     const starting = tournament.status === 'scheduled'
     if (starting) {
       if (action.type !== 'start') {
-        throw new AppError('Start the tournament first')
+        throw new AppError('Start the game first')
       }
       const { counts } = await loadField(tx, tournament)
       if (counts.playing < 2) {
-        throw new AppError('Check in at least two players first')
+        throw new AppError('Take at least two buy-ins first')
       }
     }
     const next = applyClockAction(
@@ -315,6 +315,9 @@ export function controlClock(
         clockElapsedMs: Math.round(next.elapsedMs),
         clockRunningSince: next.runningSince,
         ...(starting && { status: 'running' as const, startedAt: now }),
+        ...(starting &&
+          action.type === 'start' &&
+          action.playedNow && { startsAt: now }),
       })
       .where(eq(tournaments.id, id))
   })
@@ -426,7 +429,7 @@ export function reopen(db: Db, viewer: Viewer, id: string) {
   return db.transaction(async (tx) => {
     const tournament = await lockManaged(tx, viewer, id)
     if (tournament.status !== 'finished') {
-      throw new AppError('This tournament is not finished')
+      throw new AppError('This game is not finished')
     }
     await tx.delete(results).where(eq(results.tournamentId, id))
     await tx.delete(dealShares).where(eq(dealShares.tournamentId, id))

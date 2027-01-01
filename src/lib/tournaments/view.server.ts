@@ -183,7 +183,12 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
     poolCents,
     chipsInPlay,
     counts: {
-      registered: field.filter((p) => p.status === 'registered').length,
+      // Once it is over, someone who never came did not play.
+      registered: field.filter(
+        (p) =>
+          p.status === 'registered' &&
+          (tournament.status !== 'finished' || p.state !== 'absent'),
+      ).length,
       waitlisted: field.filter((p) => p.status === 'waitlisted').length,
       entries: entryRows.length,
       playing: field.filter((p) => p.state === 'playing').length,
@@ -282,6 +287,10 @@ export async function getTournamentPage(
     displayCode: manage ? displayCode : null,
     clock: clockState(tournament),
     lateRegOpen: open,
+    /** Whoever joins now waits for a place. */
+    full:
+      tournament.maxPlayers !== null &&
+      field.counts.registered >= tournament.maxPlayers,
     purchasesOpen: openPurchases(tournament, now),
     location: place
       ? {
@@ -345,7 +354,7 @@ export async function getDisplay(db: Db, code: string) {
     .from(tournaments)
     .where(eq(tournaments.displayCode, code.toUpperCase()))
   if (!tournament) {
-    throw new AppError('No tournament has this screen code', 'missing')
+    throw new AppError('No game has this screen code', 'missing')
   }
   const { counts, payouts, deal, poolCents, chipsInPlay } = await loadField(
     db,

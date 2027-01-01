@@ -57,6 +57,6 @@ it('refuses rebuys that could never be used', () => {
   const { error } = save({ maxRebuys: '1', lateRegLevels: '0' })
   expect(error?.issues[0]).toMatchObject({
     path: ['maxRebuys'],
-    message: 'Rebuys need late sign-up of at least 1 level',
+    message: 'Rebuys need late entry of at least 1 level',
   })
 })

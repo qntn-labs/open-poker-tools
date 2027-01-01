@@ -16,7 +16,7 @@ export function NewTournamentPage() {
   const [initial] = useState(emptyForm)
   return (
     <>
-      <PageHeader title="New tournament" />
+      <PageHeader title="New game" />
       <TournamentForm
         id={null}
         initial={initial}
@@ -52,8 +52,8 @@ export function EditTournamentPage() {
           variant="outline"
           className="text-danger"
           title={`Delete ${tournament.name}?`}
-          description="This removes the tournament, its players and its results for everyone. It cannot be undone."
-          confirm="Delete tournament"
+          description="This removes the game, its players and its results for everyone. It cannot be undone."
+          confirm="Delete game"
           onConfirm={() =>
             run(async () => {
               await deleteTournament({ data: { id: tournament.id } })
@@ -61,7 +61,7 @@ export function EditTournamentPage() {
             })
           }
         >
-          Delete tournament
+          Delete game
         </ConfirmButton>
       </div>
     </>

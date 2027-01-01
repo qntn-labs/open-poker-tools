@@ -10,7 +10,7 @@ const EMAILS = {
   },
   'verify-email': {
     subject: 'Confirm your email address',
-    intro: 'Confirm this address so we can reach you about your tournaments.',
+    intro: 'Confirm this address so we can reach you about your games.',
     action: 'Confirm email address',
     outro: 'If you did not create an account, ignore this email.',
   },

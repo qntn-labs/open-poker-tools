@@ -35,6 +35,12 @@ export function levelNumber(levels: Level[], index: number) {
     .length
 }
 
+/** How long it takes when every level is played. */
+export function longestHours(levels: Level[]) {
+  const total = levels.reduce((sum, level) => sum + level.minutes, 0)
+  return `up to ${Math.round(total / 6) / 10} hours`
+}
+
 /** The database returns the fields in another order, so not by their JSON. */
 export function isSameLevel(a: Level | undefined, b: Level | undefined) {
   if (a?.minutes !== b?.minutes) return false
@@ -108,7 +114,6 @@ function buildLevels(options: {
 export type Preset = {
   id: string
   name: string
-  summary: string
   startingStack: number
   lateRegLevels: number
   levels: Level[]
@@ -118,7 +123,6 @@ export const PRESETS: [Preset, ...Preset[]] = [
   {
     id: 'standard',
     name: 'Standard',
-    summary: '20 minute levels, about 4 hours',
     startingStack: 10_000,
     lateRegLevels: 4,
     levels: buildLevels({
@@ -132,7 +136,6 @@ export const PRESETS: [Preset, ...Preset[]] = [
   {
     id: 'turbo',
     name: 'Turbo',
-    summary: '10 minute levels, about 2 hours',
     startingStack: 10_000,
     lateRegLevels: 4,
     levels: buildLevels({
@@ -146,7 +149,6 @@ export const PRESETS: [Preset, ...Preset[]] = [
   {
     id: 'deep',
     name: 'Deep stack',
-    summary: '30 minute levels, a full day',
     startingStack: 30_000,
     lateRegLevels: 6,
     levels: buildLevels({

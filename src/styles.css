@@ -81,6 +81,11 @@
   }
 }
 
+/* Sileo writes Every Word With A Capital, from styles it adds after these. */
+html [data-sileo-title] {
+  text-transform: none;
+}
+
 /* Titles and amounts. */
 @utility font-title {
   font-weight: 600;

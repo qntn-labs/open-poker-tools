@@ -41,6 +41,13 @@ export async function ready(page: Page) {
   await page.waitForLoadState('networkidle')
 }
 
+/** New games are planned for next Friday, so starting one asks about the day. */
+export async function startClock(page: Page) {
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await page.getByRole('button', { name: 'Start and move it to today' }).click()
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
+}
+
 export async function expectNoSidewaysScroll(page: Page) {
   const tooWide = await page.evaluate(() => {
     const width = document.documentElement.clientWidth

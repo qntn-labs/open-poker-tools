@@ -7,6 +7,7 @@ import { Empty, Section } from '#/components/ui/section'
 import { cn } from '#/lib/utils'
 
 const route = getRouteApi('/_app/')
+const TV_TITLE = 'A clock for the TV'
 /** An evening as the clock plans it, to show what the app does. */
 const EXAMPLE = [
   ['19:00', '1', '25 / 50'],
@@ -32,7 +33,7 @@ function Dashboard({ name }: { name: string }) {
       <PageHeader title={`Hello, ${name}`}>
         <Button asChild>
           <Link to="/tournaments/new">
-            <Plus /> New tournament
+            <Plus /> New game
           </Link>
         </Button>
       </PageHeader>
@@ -47,7 +48,8 @@ function Dashboard({ name }: { name: string }) {
             <TournamentList rows={upcoming} />
           ) : (
             <Empty>
-              Nothing planned. Create a tournament, or join one below.
+              Nothing planned. Create a game, or ask a friend for the link to
+              theirs.
             </Empty>
           )}
         </Section>
@@ -76,7 +78,7 @@ function Welcome() {
             Run poker night from your phone
           </h1>
           <p className="mt-5 max-w-lg text-lg text-muted-foreground">
-            Players sign up with a link. You tap who buys in and who is out. The
+            Players join with a link. You tap who buys in and who is out. The
             blinds, the places and the payouts work themselves out.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
@@ -120,7 +122,7 @@ function Welcome() {
       <section className="grid gap-8 border-t border-rule pt-8 sm:grid-cols-3">
         {[
           [
-            'A clock for the TV',
+            TV_TITLE,
             'Type an eight letter code on any screen. It shows the blinds, the time left, the next level and the prizes.',
           ],
           [
@@ -135,6 +137,14 @@ function Welcome() {
           <div key={title}>
             <h2 className="font-title text-lg">{title}</h2>
             <p className="mt-2 text-muted-foreground">{text}</p>
+            {title === TV_TITLE && (
+              <Link
+                to="/tv"
+                className="mt-2 inline-block font-medium text-primary underline underline-offset-4"
+              >
+                Show a clock on this screen
+              </Link>
+            )}
           </div>
         ))}
       </section>

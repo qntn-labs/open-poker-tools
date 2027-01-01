@@ -16,7 +16,7 @@ export const toColumns = ({ table, seat }: Seat) => ({
 
 function assertOpen(tournament: Tournament) {
   if (tournament.status === 'finished') {
-    throw new AppError('This tournament is finished')
+    throw new AppError('This game is finished')
   }
 }
 
@@ -46,7 +46,7 @@ export function draw(db: Db, viewer: Viewer, id: string) {
     const { players } = await loadField(tx, tournament)
     const playing = players.filter((player) => player.state === 'playing')
     if (playing.length < 2) {
-      throw new AppError('Check in at least two players first')
+      throw new AppError('Take at least two buy-ins first')
     }
     const seats = drawSeats(
       playing.map((player) => player.id),

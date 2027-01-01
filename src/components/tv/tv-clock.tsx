@@ -1,7 +1,8 @@
-import { getRouteApi } from '@tanstack/react-router'
-import { Bell, BellOff, Maximize } from 'lucide-react'
+import { getRouteApi, useCanGoBack, useRouter } from '@tanstack/react-router'
+import { ArrowLeft, Bell, BellOff, Maximize } from 'lucide-react'
 import { LocalTime } from '#/components/ui/local-time'
 import { useClock } from '#/hooks/use-clock'
+import { useHydrated } from '#/hooks/use-hydrated'
 import { useLevelBell } from '#/hooks/use-level-bell'
 import { useLive } from '#/hooks/use-live'
 import { useWakeLock } from '#/hooks/use-wake-lock'
@@ -37,6 +38,10 @@ export function TvClock() {
     (signal) => getDisplay({ data: { code }, signal }),
     3000,
   )
+  const router = useRouter()
+  // Only the browser knows how this page was opened.
+  const hydrated = useHydrated()
+  const canGoBack = useCanGoBack() && hydrated
   const { levels, counts, payouts, currency, status } = display
   useWakeLock()
   const reading = useClock(levels, display.clock, display.serverNow)
@@ -75,12 +80,24 @@ export function TvClock() {
   return (
     <main className="dark flex min-h-svh flex-col justify-between gap-[4vmin] bg-background px-[4.4vw] py-[5vmin] text-foreground">
       <header className="flex items-center justify-between gap-6 text-[max(1rem,3.4vmin)]">
-        <h1 className="truncate font-medium">{display.name}</h1>
+        <div className="flex min-w-0 items-center gap-2">
+          {canGoBack && (
+            <button
+              type="button"
+              aria-label="Back"
+              className="-ml-2.5 shrink-0 rounded-lg p-2.5 text-muted-foreground hover:bg-muted"
+              onClick={() => router.history.back()}
+            >
+              <ArrowLeft />
+            </button>
+          )}
+          <h1 className="truncate font-medium">{display.name}</h1>
+        </div>
         <div className="flex shrink-0 items-center gap-2 text-muted-foreground">
           {offline && <p className="mr-2 text-foreground">No connection</p>}
           {lateReg && !offline && status !== 'finished' && (
             <p className="mr-2 max-sm:hidden">
-              Sign up until level {display.lateRegLevels} ends
+              Late entry until level {display.lateRegLevels} ends
             </p>
           )}
           <button
@@ -162,7 +179,7 @@ export function TvClock() {
                 <LocalTime date={display.startsAt} />
               </p>
               <p className="mt-[2vmin] text-[max(1.1rem,4vmin)] text-muted-foreground">
-                {counts.playing} checked in
+                {counts.playing} bought in
               </p>
             </section>
           )}
@@ -241,6 +258,11 @@ function Timetable({
                 {level.kind === 'break'
                   ? 'Break'
                   : `Level ${levelNumber(levels, index)}`}
+                {level.kind === 'blinds' && level.ante > 0 && (
+                  <span className="block text-[0.7em] leading-tight opacity-70">
+                    ante {formatChips(level.ante)}
+                  </span>
+                )}
               </td>
               <td className="text-right font-semibold whitespace-nowrap">
                 {level.kind === 'break'
