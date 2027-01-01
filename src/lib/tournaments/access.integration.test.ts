@@ -58,6 +58,41 @@ describe('a private tournament', () => {
     })
   })
 
+  it('stays hidden from people who joined an open series themselves', async () => {
+    const place = await library.saveLocation(db, host, null, {
+      name: 'My place',
+      address: '1 Secret Street',
+      city: null,
+      postcode: null,
+    })
+    const { id: seriesId } = await seriesService.createSeries(db, host, {
+      name: 'League',
+      description: null,
+      visibility: 'public',
+      locationId: null,
+      discordWebhookUrl: null,
+    })
+    await seriesService.joinSeries(db, stranger, seriesId)
+    const open = await createGame(host, { seriesId, locationId: place.id })
+    const secret = await createGame(host, { visibility: 'private', seriesId })
+    const listed = async (viewer: Viewer) => ({
+      series: (
+        await seriesService.getSeriesPage(db, viewer, seriesId)
+      ).tournaments.map((game) => game.id),
+      home: (await manage.listTournaments(db, viewer)).series.map(
+        (game) => game.id,
+      ),
+    })
+
+    await expect(page(stranger, secret)).rejects.toThrow('not found')
+    expect(await listed(stranger)).toEqual({ series: [open], home: [open] })
+    expect((await page(stranger, open)).location?.address).toBeNull()
+
+    await manage.invite(db, host, secret, stranger.username)
+    expect((await page(stranger, secret)).can.register).toBe(true)
+    expect((await listed(stranger)).series).toContain(secret)
+  })
+
   it('opens for a site admin', async () => {
     const admin = await createUser('admin', { isAdmin: true })
     const id = await createGame(host, { visibility: 'private' })

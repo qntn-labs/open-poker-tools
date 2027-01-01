@@ -12,6 +12,10 @@ export type Relation = {
   organizer: boolean
   registered: boolean
   invited: boolean
+  /**
+   * Belongs to the private series this is part of. Anyone can join an open
+   * series, so being in one says nothing about who was invited.
+   */
   seriesMember: boolean
 }
 

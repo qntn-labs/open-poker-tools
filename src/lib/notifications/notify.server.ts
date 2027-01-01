@@ -25,6 +25,7 @@ async function load(db: Db, id: string) {
       tournament: tournaments,
       place: locations.name,
       seriesName: series.name,
+      seriesVisibility: series.visibility,
       webhook: series.discordWebhookUrl,
     })
     .from(tournaments)
@@ -44,11 +45,19 @@ async function load(db: Db, id: string) {
 
 /** Tells a series about a new tournament. */
 export async function announceTournament(db: Db, viewer: Viewer, id: string) {
-  const { tournament, place, seriesName, path, url, discord } = await load(
-    db,
-    id,
-  )
+  const {
+    tournament,
+    place,
+    seriesName,
+    seriesVisibility,
+    path,
+    url,
+    discord,
+  } = await load(db, id)
   if (!tournament.seriesId) return
+  // Anyone can join an open series, so only its organizers hear of these.
+  const organizersOnly =
+    tournament.visibility === 'private' && seriesVisibility !== 'private'
   const members = await db
     .select({ userId: seriesMembers.userId })
     .from(seriesMembers)
@@ -56,6 +65,7 @@ export async function announceTournament(db: Db, viewer: Viewer, id: string) {
       and(
         eq(seriesMembers.seriesId, tournament.seriesId),
         ne(seriesMembers.userId, viewer.id),
+        organizersOnly ? eq(seriesMembers.role, 'organizer') : undefined,
       ),
     )
   await Promise.all([

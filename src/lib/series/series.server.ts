@@ -12,7 +12,11 @@ import {
 import { DELETED_PLAYER } from '#/lib/account/delete-account.server'
 import type { Viewer } from '#/lib/auth/viewer'
 import { AppError } from '#/lib/errors'
-import { findUser, withPlayerCounts } from '#/lib/tournaments/manage.server'
+import {
+  findUser,
+  openToMember,
+  withPlayerCounts,
+} from '#/lib/tournaments/manage.server'
 import { calculateLeaderboard } from './leaderboard'
 import type { SeriesValues } from './schemas'
 
@@ -100,6 +104,20 @@ async function loadLeaderboard(
   }
 }
 
+/**
+ * Visitors see what is listed publicly. Anyone can join an open series, so its
+ * private games stay hidden from members who were not invited to them.
+ */
+function gamesFor(
+  db: Db,
+  viewer: Viewer | null,
+  { series: found, role, manage }: Awaited<ReturnType<typeof loadVisible>>,
+) {
+  if (manage || (role && found.visibility === 'private')) return undefined
+  if (viewer && role) return openToMember(db, viewer)
+  return eq(tournaments.visibility, 'public')
+}
+
 export async function getSeriesPage(db: Db, viewer: Viewer | null, id: string) {
   const { series: found, role, manage } = await loadVisible(db, viewer, id)
   const [members, games, [place]] = await Promise.all([
@@ -135,8 +153,7 @@ export async function getSeriesPage(db: Db, viewer: Viewer | null, id: string) {
       .where(
         and(
           eq(tournaments.seriesId, id),
-          // Members see every game. Others see what is listed publicly.
-          role || manage ? undefined : eq(tournaments.visibility, 'public'),
+          gamesFor(db, viewer, { series: found, role, manage }),
         ),
       )
       .orderBy(desc(tournaments.startsAt)),
@@ -343,7 +360,8 @@ export function removeSeriesMember(
       .from(series)
       .where(eq(series.id, id))
       .for('update')
-    if (userId !== viewer.id) await lockManaged(tx, viewer, id)
+    if (userId === viewer.id) await loadVisible(tx, viewer, id)
+    else await lockManaged(tx, viewer, id)
     await assertAnotherOrganizer(tx, id, userId)
     await tx
       .delete(seriesMembers)

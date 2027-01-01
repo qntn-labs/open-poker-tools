@@ -1,6 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm'
 import type { Db, Tx } from '#/db'
 import {
+  series,
   seriesMembers,
   tournamentInvitations,
   tournamentOrganizers,
@@ -59,8 +60,9 @@ async function getRelation(
       ),
     tournament.seriesId
       ? db
-          .select({ role: seriesMembers.role })
+          .select({ role: seriesMembers.role, visibility: series.visibility })
           .from(seriesMembers)
+          .innerJoin(series, eq(series.id, seriesMembers.seriesId))
           .where(
             and(
               eq(seriesMembers.seriesId, tournament.seriesId),
@@ -75,7 +77,7 @@ async function getRelation(
     organizer: organizer.length > 0 || member[0]?.role === 'organizer',
     registered: player.length > 0,
     invited: invitation.length > 0,
-    seriesMember: member.length > 0,
+    seriesMember: member[0]?.visibility === 'private',
   }
 }
 

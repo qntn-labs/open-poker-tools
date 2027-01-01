@@ -62,7 +62,8 @@ it('tells the members of a series, and Discord unless the game is private', asyn
   const secret = await createGame(host, { seriesId, visibility: 'private' })
   await notify.announceTournament(db, host, secret)
   await notify.announceResults(db, secret)
-  expect(sentTo()).toHaveLength(2)
+  // Anyone could have joined this series.
+  expect(sentTo()).toHaveLength(1)
   expect(discord).toHaveBeenCalledTimes(1)
 
   // The address lets anyone post in the channel.
