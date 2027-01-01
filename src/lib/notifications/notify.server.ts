@@ -114,6 +114,24 @@ export async function notifyInvited(
   })
 }
 
+/** Tells someone that an organizer gave them the games they played as a guest. */
+export async function notifyLinked(
+  db: Db,
+  viewer: Viewer,
+  userId: string,
+  ids: readonly string[],
+) {
+  const [id] = ids
+  if (!id || userId === viewer.id) return
+  const { tournament, path } = await load(db, id)
+  const one = ids.length === 1
+  await sendPush(db, [userId], {
+    title: one ? tournament.name : `${ids.length} games are yours now`,
+    body: `${viewer.username} linked ${one ? 'this game' : 'the games you played as a guest'} to your account.`,
+    path: one ? path : '/tournaments',
+  })
+}
+
 export async function notifyPromoted(
   db: Db,
   id: string,

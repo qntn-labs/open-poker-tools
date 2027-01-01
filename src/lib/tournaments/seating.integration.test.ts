@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { db } from '#/db'
 import { createGame, createUser } from '#/test/fixtures'
 import * as live from './live.server'
-import * as manage from './manage.server'
+import * as people from './people.server'
 import * as seating from './seating.server'
 import { getTournamentPage } from './view.server'
 
@@ -10,7 +10,7 @@ it('seats late players, breaks a table and restores a seat on undo', async () =>
   const host = await createUser('host')
   const id = await createGame(host, { seatsPerTable: 3 })
   const join = async (name: string) => {
-    const { id: playerId } = await manage.addGuest(db, host, id, name)
+    const { id: playerId } = await people.addGuest(db, host, id, name)
     await live.buyIn(db, host, playerId)
     return playerId
   }

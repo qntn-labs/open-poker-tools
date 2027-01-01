@@ -10,6 +10,7 @@ import {
   user,
 } from '#/db/schema'
 import { DELETED_PLAYER } from '#/lib/account/delete-account.server'
+import { usernameKey } from '#/lib/auth/schemas'
 import type { Viewer } from '#/lib/auth/viewer'
 import { AppError } from '#/lib/errors'
 import {
@@ -90,7 +91,7 @@ async function loadLeaderboard(
     rows.map(({ prizeCents, bountyCents, ...row }) => ({
       ...row,
       // A guest who gives the same name every week is the same person.
-      personKey: row.userId ?? `guest:${row.guestName?.trim().toLowerCase()}`,
+      personKey: row.userId ?? `guest:${usernameKey(row.guestName ?? '')}`,
       name: row.guestName ?? row.username ?? 'Player',
       wonCents: prizeCents + bountyCents,
     })),

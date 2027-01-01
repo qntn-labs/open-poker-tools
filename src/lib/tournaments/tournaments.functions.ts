@@ -7,6 +7,7 @@ import {
   announceTournament,
   inBackground,
   notifyInvited,
+  notifyLinked,
   notifyPromoted,
   notifySeated,
 } from '#/lib/notifications/notify.server'
@@ -14,6 +15,7 @@ import { requireViewer, withViewer } from '#/lib/auth/viewer.functions'
 import * as live from './live.server'
 import * as seating from './seating.server'
 import * as manage from './manage.server'
+import * as people from './people.server'
 import {
   buyChipsSchema,
   clockActionSchema,
@@ -21,6 +23,7 @@ import {
   eliminateSchema,
   guestSchema,
   idSchema,
+  linkGuestSchema,
   moveSchema,
   playerSchema,
   tournamentSchema,
@@ -113,7 +116,57 @@ export const addGuest = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
   .validator(guestSchema)
   .handler(({ context, data }) =>
-    manage.addGuest(db, context.viewer, data.id, data.name),
+    people.addGuest(db, context.viewer, data.id, data.name),
+  )
+
+export const getKnownPeople = createServerFn({ method: 'GET' })
+  .middleware([requireViewer])
+  .validator(idSchema)
+  .handler(({ context, data }) =>
+    people.listKnownPeople(db, context.viewer, data.id),
+  )
+
+export const addKnownPlayer = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(personSchema)
+  .handler(({ context, data }) =>
+    people.addKnownPlayer(db, context.viewer, data.id, data.userId),
+  )
+
+export const getGuestGames = createServerFn({ method: 'GET' })
+  .middleware([requireViewer])
+  .validator(playerSchema)
+  .handler(({ context, data }) =>
+    people.listGuestGames(db, context.viewer, data.playerId),
+  )
+
+export const linkGuest = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(linkGuestSchema)
+  .handler(async ({ context, data }) => {
+    const { userId, games } = await people.linkGuest(
+      db,
+      context.viewer,
+      data.playerId,
+      data.username,
+      data.others,
+    )
+    games.forEach(tellPromoted)
+    inBackground(
+      notifyLinked(
+        db,
+        context.viewer,
+        userId,
+        games.map((game) => game.id),
+      ),
+    )
+  })
+
+export const unlinkPlayer = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(playerSchema)
+  .handler(({ context, data }) =>
+    people.unlinkPlayer(db, context.viewer, data.playerId),
   )
 
 export const removePlayer = createServerFn({ method: 'POST' })

@@ -10,6 +10,7 @@ import * as push from '#/lib/notifications/push.server'
 import * as series from '#/lib/series/series.server'
 import * as live from '#/lib/tournaments/live.server'
 import * as manage from '#/lib/tournaments/manage.server'
+import * as people from '#/lib/tournaments/people.server'
 import * as seating from '#/lib/tournaments/seating.server'
 import { getTournamentPage, loadField } from '#/lib/tournaments/view.server'
 import { createGame, createUser, tournamentValues } from '#/test/fixtures'
@@ -75,12 +76,13 @@ async function createWorld(name: string) {
   })
   const players: string[] = []
   for (const guest of ['Ana', 'Bo', 'Cy', 'Di', 'Waiting'])
-    players.push((await manage.addGuest(db, host, id, guest)).id)
+    players.push((await people.addGuest(db, host, id, guest)).id)
   const [first = '', second = '', third = '', unpaid = '', waiting = ''] =
     players
   for (const player of [first, second, third])
     await live.buyIn(db, host, player)
   await seating.draw(db, host, id)
+  await people.linkGuest(db, host, second, host.username)
   await live.controlClock(db, host, id, { type: 'start' })
   await live.buyChips(db, host, first, 'rebuy', 0)
   await live.eliminate(db, host, third, null)
@@ -118,6 +120,8 @@ async function createWorld(name: string) {
     id,
     first,
     second,
+    /** A guest who was given an account. */
+    linked: second,
     unpaid,
     waiting,
     handId: hand.id,
@@ -159,7 +163,12 @@ const organizerOnly = (by: Viewer, to: World) => ({
   deleteTournament: () => manage.deleteTournament(db, by, to.id),
   invite: () => manage.invite(db, by, to.id, by.username),
   removeInvitation: () => manage.removeInvitation(db, by, to.id, to.invitee.id),
-  addGuest: () => manage.addGuest(db, by, to.id, 'Guest'),
+  addGuest: () => people.addGuest(db, by, to.id, 'Guest'),
+  getKnownPeople: () => people.listKnownPeople(db, by, to.id),
+  addKnownPlayer: () => people.addKnownPlayer(db, by, to.id, to.member.id),
+  getGuestGames: () => people.listGuestGames(db, by, to.unpaid),
+  linkGuest: () => people.linkGuest(db, by, to.unpaid, by.username),
+  unlinkPlayer: () => people.unlinkPlayer(db, by, to.linked),
   removePlayer: () => manage.removePlayerAsOrganizer(db, by, to.unpaid),
   addOrganizer: () => manage.addOrganizer(db, by, to.id, by.username),
   removeOrganizer: () => manage.removeOrganizer(db, by, to.id, to.host.id),

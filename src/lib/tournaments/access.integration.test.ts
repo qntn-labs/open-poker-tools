@@ -6,6 +6,7 @@ import * as seriesService from '#/lib/series/series.server'
 import { createGame, createUser, tournamentValues } from '#/test/fixtures'
 import * as live from './live.server'
 import * as manage from './manage.server'
+import * as people from './people.server'
 import { getDisplay, getTournamentPage } from './view.server'
 
 let host: Viewer
@@ -110,7 +111,7 @@ describe('only an organizer', () => {
       () => manage.updateTournament(db, stranger, id, tournamentValues()),
       () => manage.deleteTournament(db, stranger, id),
       () => manage.invite(db, stranger, id, host.username),
-      () => manage.addGuest(db, stranger, id, 'Guest'),
+      () => people.addGuest(db, stranger, id, 'Guest'),
       () => manage.addOrganizer(db, stranger, id, stranger.username),
       () => manage.removeOrganizer(db, stranger, id, host.id),
       () => live.buyIn(db, stranger, target),
@@ -205,7 +206,7 @@ it('shows visitors numbers but no names or address', async () => {
 
 it('the screen code shows the clock without naming anyone', async () => {
   const id = await createGame(host, { visibility: 'private' })
-  await manage.addGuest(db, host, id, 'Marguerite')
+  await people.addGuest(db, host, id, 'Marguerite')
   const code = (await page(host, id)).displayCode ?? ''
   const display = await getDisplay(db, code.toLowerCase())
   expect(display.name).toBe('Friday game')
