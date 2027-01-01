@@ -70,10 +70,26 @@ test('series, places and structures can be saved and reused', async ({
     page.getByLabel('Place').getByRole('option', { name: 'The garage' }),
   ).toBeAttached()
   await page.getByLabel('Name', { exact: true }).fill('First night')
-  await page.getByText('More settings').click()
   await page.getByLabel('Series').selectOption({ label: 'Winter league' })
-  // The button is far below the mistake, so the page goes back up to it.
+  await expect(page.getByLabel('Place')).toHaveValue(/.+/)
+  await expectNoSidewaysScroll(page)
+  await shot(page, 'new-game')
+  // A place can be added without leaving the form, or saving the game.
+  await page.getByLabel('Place').selectOption('Add a new place…')
+  const place = page.getByRole('dialog')
+  await place.getByLabel('Name').fill('The attic')
+  await place.getByLabel('Address').fill('Main street 2')
+  await shot(page, 'new-place')
+  await place.getByRole('button', { name: 'Save place' }).click()
+  await expect(place).toBeHidden()
+  await expect(page.getByLabel('Place').locator('option:checked')).toHaveText(
+    'The attic',
+  )
+  await page.getByText('Tables', { exact: true }).click()
   await page.getByLabel('Player limit').fill('1')
+  await page.getByText('Tables', { exact: true }).click()
+  await expect(page.getByText('Up to 1 player')).toBeVisible()
+  // The mistake is out of sight, so its group opens again.
   await page.getByRole('button', { name: 'Create game' }).click()
   await expect(page.getByText('Allow at least 2 players')).toBeInViewport()
   await expect(page.getByLabel('Player limit')).toBeFocused()
