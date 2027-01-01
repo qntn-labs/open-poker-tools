@@ -362,6 +362,7 @@ describe('an id that belongs to someone else', () => {
       'undoBuyChips',
       'eliminate',
       'undoElimination',
+      'correctKnockout',
       'controlClock',
       'finish',
       'makeDeal',

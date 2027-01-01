@@ -18,7 +18,7 @@ const editRoute = getRouteApi('/_app/clubs/$id/edit')
 
 const VISIBILITY_LABELS: Record<ClubVisibility, string> = {
   unlisted: 'Anyone with the link',
-  private: 'Private, only members and people with an invite link',
+  private: 'Members and people you invite',
 }
 
 export function ClubListPage() {

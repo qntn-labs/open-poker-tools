@@ -387,7 +387,7 @@ export async function getTournamentPage(
           }
         : null,
     /** In the order they happened, for who can correct them. */
-    knockouts: manage ? field.knockouts : [],
+    knockouts: run ? field.knockouts : [],
     counts: field.counts,
     payouts: field.payouts,
     deal: field.deal,

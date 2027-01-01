@@ -28,7 +28,7 @@ import { cn } from '#/lib/utils'
 import { BlindCalculator } from './blind-calculator'
 import { LevelEditor } from './level-editor'
 
-export const VISIBILITY_LABELS: Record<Visibility, string> = {
+const VISIBILITY_LABELS: Record<Visibility, string> = {
   unlisted: 'Anyone with the link',
   members: 'Members of the club',
   private: 'Private, only people you invite',

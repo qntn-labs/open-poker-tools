@@ -281,7 +281,7 @@ export function correctKnockout(
   { id, eliminationId, change }: KnockoutCorrection,
 ) {
   return db.transaction(async (tx) => {
-    const tournament = await lockManaged(tx, viewer, id)
+    const tournament = await lockRun(tx, viewer, id)
     if (tournament.status !== 'finished') assertRunning(tournament)
     const order = await loadKnockouts(tx, id)
     if (!order.some((row) => row.id === eliminationId)) throw knockoutsChanged()
