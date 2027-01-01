@@ -35,6 +35,29 @@ export function levelNumber(levels: Level[], index: number) {
     .length
 }
 
+/** The database returns the fields in another order, so not by their JSON. */
+export function isSameLevel(a: Level | undefined, b: Level | undefined) {
+  if (a?.minutes !== b?.minutes) return false
+  if (a?.kind !== 'blinds' || b?.kind !== 'blinds') return a?.kind === b?.kind
+  return (
+    a.smallBlind === b.smallBlind &&
+    a.bigBlind === b.bigBlind &&
+    a.ante === b.ante
+  )
+}
+
+/**
+ * Where the level being played ends up when the list is edited during a game.
+ * Adding or removing another level must not change the blinds on the table.
+ */
+export function moveLevel(before: Level[], after: Level[], index: number) {
+  const nearest = after
+    .flatMap((level, at) => (isSameLevel(level, before[index]) ? at : []))
+    .toSorted((a, b) => Math.abs(a - index) - Math.abs(b - index))[0]
+  // Not found when it was itself edited or removed.
+  return nearest ?? Math.min(index, after.length - 1)
+}
+
 const BLINDS: Array<[number, number]> = [
   [25, 50],
   [50, 100],

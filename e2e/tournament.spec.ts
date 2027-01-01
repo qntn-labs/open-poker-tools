@@ -10,6 +10,8 @@ import {
 test('an evening of poker, run from a phone and shown on a TV', async ({
   browser,
 }) => {
+  // A whole game, with three people watching each other's screens.
+  test.setTimeout(60_000)
   const host = await newPerson(browser)
   await signUp(host, 'host')
 
@@ -92,6 +94,18 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
   await knockOut('Bruno', 'Ana')
   await host.getByRole('button', { name: 'Bruno re-enters' }).click()
   await expect(tv.getByText('5 of 6')).toBeVisible()
+
+  // A tap too many: the re-entry is taken back, and then made again.
+  await host.getByRole('button', { name: 'Undo: Bruno re-entered' }).click()
+  await expect(tv.getByText('4 of 5')).toBeVisible()
+  await host.getByRole('button', { name: 'Bruno re-enters' }).click()
+  await host.getByRole('button', { name: 'Correct Bruno' }).click()
+  await expect(
+    host.getByRole('button', { name: 'Undo the re-entry' }),
+  ).toBeVisible()
+  await shot(host, 'correct')
+  await host.getByRole('button', { name: 'Close' }).click()
+
   await host.getByRole('button', { name: 'Next level' }).click()
   await expect(tv.getByText('Level 2').first()).toBeVisible()
 
@@ -158,4 +172,46 @@ test('a private tournament does not exist for others', async ({ browser }) => {
   expect(response?.status()).toBe(404)
   await expect(stranger.getByText('Secret game')).toBeHidden()
   expect((await stranger.goto('/admin/users'))?.status()).toBe(404)
+})
+
+test('the TV and the run page survive a wifi drop', async ({ browser }) => {
+  const host = await newPerson(browser)
+  await signUp(host, 'host')
+  await host.goto('/tournaments/new')
+  await ready(host)
+  await host.getByLabel('Name', { exact: true }).fill('Shaky wifi')
+  await host.getByRole('button', { name: 'Create tournament' }).click()
+  await host.getByRole('link', { name: 'Run the game' }).click()
+  for (const guest of ['Ana', 'Bruno', 'Chloe']) {
+    await host.getByPlaceholder('Add a guest by name').fill(guest)
+    await host.getByRole('button', { name: 'Add', exact: true }).click()
+    await host.getByRole('button', { name: `${guest} buys in` }).click()
+  }
+  await host.getByRole('button', { name: 'Start' }).click()
+  await expect(host.getByRole('button', { name: 'Pause' })).toBeVisible()
+  const code = await host.locator('a[href^="/tv/"]').innerText()
+  const tv = await newPerson(browser, {
+    viewport: { width: 1920, height: 1080 },
+  })
+  await tv.goto(`/tv/${code.trim()}`)
+  await ready(tv)
+
+  await tv.context().setOffline(true)
+  await host.context().setOffline(true)
+  // A tap without a connection changes nothing, and keeps the page.
+  await host.getByRole('button', { name: 'Bruno is out' }).click()
+  await expect(tv.getByText('No connection')).toBeVisible()
+  await expect(host.getByText('Changes cannot be saved')).toBeVisible()
+  await expect(tv.getByRole('timer')).toBeVisible()
+  await expectNoSidewaysScroll(host)
+  await shot(host, 'offline')
+  await shot(tv, 'tv-offline')
+
+  // Both catch up by themselves.
+  await host.context().setOffline(false)
+  await tv.context().setOffline(false)
+  await expect(tv.getByText('No connection')).toBeHidden()
+  await expect(host.getByText('Changes cannot be saved')).toBeHidden()
+  await host.getByRole('button', { name: 'Bruno is out' }).click()
+  await expect(tv.getByText('2 of 3')).toBeVisible()
 })

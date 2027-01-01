@@ -30,16 +30,28 @@ export function defaultPayoutShares(entries: number): PayoutShares {
 /**
  * Prizes in cents, first place first. They always add up to the pool: each is
  * rounded down to an amount that is easy to pay in cash and first place takes
- * what is left.
+ * what is left. With fewer `players` than paid places, the places that nobody
+ * can take are shared out over the others.
  */
 export function calculatePayouts(
   poolCents: number,
   shares: PayoutShares,
+  players = shares.length,
 ): number[] {
-  if (poolCents <= 0 || shares.length === 0) return []
-  const unit = poolCents >= 10_000 ? 500 : poolCents >= 1000 ? 100 : 1
-  const others = shares
-    .slice(1)
-    .map((share) => Math.floor((poolCents * share) / FULL_SHARE / unit) * unit)
+  const paid = shares.slice(0, players)
+  if (poolCents <= 0 || paid.length === 0) return []
+  const total = paid.reduce((sum, share) => sum + share, 0)
+  const exact = paid.map((share) => (poolCents * share) / total)
+  const smallest = exact.at(-1) ?? 0
+  // Coarse enough for cash, but never so coarse that a paid place gets nothing.
+  const unit =
+    poolCents >= 10_000 && smallest >= 500
+      ? 500
+      : poolCents >= 1000 && smallest >= 100
+        ? 100
+        : smallest >= 10
+          ? 10
+          : 1
+  const others = exact.slice(1).map((prize) => Math.floor(prize / unit) * unit)
   return [poolCents - others.reduce((sum, prize) => sum + prize, 0), ...others]
 }

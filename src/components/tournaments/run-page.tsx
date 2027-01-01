@@ -1,8 +1,9 @@
-import { Link, getRouteApi } from '@tanstack/react-router'
+import { Link, getRouteApi, redirect } from '@tanstack/react-router'
 import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  Ellipsis,
   Pause,
   Play,
   Trophy,
@@ -17,7 +18,7 @@ import { Dialog } from '#/components/ui/dialog'
 import { Empty, Section } from '#/components/ui/section'
 import { useAction } from '#/hooks/use-action'
 import { useClock } from '#/hooks/use-clock'
-import { usePolling } from '#/hooks/use-polling'
+import { useLive } from '#/hooks/use-live'
 import { formatChips, formatMoney, ordinal, plural } from '#/lib/format'
 import { formatClock } from '#/lib/tournaments/clock'
 import type { ClockAction } from '#/lib/tournaments/clock'
@@ -30,6 +31,7 @@ import {
   controlClock,
   eliminate,
   finish,
+  getTournamentPage,
   removePlayer,
   reopen,
   undoBuyIn,
@@ -52,14 +54,23 @@ function levelText(level: Level | undefined) {
 type Run = ReturnType<typeof useAction>['run']
 
 export function RunPage() {
-  const page = route.useLoaderData()
+  const params = route.useParams()
+  const { data: page, offline } = useLive(
+    route.useLoaderData(),
+    async (signal) => {
+      const next = await getTournamentPage({ data: params, signal })
+      if (!next.can.manage) throw redirect({ to: '/tournaments/$id', params })
+      return next
+    },
+    4000,
+  )
   const { tournament, counts } = page
   const players = page.players ?? []
   const id = tournament.id
   const status = tournament.status
-  usePolling('/_app/tournaments/$id/run', 4000, status !== 'finished')
   const { run, pending } = useAction()
   const [leaving, setLeaving] = useState<FieldPlayer | null>(null)
+  const [correcting, setCorrecting] = useState<FieldPlayer | null>(null)
 
   const playing = players.filter((player) => player.state === 'playing')
   const out = players
@@ -102,6 +113,12 @@ export function RunPage() {
           </Link>
         </Button>
       </div>
+
+      {offline && (
+        <output className="font-medium text-danger">
+          No connection. Changes cannot be saved until it is back.
+        </output>
+      )}
 
       {status !== 'finished' && !winner && (
         <ClockPanel page={page} run={run} pending={pending} />
@@ -151,6 +168,15 @@ export function RunPage() {
             {(player) =>
               status === 'running' && !winner ? (
                 <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Correct ${player.name}`}
+                    disabled={pending}
+                    onClick={() => setCorrecting(player)}
+                  >
+                    <Ellipsis />
+                  </Button>
                   <Button
                     variant="danger"
                     aria-label={`${player.name} is out`}
@@ -278,23 +304,31 @@ export function RunPage() {
         </Section>
       )}
 
-      {status === 'running' && page.lastEliminationId !== null && (
+      {status === 'running' && page.lastOut && (
         <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 -mx-5 bg-background px-5 py-3 md:bottom-0">
           <Button
             variant="outline"
             size="lg"
             className="w-full"
             disabled={pending}
-            onClick={() =>
+            onClick={() => {
+              const last = page.lastOut
+              if (!last) return
+              // Someone who bought back in has to leave that entry first.
               void run(() =>
-                undoElimination({
-                  data: { id, eliminationId: page.lastEliminationId ?? 0 },
-                }),
+                last.reentered
+                  ? undoBuyIn({ data: { playerId: last.playerId } })
+                  : undoElimination({
+                      data: { id, eliminationId: last.eliminationId },
+                    }),
               )
-            }
+            }}
           >
             <Undo2 />
-            <span className="truncate">Undo: {page.lastOutName} is out</span>
+            <span className="truncate">
+              Undo: {page.lastOut.name}{' '}
+              {page.lastOut.reentered ? 're-entered' : 'is out'}
+            </span>
           </Button>
         </div>
       )}
@@ -328,6 +362,35 @@ export function RunPage() {
             </Button>
           ))}
         </div>
+      </Dialog>
+
+      <Dialog
+        open={correcting !== null}
+        onOpenChange={(open) => !open && setCorrecting(null)}
+        title={correcting?.name ?? ''}
+        description={
+          correcting && correcting.entries > 1
+            ? 'Take back the last re-entry if it was a mistake. They are out again, and their buy-in leaves the prize pool.'
+            : 'Take back the buy-in if it was a mistake. It leaves the prize pool.'
+        }
+      >
+        <Button
+          variant="outline"
+          size="lg"
+          className="w-full"
+          disabled={pending}
+          onClick={() => {
+            if (!correcting) return
+            const playerId = correcting.id
+            setCorrecting(null)
+            void run(() => undoBuyIn({ data: { playerId } }))
+          }}
+        >
+          <Undo2 />
+          {correcting && correcting.entries > 1
+            ? 'Undo the re-entry'
+            : 'Undo the buy-in'}
+        </Button>
       </Dialog>
       {status === 'scheduled' && counts.playing < 2 && (
         <p className="text-center text-muted-foreground">

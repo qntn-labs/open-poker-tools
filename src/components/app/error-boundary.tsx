@@ -1,9 +1,11 @@
 import { Link, useRouter } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
+import { useEffect } from 'react'
 import { PlayingCard } from '#/components/poker/playing-card'
 import { Button } from '#/components/ui/button'
 import { errorMessage } from '#/lib/errors'
 
+const RETRY_MS = 5000
 const TWO_OF_CLUBS = 39
 const SEVEN_OF_DIAMONDS = 31
 
@@ -31,6 +33,13 @@ function Message({
 
 export function ErrorBoundary({ error }: ErrorComponentProps) {
   const router = useRouter()
+  // Nobody is next to a TV to tap the button once the server is back.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') void router.invalidate()
+    }, RETRY_MS)
+    return () => clearInterval(timer)
+  }, [router])
   return (
     <Message title="That did not work" text={errorMessage(error)}>
       <Button onClick={() => void router.invalidate()}>Try again</Button>

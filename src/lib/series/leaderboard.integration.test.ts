@@ -5,7 +5,7 @@ import * as live from '#/lib/tournaments/live.server'
 import * as manage from '#/lib/tournaments/manage.server'
 import type { Visibility } from '#/lib/tournaments/permissions'
 import { createGame, createUser } from '#/test/fixtures'
-import { createSeries, getSeriesPage } from './series.server'
+import { createSeries, getSeriesPage, joinSeries } from './series.server'
 
 /** Everyone buys in, and goes out from last to first. */
 async function play(
@@ -52,4 +52,24 @@ it('counts the games a viewer may see, and matches guests by name', async () => 
     'Bo',
   ])
   expect(await board(null)).toBeNull()
+})
+
+it('lists the unlisted games of a series for its members only', async () => {
+  const host = await createUser('host')
+  const { id } = await createSeries(db, host, {
+    name: 'League',
+    description: null,
+    visibility: 'unlisted',
+    locationId: null,
+    discordWebhookUrl: null,
+  })
+  const game = await createGame(host, { seriesId: id, visibility: 'unlisted' })
+  const member = await createUser('member')
+  await joinSeries(db, member, id)
+
+  const lists = await manage.listTournaments(db, member)
+  expect(lists.series.map((row) => row.id)).toEqual([game])
+  const stranger = await manage.listTournaments(db, await createUser('other'))
+  expect(stranger.series).toEqual([])
+  expect(stranger.open.map((row) => row.id)).not.toContain(game)
 })

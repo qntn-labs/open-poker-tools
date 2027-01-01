@@ -74,6 +74,7 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
   const payouts = calculatePayouts(
     poolCents,
     tournament.payoutShares ?? defaultPayoutShares(entryRows.length),
+    new Set(entryRows.map((entry) => entry.playerId)).size,
   )
 
   const out = new Set(eliminationRows.map((row) => row.entryId))
@@ -191,9 +192,10 @@ export async function getTournamentPage(
   const seePlayers = canSeePlayers(tournament.visibility, relation)
   const now = new Date()
   const open = lateRegOpen(tournament, now)
-  const lastOut = field.entryRows.find(
+  const lastEntry = field.entryRows.find(
     (entry) => entry.id === field.lastElimination?.entryId,
   )
+  const lastOut = field.players.find((p) => p.id === lastEntry?.playerId)
   // A home address is only for the people who are coming.
   const seeAddress =
     manage || relation.registered || relation.invited || relation.seriesMember
@@ -230,10 +232,15 @@ export async function getTournamentPage(
       manage && tournament.status !== 'finished'
         ? adviseSeating(field.seated, tournament.seatsPerTable)
         : null,
-    lastEliminationId: manage ? (field.lastElimination?.id ?? null) : null,
-    lastOutName: manage
-      ? (field.players.find((p) => p.id === lastOut?.playerId)?.name ?? null)
-      : null,
+    lastOut:
+      manage && field.lastElimination && lastOut
+        ? {
+            eliminationId: field.lastElimination.id,
+            playerId: lastOut.id,
+            name: lastOut.name,
+            reentered: lastOut.state === 'playing',
+          }
+        : null,
     counts: field.counts,
     payouts: field.payouts,
     poolCents: field.poolCents,

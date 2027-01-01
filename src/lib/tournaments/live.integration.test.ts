@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { db } from '#/db'
-import { results, tournaments } from '#/db/schema'
+import { results, tournamentPlayers, tournaments } from '#/db/schema'
 import type { Viewer } from '#/lib/auth/viewer'
 import { createGame, createUser, tournamentValues } from '#/test/fixtures'
 import * as live from './live.server'
@@ -70,12 +70,12 @@ describe('a full game', () => {
   it('undo brings back only the last player out', async () => {
     const game = await startGame()
     await live.eliminate(db, host, game.p('Cy'), null)
-    const first = (await game.read()).lastEliminationId ?? 0
+    const first = (await game.read()).lastOut?.eliminationId ?? 0
     await live.eliminate(db, host, game.p('Di'), null)
     await expect(
       live.undoElimination(db, host, game.id, first),
     ).rejects.toThrow('in the meantime')
-    const last = (await game.read()).lastEliminationId ?? 0
+    const last = (await game.read()).lastOut?.eliminationId ?? 0
     await live.undoElimination(db, host, game.id, last)
     expect(await game.places()).toEqual({
       Ann: null,
@@ -93,7 +93,12 @@ describe('a full game', () => {
     expect(after.poolCents).toBe(10_000)
     expect(after.counts).toMatchObject({ entries: 5, playing: 4 })
     await expect(
-      live.undoElimination(db, host, game.id, after.lastEliminationId ?? 0),
+      live.undoElimination(
+        db,
+        host,
+        game.id,
+        after.lastOut?.eliminationId ?? 0,
+      ),
     ).rejects.toThrow('re-entered')
     await live.eliminate(db, host, game.p('Cy'), null)
     await expect(live.buyIn(db, host, game.p('Cy'))).rejects.toThrow(
@@ -176,4 +181,77 @@ it('changing the levels mid-game keeps the time already played', async () => {
       tournamentValues({ buyInCents: 500 }),
     ),
   ).rejects.toThrow('cannot change once play starts')
+})
+
+it('pays out the whole pool when there are fewer players than paid places', async () => {
+  const game = await startGame({ payoutShares: [4000, 2500, 1500, 1000, 1000] })
+  for (const name of ['Ann', 'Bo', 'Cy'])
+    await live.eliminate(db, host, game.p(name), null)
+  await live.finish(db, host, game.id)
+  const saved = await db
+    .select()
+    .from(results)
+    .where(eq(results.tournamentId, game.id))
+  expect(saved.reduce((sum, row) => sum + row.prizeCents, 0)).toBe(8000)
+})
+
+it('takes back a re-entry, but not one that already won a knockout', async () => {
+  const game = await startGame({ bountyType: 'fixed', bountyCents: 500 })
+  const ann = game.p('Ann')
+  await live.eliminate(db, host, ann, game.p('Bo'))
+  await live.buyIn(db, host, ann)
+  expect((await game.read()).lastOut).toMatchObject({
+    playerId: ann,
+    reentered: true,
+  })
+  await live.eliminate(db, host, game.p('Cy'), ann)
+  await expect(live.undoBuyIn(db, host, ann)).rejects.toThrow('knocked someone')
+
+  const { lastOut } = await game.read()
+  await live.undoElimination(db, host, game.id, lastOut?.eliminationId ?? 0)
+  await live.undoBuyIn(db, host, ann)
+  const after = await game.read()
+  expect(after.counts).toMatchObject({ entries: 4, playing: 3 })
+  expect(after.lastOut).toMatchObject({ playerId: ann, reentered: false })
+})
+
+it('keeps the blinds on the table when a played level is removed', async () => {
+  const game = await startGame()
+  const values = tournamentValues()
+  await live.controlClock(db, host, game.id, { type: 'goTo', level: 3 })
+  const blinds = async () => {
+    const { tournament, clock } = await game.read()
+    return tournament.levels[clock.level]
+  }
+  const playing = await blinds()
+  await manage.updateTournament(db, host, game.id, {
+    ...values,
+    levels: values.levels.slice(1),
+  })
+  expect(await blinds()).toEqual(playing)
+})
+
+it('leaves the waiting list alone once sign-up is closed', async () => {
+  const game = await startGame({ maxPlayers: 5, lateRegLevels: 0 })
+  const [late, waiting] = await Promise.all([
+    db
+      .insert(tournamentPlayers)
+      .values({ tournamentId: game.id, guestName: 'Late' })
+      .returning(),
+    db
+      .insert(tournamentPlayers)
+      .values({
+        tournamentId: game.id,
+        userId: (await createUser('waiting')).id,
+        status: 'waitlisted',
+      })
+      .returning(),
+  ])
+  expect(waiting).toHaveLength(1)
+  const { promoted } = await manage.removePlayerAsOrganizer(
+    db,
+    host,
+    late[0]?.id ?? '',
+  )
+  expect(promoted).toEqual([])
 })

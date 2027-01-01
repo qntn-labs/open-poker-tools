@@ -8,7 +8,7 @@ import { TournamentList } from './tournament-list'
 const route = getRouteApi('/_app/tournaments/')
 
 export function TournamentsPage() {
-  const { mine, invited, open } = route.useLoaderData()
+  const { mine, invited, series, open } = route.useLoaderData()
   const current = mine.filter((row) => row.status !== 'finished')
   const past = mine.filter((row) => row.status === 'finished')
   return (
@@ -33,6 +33,11 @@ export function TournamentsPage() {
                 (a, b) => a.startsAt.getTime() - b.startsAt.getTime(),
               )}
             />
+          </Section>
+        )}
+        {series.length > 0 && (
+          <Section title="In your series">
+            <TournamentList rows={series} />
           </Section>
         )}
         <Section title="Open to everyone">

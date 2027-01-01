@@ -3,7 +3,7 @@ import { Bell, BellOff, Maximize } from 'lucide-react'
 import { LocalTime } from '#/components/ui/local-time'
 import { useClock } from '#/hooks/use-clock'
 import { useLevelBell } from '#/hooks/use-level-bell'
-import { usePolling } from '#/hooks/use-polling'
+import { useLive } from '#/hooks/use-live'
 import { useWakeLock } from '#/hooks/use-wake-lock'
 import { formatChips, formatMoney, ordinal } from '#/lib/format'
 import {
@@ -15,6 +15,7 @@ import {
 } from '#/lib/tournaments/clock'
 import { levelNumber } from '#/lib/tournaments/levels'
 import type { Level } from '#/lib/tournaments/levels'
+import { getDisplay } from '#/lib/tournaments/tournaments.functions'
 import { cn } from '#/lib/utils'
 
 const route = getRouteApi('/tv/$code')
@@ -30,9 +31,13 @@ const blinds = (level: Extract<Level, { kind: 'blinds' }>) =>
  * the time and the blinds take most of it.
  */
 export function TvClock() {
-  const display = route.useLoaderData()
+  const { code } = route.useParams()
+  const { data: display, offline } = useLive(
+    route.useLoaderData(),
+    (signal) => getDisplay({ data: { code }, signal }),
+    3000,
+  )
   const { levels, counts, payouts, currency, status } = display
-  usePolling('/tv/$code', 3000)
   useWakeLock()
   const reading = useClock(levels, display.clock, display.serverNow)
   const bell = useLevelBell(reading.level)
@@ -74,7 +79,8 @@ export function TvClock() {
       <header className="flex items-center justify-between gap-6 text-[max(1rem,3.4vmin)]">
         <h1 className="truncate font-medium">{display.name}</h1>
         <div className="flex shrink-0 items-center gap-2 text-muted-foreground">
-          {lateReg && status !== 'finished' && (
+          {offline && <p className="mr-2 text-foreground">No connection</p>}
+          {lateReg && !offline && status !== 'finished' && (
             <p className="mr-2 max-sm:hidden">
               Sign up until level {display.lateRegLevels} ends
             </p>

@@ -27,9 +27,10 @@ import { AppError } from '#/lib/errors'
 import { lockManaged, lockManagedPlayer, lockVisible } from './access.server'
 import type { Tournament } from './access.server'
 import { readClock } from './clock'
+import { moveLevel } from './levels'
 import { canRegister } from './permissions'
 import type { TournamentValues } from './schemas'
-import { clockState, lateRegOpen } from './view.server'
+import { clockState, lateRegOpen, loadField } from './view.server'
 
 // Without 0/O, 1/I/L and U, so a code is easy to type on a TV remote.
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ'
@@ -140,20 +141,38 @@ export function updateTournament(
       return { id, promoted: [] }
     }
 
+    const { seated } = await loadField(tx, current)
+    const highest = Math.max(0, ...seated.map(({ seat }) => seat))
+    if (values.seatsPerTable < highest) {
+      throw new AppError(
+        `Someone sits in seat ${highest}. Keep at least ${highest} seats per table`,
+      )
+    }
+
     // Fix the clock at where it is now, so new level lengths only affect what
     // is still to come.
     const now = new Date()
     const reading = readClock(current.levels, clockState(current), now)
+    const clock = {
+      clockLevel: moveLevel(current.levels, values.levels, reading.level),
+      clockElapsedMs: reading.elapsedMs,
+      clockRunningSince: reading.running ? now : null,
+    }
     await tx
       .update(tournaments)
       .set({
         ...values,
-        clockLevel: Math.min(reading.level, values.levels.length - 1),
-        clockElapsedMs: reading.elapsedMs,
-        clockRunningSince: reading.running ? now : null,
+        ...clock,
       })
       .where(eq(tournaments.id, id))
-    return { id, promoted: await promoteWaitlist(tx, id, values.maxPlayers) }
+    return {
+      id,
+      promoted: await promoteWaitlist(tx, {
+        ...current,
+        ...values,
+        ...clock,
+      }),
+    }
   })
 }
 
@@ -181,11 +200,11 @@ async function countRegistered(tx: Tx, tournamentId: string) {
  * Gives free places to whoever has waited longest, and returns the accounts
  * to tell about it.
  */
-async function promoteWaitlist(
-  tx: Tx,
-  tournamentId: string,
-  maxPlayers: number | null,
-) {
+async function promoteWaitlist(tx: Tx, tournament: Tournament) {
+  const { id: tournamentId, maxPlayers, status } = tournament
+  // Whoever still waits once sign-up closes can no longer buy in.
+  if (status === 'finished') return []
+  if (status === 'running' && !lateRegOpen(tournament)) return []
   const free = maxPlayers
     ? maxPlayers - (await countRegistered(tx, tournamentId))
     : 1000
@@ -261,7 +280,7 @@ async function removePlayer(
   await tx.delete(tournamentPlayers).where(eq(tournamentPlayers.id, player.id))
   return {
     id: tournament.id,
-    promoted: await promoteWaitlist(tx, tournament.id, tournament.maxPlayers),
+    promoted: await promoteWaitlist(tx, tournament),
   }
 }
 
@@ -483,7 +502,12 @@ export async function listTournaments(db: Db, viewer: Viewer | null) {
     .orderBy(asc(tournaments.startsAt))
     .limit(50)
   if (!viewer) {
-    return { mine: [], invited: [], open: await withPlayerCounts(db, open) }
+    return {
+      mine: [],
+      invited: [],
+      series: [],
+      open: await withPlayerCounts(db, open),
+    }
   }
 
   const mine = await from()
@@ -526,10 +550,31 @@ export async function listTournaments(db: Db, viewer: Viewer | null) {
     .where(inArray(tournaments.status, ['scheduled', 'running']))
     .orderBy(asc(tournaments.startsAt))
 
-  const seen = new Set([...mine, ...invited].map((row) => row.id))
+  const inSeries = await from()
+    .innerJoin(
+      seriesMembers,
+      and(
+        eq(seriesMembers.seriesId, tournaments.seriesId),
+        eq(seriesMembers.userId, viewer.id),
+      ),
+    )
+    .where(
+      and(
+        inArray(tournaments.status, ['scheduled', 'running']),
+        gte(tournaments.startsAt, recent),
+      ),
+    )
+    .orderBy(asc(tournaments.startsAt))
+    .limit(50)
+
+  // Each game is listed once, where it means most to the viewer.
+  const own = new Set([...mine, ...invited].map((row) => row.id))
+  const ofSeries = inSeries.filter((row) => !own.has(row.id))
+  const seen = new Set([...own, ...ofSeries.map((row) => row.id)])
   return {
     mine: await withPlayerCounts(db, mine),
     invited: await withPlayerCounts(db, invited),
+    series: await withPlayerCounts(db, ofSeries),
     open: await withPlayerCounts(
       db,
       open.filter((row) => !seen.has(row.id)),

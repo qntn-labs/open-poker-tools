@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, gt } from 'drizzle-orm'
 import type { Db } from '#/db'
 import {
   eliminations,
@@ -75,6 +75,29 @@ export function undoBuyIn(db: Db, viewer: Viewer, playerId: string) {
       .limit(1)
     if (!latest || latest.out !== null) {
       throw new AppError('This player is not in play')
+    }
+    // A bounty won on this entry would go to someone who never played it.
+    const [before] = await tx
+      .select({ id: eliminations.id })
+      .from(eliminations)
+      .innerJoin(entries, eq(entries.id, eliminations.entryId))
+      .where(eq(entries.playerId, playerId))
+      .orderBy(desc(eliminations.id))
+      .limit(1)
+    const [knockout] = await tx
+      .select({ id: eliminations.id })
+      .from(eliminations)
+      .where(
+        and(
+          eq(eliminations.byPlayerId, playerId),
+          gt(eliminations.id, before?.id ?? 0),
+        ),
+      )
+      .limit(1)
+    if (knockout) {
+      throw new AppError(
+        'This player has knocked someone out since. Undo that first',
+      )
     }
     await tx.delete(entries).where(eq(entries.id, latest.id))
   })
@@ -157,6 +180,7 @@ export function undoElimination(
     await tx.delete(eliminations).where(eq(eliminations.id, last.id))
     // Their old seat, unless it is gone: taken, or its table was broken up.
     const free =
+      (last.seat ?? 0) <= tournament.seatsPerTable &&
       seated.some((other) => other.table === last.table) &&
       !seated.some(
         (other) => other.table === last.table && other.seat === last.seat,

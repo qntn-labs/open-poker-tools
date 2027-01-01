@@ -23,7 +23,7 @@ export function HomePage() {
 }
 
 function Dashboard({ name }: { name: string }) {
-  const { mine, invited, open } = route.useLoaderData()
+  const { mine, invited, series, open } = route.useLoaderData()
   const upcoming = mine
     .filter((row) => row.status !== 'finished')
     .toSorted((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
@@ -51,6 +51,11 @@ function Dashboard({ name }: { name: string }) {
             </Empty>
           )}
         </Section>
+        {series.length > 0 && (
+          <Section title="In your series">
+            <TournamentList rows={series} />
+          </Section>
+        )}
         {open.length > 0 && (
           <Section title="Open to everyone">
             <TournamentList rows={open.slice(0, 5)} />

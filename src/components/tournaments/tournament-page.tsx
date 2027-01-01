@@ -11,7 +11,7 @@ import { CopyLinkButton } from '#/components/ui/copy-link-button'
 import { Empty, Section } from '#/components/ui/section'
 import { useAction } from '#/hooks/use-action'
 import { useClock } from '#/hooks/use-clock'
-import { usePolling } from '#/hooks/use-polling'
+import { useLive } from '#/hooks/use-live'
 import { formatChips, formatMoney, ordinal, plural } from '#/lib/format'
 import {
   formatClock,
@@ -21,6 +21,7 @@ import {
 import { levelNumber } from '#/lib/tournaments/levels'
 import {
   addOrganizer,
+  getTournamentPage,
   invite,
   register,
   removeInvitation,
@@ -38,10 +39,15 @@ import { StatusBadge } from './tournament-list'
 const route = getRouteApi('/_app/tournaments/$id/')
 
 export function TournamentPage() {
-  const page = route.useLoaderData()
+  const { id } = route.useParams()
+  const loaded = route.useLoaderData()
+  const { data: page } = useLive(
+    loaded,
+    (signal) => getTournamentPage({ data: { id }, signal }),
+    loaded.tournament.status === 'running' ? 5000 : 20_000,
+  )
   const { tournament, counts, payouts, can } = page
   const live = tournament.status === 'running'
-  usePolling('/_app/tournaments/$id/', live ? 5000 : 20_000)
   const winners = Object.fromEntries(
     (page.players ?? []).flatMap((p) => (p.place ? [[p.place, p.name]] : [])),
   )

@@ -49,6 +49,8 @@ Nothing is smaller than 13 px.
 - `TextField`, `SelectField`, `TextAreaField`: label above, hint or error below.
 - `Section`, `Empty`: an empty list says what to do next.
 - `useAction`: runs a server call, blocks double taps, shows the error, reloads.
+- `useLive`: keeps a page that is watched up to date. Without a connection it
+  keeps the last data and says so, instead of showing an error page.
 
 ## Words
 
