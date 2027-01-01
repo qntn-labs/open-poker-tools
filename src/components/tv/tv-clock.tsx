@@ -47,6 +47,7 @@ export function TvClock() {
   const reading = useClock(levels, display.clock, display.serverNow)
   const bell = useLevelBell(reading.level)
   const running = status === 'running'
+  const over = status === 'finished' || status === 'canceled'
   const level = levels[reading.level]
   const isBreak = level?.kind === 'break'
   const untilBreak = timeToBreak(levels, reading)
@@ -95,7 +96,7 @@ export function TvClock() {
         </div>
         <div className="flex shrink-0 items-center gap-2 text-muted-foreground">
           {offline && <p className="mr-2 text-foreground">No connection</p>}
-          {lateReg && !offline && status !== 'finished' && (
+          {lateReg && !offline && !over && (
             <p className="mr-2 max-sm:hidden">
               Late entry until level {display.lateRegLevels} ends
             </p>
@@ -124,8 +125,10 @@ export function TvClock() {
         </div>
       </header>
 
-      {status === 'finished' ? (
-        <p className="font-title text-[16vmin]">Game over</p>
+      {over ? (
+        <p className="font-title text-[16vmin]">
+          {status === 'canceled' ? 'Canceled' : 'Game over'}
+        </p>
       ) : (
         <div className="my-auto grid items-center gap-[4.4vw] landscape:grid-cols-[minmax(0,1fr)_32vw]">
           {running ? (

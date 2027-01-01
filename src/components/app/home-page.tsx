@@ -26,7 +26,12 @@ export function HomePage() {
 function Dashboard({ name }: { name: string }) {
   const { mine, invited, series, open } = route.useLoaderData()
   const upcoming = mine
-    .filter((row) => row.status !== 'finished')
+    .filter(
+      (row) =>
+        row.status === 'scheduled' ||
+        row.status === 'running' ||
+        (row.status === 'canceled' && row.startsAt > new Date()),
+    )
     .toSorted((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
   return (
     <>

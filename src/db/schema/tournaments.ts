@@ -111,6 +111,14 @@ export const tournaments = pgTable(
     visibility: visibilityEnum('visibility').notNull().default('unlisted'),
     status: tournamentStatusEnum('status').notNull().default('scheduled'),
     startsAt: instant('starts_at').notNull(),
+    /** The organizer's, for times in messages. Pages use the reader's own. */
+    timeZone: text('time_zone'),
+    /** Null opens sign-up right away. */
+    signUpOpensAt: instant('sign_up_opens_at'),
+    /** When each of these was sent, so that it goes out once. */
+    signUpAnnouncedAt: instant('sign_up_announced_at'),
+    dayReminderAt: instant('day_reminder_at'),
+    hourReminderAt: instant('hour_reminder_at'),
     seriesId: uuid('series_id').references(() => series.id, {
       onDelete: 'set null',
     }),

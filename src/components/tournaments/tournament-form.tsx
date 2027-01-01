@@ -281,6 +281,10 @@ export function TournamentForm({
               placeholder: 'No limit',
               hint: 'Later players join a waiting list.',
             })}
+            {text('signUpOpensAt', 'Sign-up opens', {
+              type: 'datetime-local',
+              hint: 'Empty opens it right away.',
+            })}
             {text('lateRegLevels', 'Late entry, in levels', {
               inputMode: 'numeric',
               hint: '0 means nobody can join once play starts.',

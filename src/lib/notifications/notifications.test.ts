@@ -6,6 +6,7 @@ const url = 'https://poker.example/tournaments/1'
 
 it('keeps a name from becoming a link, a ping or bold text', () => {
   const message = newGameMessage({
+    signUpOpensAt: null,
     name: '@everyone [free](https://evil.example) **now**',
     url,
     startsAt: new Date('2027-01-01T19:00:00Z'),

@@ -37,6 +37,8 @@ export function tournamentValues(
     description: null,
     visibility: 'public',
     startsAt: new Date(Date.now() + 3_600_000),
+    timeZone: 'Europe/Brussels',
+    signUpOpensAt: null,
     seriesId: null,
     locationId: null,
     currency: 'EUR',

@@ -8,6 +8,7 @@ export function ConfirmButton({
   title,
   description,
   confirm,
+  dismiss = 'Cancel',
   onConfirm,
   children,
   ...props
@@ -15,6 +16,7 @@ export function ConfirmButton({
   title: string
   description: string
   confirm: string
+  dismiss?: string
   onConfirm: () => unknown
   children: ReactNode
 } & Omit<ComponentProps<typeof Button>, 'onClick' | 'title'>) {
@@ -32,7 +34,7 @@ export function ConfirmButton({
       >
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="outline" onClick={() => setOpen(false)}>
-            Cancel
+            {dismiss}
           </Button>
           <Button
             variant="danger"

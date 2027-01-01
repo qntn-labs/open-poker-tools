@@ -122,6 +122,12 @@ export async function lockManaged(tx: Tx, viewer: Viewer, id: string) {
   return tournament
 }
 
+/** Nothing about the play changes once a game is over or called off. */
+export function assertOpen({ status }: Pick<Tournament, 'status'>) {
+  if (status === 'finished') throw new AppError('This game is finished')
+  if (status === 'canceled') throw new AppError('This game is canceled')
+}
+
 /** The same, starting from one of its players. */
 export async function lockManagedPlayer(
   tx: Tx,

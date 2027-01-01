@@ -1,7 +1,12 @@
 export const VISIBILITIES = ['public', 'unlisted', 'private'] as const
 export type Visibility = (typeof VISIBILITIES)[number]
 
-export const TOURNAMENT_STATUSES = ['scheduled', 'running', 'finished'] as const
+export const TOURNAMENT_STATUSES = [
+  'scheduled',
+  'running',
+  'finished',
+  'canceled',
+] as const
 export type TournamentStatus = (typeof TOURNAMENT_STATUSES)[number]
 
 /** Everything about a viewer that decides what they may do. */
@@ -37,11 +42,19 @@ export function canSeePlayers(visibility: Visibility, relation: Relation) {
   return relation.signedIn && canView(visibility, relation)
 }
 
+export function isSignUpOpen(
+  { signUpOpensAt }: { signUpOpensAt: Date | null },
+  now = new Date(),
+) {
+  return signUpOpensAt === null || signUpOpensAt <= now
+}
+
 export function canRegister(
   tournament: {
     visibility: Visibility
     status: TournamentStatus
     lateRegOpen: boolean
+    signUpOpensAt: Date | null
   },
   relation: Relation,
 ) {
@@ -49,6 +62,7 @@ export function canRegister(
     relation.signedIn &&
     !relation.registered &&
     canView(tournament.visibility, relation) &&
+    (canManage(relation) || isSignUpOpen(tournament)) &&
     (tournament.status === 'scheduled' ||
       (tournament.status === 'running' && tournament.lateRegOpen))
   )

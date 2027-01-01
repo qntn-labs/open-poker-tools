@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isTimeZone } from '#/lib/notifications/alerts'
 import { levelsSchema } from './levels'
 import { FULL_SHARE } from './payouts'
 import { VISIBILITIES } from './permissions'
@@ -55,6 +56,8 @@ export const tournamentSchema = z
     description: optionalText(2000),
     visibility: z.enum(VISIBILITIES),
     startsAt: z.coerce.date('Choose a date and time'),
+    timeZone: z.string().max(60).refine(isTimeZone).nullable(),
+    signUpOpensAt: z.coerce.date('Choose a date and time').nullable(),
     seriesId: z.uuid().nullable(),
     locationId: z.uuid().nullable(),
     currency: z.enum(CURRENCIES),
@@ -87,6 +90,11 @@ export const tournamentSchema = z
       .max(10, 'A table has at most 10 seats'),
     payoutShares: payoutSharesSchema.nullable(),
   })
+  .refine(
+    ({ signUpOpensAt, startsAt }) =>
+      signUpOpensAt === null || signUpOpensAt < startsAt,
+    { message: 'Open sign-up before the start', path: ['signUpOpensAt'] },
+  )
   .refine((value) => value.bountyType === 'none' || value.bountyCents > 0, {
     message: 'Enter the bounty',
     path: ['bountyCents'],

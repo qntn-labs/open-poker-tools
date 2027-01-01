@@ -13,6 +13,8 @@ export type TournamentForm = {
   visibility: Visibility
   /** For a datetime-local input, in the organizer's own time zone. */
   startsAt: string
+  /** Empty opens sign-up right away. */
+  signUpOpensAt: string
   seriesId: string
   locationId: string
   currency: TournamentInput['currency']
@@ -56,6 +58,7 @@ export function emptyForm(): TournamentForm {
     description: '',
     visibility: 'unlisted',
     startsAt: toLocalInput(nextFriday()),
+    signUpOpensAt: '',
     seriesId: '',
     locationId: '',
     currency: 'EUR',
@@ -79,7 +82,10 @@ export function emptyForm(): TournamentForm {
 }
 
 export function toForm(
-  value: Omit<TournamentInput, 'startsAt'> & { startsAt: Date },
+  value: Omit<TournamentInput, 'startsAt' | 'signUpOpensAt'> & {
+    startsAt: Date
+    signUpOpensAt: Date | null
+  },
 ): TournamentForm {
   // The same as the buy-in stays empty, so it follows when the buy-in changes.
   const ownPrice = (cents: number) =>
@@ -91,6 +97,7 @@ export function toForm(
     description: value.description ?? '',
     visibility: value.visibility,
     startsAt: toLocalInput(value.startsAt),
+    signUpOpensAt: value.signUpOpensAt ? toLocalInput(value.signUpOpensAt) : '',
     seriesId: value.seriesId ?? '',
     locationId: value.locationId ?? '',
     currency: value.currency,
@@ -128,6 +135,8 @@ export function toInput(form: TournamentForm): TournamentInput {
     description: form.description,
     visibility: form.visibility,
     startsAt: new Date(form.startsAt),
+    timeZone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
+    signUpOpensAt: form.signUpOpensAt ? new Date(form.signUpOpensAt) : null,
     seriesId: form.seriesId || null,
     locationId: form.locationId || null,
     currency: form.currency,

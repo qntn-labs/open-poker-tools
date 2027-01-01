@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ALERTS } from './alerts'
 
 /** The server only ever posts to Discord itself, never to a pasted address. */
 const DISCORD_WEBHOOK =
@@ -26,3 +27,5 @@ export const subscriptionSchema = z.object({
     auth: z.string().min(1).max(100),
   }),
 })
+
+export const alertSchema = z.object({ alert: z.enum(ALERTS), on: z.boolean() })

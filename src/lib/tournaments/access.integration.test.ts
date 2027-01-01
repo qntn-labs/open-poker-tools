@@ -54,6 +54,7 @@ describe('a private tournament', () => {
     await seriesService.addSeriesMember(db, host, seriesId, stranger.username)
     expect((await page(stranger, id)).can).toEqual({
       manage: false,
+      play: false,
       register: true,
     })
   })

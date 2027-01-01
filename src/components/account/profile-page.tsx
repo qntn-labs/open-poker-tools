@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { sileo } from 'sileo'
 import { ThemeToggle } from '#/components/app/theme-toggle'
+import { AlertSettings } from './alert-settings'
 import { AvatarForm } from './avatar-form'
 import { PushSettings } from './push-settings'
 import { Button } from '#/components/ui/button'
@@ -72,7 +73,7 @@ async function check(result: Promise<Result>) {
 
 export function ProfilePage() {
   const viewer = route.useRouteContext()
-  const { email, pushKey } = route.useLoaderData()
+  const { email, pushKey, muted } = route.useLoaderData()
   const router = useRouter()
 
   return (
@@ -172,11 +173,12 @@ export function ProfilePage() {
         </SettingForm>
       </Section>
 
-      {pushKey && (
-        <Section title="Notifications">
-          <PushSettings publicKey={pushKey} />
-        </Section>
-      )}
+      <Section title="Notifications">
+        {pushKey && <PushSettings publicKey={pushKey} />}
+        <div className={pushKey ? 'mt-4' : undefined}>
+          <AlertSettings muted={muted} push={pushKey !== null} />
+        </div>
+      </Section>
 
       <Section title="Theme">
         <ThemeToggle />

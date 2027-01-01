@@ -3,8 +3,7 @@ import type { Db, Tx } from '#/db'
 import { eliminations, entries } from '#/db/schema'
 import type { Viewer } from '#/lib/auth/viewer'
 import { AppError } from '#/lib/errors'
-import { lockManaged, lockManagedPlayer } from './access.server'
-import type { Tournament } from './access.server'
+import { assertOpen, lockManaged, lockManagedPlayer } from './access.server'
 import { adviseSeating, drawSeats } from './seating'
 import type { Seat, Seated } from './seating'
 import { loadField } from './view.server'
@@ -13,12 +12,6 @@ export const toColumns = ({ table, seat }: Seat) => ({
   tableNumber: table,
   seatNumber: seat,
 })
-
-function assertOpen(tournament: Tournament) {
-  if (tournament.status === 'finished') {
-    throw new AppError('This game is finished')
-  }
-}
 
 /** Seats players on the entry they are playing now. */
 async function seatPlayers(tx: Tx, moves: readonly Seated[]) {

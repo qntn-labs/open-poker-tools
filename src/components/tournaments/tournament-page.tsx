@@ -26,10 +26,12 @@ import {
   register,
   removeInvitation,
   removeOrganizer,
+  restoreTournament,
   unregister,
 } from '#/lib/tournaments/tournaments.functions'
 import type { TournamentPage as Page } from '#/lib/tournaments/view.server'
 import { cn } from '#/lib/utils'
+import { DeleteGameButton } from './edit-pages'
 import { seatText, TableMap } from './seating'
 import { LevelTable } from './level-table'
 import { describeLevels } from './tournament-form'
@@ -65,7 +67,14 @@ export function TournamentPage() {
         <header>
           <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground empty:hidden">
             <StatusBadge status={tournament.status} />
-            {(tournament.status === 'scheduled' ||
+            {tournament.status === 'scheduled' &&
+              !page.signUpOpen &&
+              tournament.signUpOpensAt && (
+                <span className="text-sm font-medium text-primary">
+                  Sign-up opens <LocalTime date={tournament.signUpOpensAt} />
+                </span>
+              )}
+            {((tournament.status === 'scheduled' && page.signUpOpen) ||
               (live && page.lateRegOpen)) && (
               <span className="text-sm font-medium text-primary">
                 {page.full
@@ -185,7 +194,8 @@ function SidePanel({ page }: { page: Page }) {
   const href = useLocation({ select: (location) => location.href })
   const { run, pending } = useAction()
   const id = { id: tournament.id }
-  const canLeave = me?.entries === 0 && tournament.status !== 'finished'
+  const over = ['finished', 'canceled'].includes(tournament.status)
+  const canLeave = me?.entries === 0 && !over
 
   return (
     <>
@@ -215,7 +225,7 @@ function SidePanel({ page }: { page: Page }) {
               {page.full ? 'Join the waiting list' : 'Join this game'}
             </Button>
           )}
-          {!viewer && tournament.status !== 'finished' && (
+          {!viewer && !over && (
             <Button asChild size="lg">
               <Link to="/sign-in" search={{ redirect: href }}>
                 Sign in to join
@@ -224,7 +234,7 @@ function SidePanel({ page }: { page: Page }) {
           )}
         </div>
 
-        {me && (
+        {me && tournament.status !== 'canceled' && (
           <p className="flex items-center gap-2 font-semibold">
             <Check className="size-5 text-primary" />
             {me.status === 'waitlisted'
@@ -238,7 +248,7 @@ function SidePanel({ page }: { page: Page }) {
                     : 'You joined this game'}
           </p>
         )}
-        {me?.table && tournament.status !== 'finished' && (
+        {me?.table && !over && (
           <p className="font-title rounded-[10px] bg-primary-soft px-4 py-3 text-xl">
             {seatText(me)}
           </p>
@@ -271,7 +281,24 @@ function SidePanel({ page }: { page: Page }) {
         )}
       </div>
 
-      {can.manage && (
+      {can.manage && tournament.status === 'canceled' && (
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            size="lg"
+            disabled={pending}
+            onClick={() =>
+              void run(
+                () => restoreTournament({ data: id }),
+                'The game is back on. Players are told',
+              )
+            }
+          >
+            Bring it back
+          </Button>
+          <DeleteGameButton size="lg" tournament={tournament} />
+        </div>
+      )}
+      {can.manage && tournament.status !== 'canceled' && (
         <div className="grid grid-cols-2 gap-2">
           <Button asChild size="lg" className="col-span-2">
             <Link to="/tournaments/$id/run" params={id}>
@@ -456,7 +483,7 @@ function OrganizerPanel({ page }: { page: Page }) {
   const id = tournament.id
   return (
     <div className="grid gap-6">
-      {tournament.status !== 'finished' && (
+      {page.can.play && (
         <Section title="Invite players">
           <div className="grid gap-3">
             <CopyLinkButton path={`/tournaments/${id}`} />
