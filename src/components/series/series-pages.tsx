@@ -150,7 +150,7 @@ export function SeriesPage() {
             ) : (
               <Empty>
                 {role === 'organizer'
-                  ? 'No games yet. Create one and choose this series under More settings.'
+                  ? 'No games yet. Create one and choose this series.'
                   : 'No games yet.'}
               </Empty>
             )}

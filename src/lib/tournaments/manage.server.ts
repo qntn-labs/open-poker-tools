@@ -255,7 +255,7 @@ async function countRegistered(tx: Tx, tournamentId: string) {
  * Gives free places to whoever has waited longest, and returns the accounts
  * to tell about it.
  */
-async function promoteWaitlist(tx: Tx, tournament: Tournament) {
+export async function promoteWaitlist(tx: Tx, tournament: Tournament) {
   const { id: tournamentId, maxPlayers, status } = tournament
   // Whoever still waits once sign-up closes can no longer buy in.
   if (status === 'finished' || status === 'canceled') return []
@@ -288,7 +288,7 @@ async function promoteWaitlist(tx: Tx, tournament: Tournament) {
   return next.flatMap(({ userId }) => userId ?? [])
 }
 
-async function addPlayer(
+export async function addPlayer(
   tx: Tx,
   tournament: Tournament,
   who: { userId: string } | { guestName: string },
@@ -451,15 +451,6 @@ export function removeInvitation(
   })
 }
 
-export function addGuest(db: Db, viewer: Viewer, id: string, name: string) {
-  return db.transaction(async (tx) => {
-    const tournament = await lockManaged(tx, viewer, id)
-    assertOpen(tournament)
-    const player = await addPlayer(tx, tournament, { guestName: name })
-    return { id: player.id, status: player.status }
-  })
-}
-
 export function addOrganizer(
   db: Db,
   viewer: Viewer,
@@ -596,8 +587,7 @@ export async function withPlayerCounts<T extends { id: string }>(
 }
 
 /** The games that are the viewer's business. There is no list of all games. */
-export async function listTournaments(db: Db, viewer: Viewer | null) {
-  if (!viewer) return { mine: [], invited: [], series: [] }
+export async function listTournaments(db: Db, viewer: Viewer) {
   const from = () =>
     db
       .select(summary)

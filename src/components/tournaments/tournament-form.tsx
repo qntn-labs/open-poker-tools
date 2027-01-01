@@ -1,11 +1,15 @@
 import { useForm, useStore } from '@tanstack/react-form'
 import { useRouter } from '@tanstack/react-router'
+import { ChevronDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { sileo } from 'sileo'
+import { PlaceForm } from '#/components/library/place-form'
 import { Button } from '#/components/ui/button'
+import { Dialog } from '#/components/ui/dialog'
 import { SelectField, TextAreaField, TextField } from '#/components/ui/field'
 import { errorMessage } from '#/lib/errors'
-import { currencySymbol } from '#/lib/format'
+import { currencySymbol, formatChips, plural } from '#/lib/format'
 import { FIELD_OF, toInput } from '#/lib/tournaments/form'
 import type { TournamentForm as Values } from '#/lib/tournaments/form'
 import {
@@ -27,6 +31,9 @@ export const VISIBILITY_LABELS: Record<Visibility, string> = {
   private: 'Private, only people you invite',
 }
 
+/** Not the id of a place, but the way to add one. */
+const NEW_PLACE = 'new'
+
 type Choices = {
   locations: Array<{ id: string; name: string }>
   series: Array<{
@@ -36,6 +43,66 @@ type Choices = {
     locationName: string | null
   }>
   structures: Array<{ id: string; name: string; levels: Level[] }>
+}
+
+const GROUPS = ['chips', 'prizes', 'tables', 'blinds', 'notes'] as const
+type Group = (typeof GROUPS)[number]
+/** The fields that are not in sight until their group is opened. */
+const GROUP_OF: Partial<Record<keyof Values, Group>> = {
+  startingStack: 'chips',
+  lateRegLevels: 'chips',
+  maxReentries: 'chips',
+  maxRebuys: 'chips',
+  rebuyPrice: 'chips',
+  rebuyChips: 'chips',
+  addOn: 'chips',
+  addOnPrice: 'chips',
+  addOnChips: 'chips',
+  bountyType: 'prizes',
+  bounty: 'prizes',
+  payouts: 'prizes',
+  currency: 'prizes',
+  maxPlayers: 'tables',
+  seatsPerTable: 'tables',
+  signUpOpensAt: 'tables',
+  levels: 'blinds',
+  description: 'notes',
+}
+
+/** What each closed group holds, so nobody has to open it to check. */
+function summaries(values: Values): Record<Group, string> {
+  const late = Number(values.lateRegLevels)
+  const join = (...parts: Array<string | false>) =>
+    parts.filter(Boolean).join(' · ')
+  return {
+    chips: join(
+      `${formatChips(Number(values.startingStack) || 0)} chips`,
+      late > 0 ? `late entry for ${plural(late, 'level')}` : 'no late entry',
+      late > 0 &&
+        Number(values.maxReentries) > 0 &&
+        plural(Number(values.maxReentries), 're-entry', 're-entries'),
+      late > 0 &&
+        Number(values.maxRebuys) > 0 &&
+        plural(Number(values.maxRebuys), 'rebuy'),
+      values.addOn === 'once' && 'add-on',
+    ),
+    prizes: join(
+      values.payouts.trim() ? `${values.payouts} %` : 'Automatic payouts',
+      values.bountyType === 'none'
+        ? 'no bounties'
+        : `${values.bountyType} bounties`,
+      values.currency,
+    ),
+    tables: join(
+      values.maxPlayers.trim()
+        ? `Up to ${plural(Number(values.maxPlayers), 'player')}`
+        : 'No player limit',
+      `${values.seatsPerTable} per table`,
+      values.signUpOpensAt !== '' && 'sign-up opens later',
+    ),
+    blinds: describeLevels(values.levels),
+    notes: values.description.trim() || 'None',
+  }
 }
 
 /** The names of every field whose value is plain text. */
@@ -60,7 +127,8 @@ export function TournamentForm({
   choices: Choices
 }) {
   const router = useRouter()
-  const [advanced, setAdvanced] = useState(id !== null)
+  const [open, setOpen] = useState<ReadonlySet<Group>>(new Set())
+  const [addingPlace, setAddingPlace] = useState(false)
   const [refused, setRefused] = useState(0)
   const formRef = useRef<HTMLFormElement>(null)
   // The button is at the end of a long form, and the error can be far above it.
@@ -86,8 +154,10 @@ export function TournamentForm({
               ? `Row ${issue.path[1] + 1}: ${issue.message}`
               : issue.message
         }
-        // Every field after the first few sits under More settings.
-        setAdvanced(true)
+        const wrong = Object.keys(fields).flatMap(
+          (field) => GROUP_OF[field as keyof Values] ?? [],
+        )
+        setOpen((before) => new Set([...before, ...wrong]))
         return { fields }
       },
     },
@@ -157,268 +227,273 @@ export function TournamentForm({
       lateRegLevels: null,
     })),
   ]
+  const summary = summaries(values)
+  const group = (key: Group) => ({
+    summary: summary[key],
+    open: open.has(key),
+    onToggle: (to: boolean) =>
+      setOpen((before) => {
+        if (before.has(key) === to) return before
+        const next = new Set(before)
+        if (to) next.add(key)
+        else next.delete(key)
+        return next
+      }),
+  })
   const sameLevels = (levels: Level[]) =>
     levels.length === values.levels.length &&
     levels.every((level, index) => isSameLevel(level, values.levels[index]))
 
   return (
-    <form
-      ref={formRef}
-      noValidate
-      className="grid max-w-3xl gap-8"
-      onSubmit={(event) => {
-        event.preventDefault()
-        void form.handleSubmit()
-      }}
-    >
-      <div className="grid gap-4 sm:grid-cols-2">
-        {text('name', 'Name', {
-          placeholder: 'Friday night poker',
-          className: 'sm:col-span-2',
-        })}
-        {text('startsAt', 'Starts', { type: 'datetime-local' })}
-        <SelectField
-          label="Place"
-          value={values.locationId}
-          onChange={(event) =>
-            form.setFieldValue('locationId', event.target.value)
-          }
-          hint={
-            locations.length === 0
-              ? 'Save places under Account to choose them here.'
-              : undefined
-          }
-        >
-          <option value="">Not set</option>
-          {locations.map((row) => (
-            <option key={row.id} value={row.id}>
-              {row.name}
-            </option>
-          ))}
-        </SelectField>
-        {text('buyIn', 'Buy-in', {
-          inputMode: 'decimal',
-          prefix: symbol,
-          disabled: started,
-          hint: '0 for a free game.',
-        })}
-        <SelectField
-          label="Who can see it"
-          value={values.visibility}
-          onChange={(event) =>
-            form.setFieldValue('visibility', event.target.value as Visibility)
-          }
-        >
-          {Object.entries(VISIBILITY_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-
-      <fieldset>
-        <legend className="font-title mb-2.5 text-lg">Pace</legend>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {structureOptions.map((option) => {
-            const chosen = sameLevels(option.levels)
-            return (
-              <label
-                key={option.id}
-                className={cn(
-                  'panel cursor-pointer bg-card p-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary',
-                  chosen && 'border-primary bg-primary-soft',
-                )}
-              >
-                <input
-                  type="radio"
-                  name="pace"
-                  className="sr-only"
-                  checked={chosen}
-                  onChange={() => {
-                    form.setFieldValue('levels', option.levels)
-                    if (option.lateRegLevels !== null) {
-                      form.setFieldValue(
-                        'lateRegLevels',
-                        String(option.lateRegLevels),
-                      )
-                    }
-                    if (option.startingStack !== null && !started) {
-                      form.setFieldValue(
-                        'startingStack',
-                        String(option.startingStack),
-                      )
-                    }
-                  }}
-                />
-                <span className="block font-semibold">{option.name}</span>
-                <span className={'text-muted-foreground'}>
-                  {option.summary}
-                </span>
-              </label>
-            )
-          })}
-        </div>
-      </fieldset>
-
-      <details
-        open={advanced}
-        onToggle={(event) => setAdvanced(event.currentTarget.open)}
-        className="group"
+    <>
+      <form
+        ref={formRef}
+        noValidate
+        className="grid max-w-3xl grid-cols-1 gap-8"
+        onSubmit={(event) => {
+          event.preventDefault()
+          void form.handleSubmit()
+        }}
       >
-        <summary className="font-title w-fit rounded-md text-lg">
-          More settings
-        </summary>
-        <div className="mt-4 grid gap-8">
-          <div className="grid gap-4 sm:grid-cols-2">
-            {text('startingStack', 'Starting stack', {
-              inputMode: 'numeric',
-              disabled: started,
-            })}
-            {text('maxPlayers', 'Player limit', {
-              inputMode: 'numeric',
-              placeholder: 'No limit',
-              hint: 'Later players join a waiting list.',
-            })}
-            {text('signUpOpensAt', 'Sign-up opens', {
-              type: 'datetime-local',
-              hint: 'Empty opens it right away.',
-            })}
-            {text('lateRegLevels', 'Late entry, in levels', {
-              inputMode: 'numeric',
-              hint: '0 means nobody can join once play starts.',
-            })}
-            {text('maxReentries', 'Re-entries per player', {
-              inputMode: 'numeric',
-              hint: 'Allowed while late entry is open.',
-            })}
-            {text('maxRebuys', 'Rebuys per player', {
-              inputMode: 'numeric',
-              hint: 'More chips without going out, while late entry is open. 0 for none.',
-            })}
-            {values.maxRebuys.trim() !== '0' && (
-              <>
-                {text('rebuyPrice', 'Rebuy price', {
-                  inputMode: 'decimal',
-                  prefix: symbol,
-                  placeholder: values.buyIn || '0',
-                  hint:
-                    values.bountyType === 'none'
-                      ? undefined
-                      : 'All of it goes to the prize pool, none to the bounty.',
-                })}
-                {text('rebuyChips', 'Rebuy chips', {
-                  inputMode: 'numeric',
-                  placeholder: values.startingStack,
-                })}
-              </>
-            )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          {text('name', 'Name', {
+            placeholder: 'Friday night poker',
+            className: 'sm:col-span-2',
+          })}
+          {text('startsAt', 'Starts', { type: 'datetime-local' })}
+          {choices.series.length > 0 && (
             <SelectField
-              label="Add-on"
-              value={values.addOn}
-              onChange={(event) =>
-                form.setFieldValue(
-                  'addOn',
-                  event.target.value as Values['addOn'],
+              label="Series"
+              value={values.seriesId}
+              onChange={(event) => {
+                form.setFieldValue('seriesId', event.target.value)
+                const chosen = choices.series.find(
+                  (row) => row.id === event.target.value,
                 )
-              }
-              hint="Extra chips, until one level after late entry closes."
+                if (chosen?.locationId && !values.locationId) {
+                  form.setFieldValue('locationId', chosen.locationId)
+                }
+              }}
             >
-              <option value="none">No add-on</option>
-              <option value="once">One per player</option>
-            </SelectField>
-            {values.addOn === 'once' && (
-              <>
-                {text('addOnPrice', 'Add-on price', {
-                  inputMode: 'decimal',
-                  prefix: symbol,
-                  placeholder: values.buyIn || '0',
-                })}
-                {text('addOnChips', 'Add-on chips', {
-                  inputMode: 'numeric',
-                  placeholder: values.startingStack,
-                })}
-              </>
-            )}
-            {text('seatsPerTable', 'Seats per table', { inputMode: 'numeric' })}
-            <SelectField
-              label="Currency"
-              value={values.currency}
-              disabled={started}
-              onChange={(event) =>
-                form.setFieldValue(
-                  'currency',
-                  event.target.value as Values['currency'],
-                )
-              }
-            >
-              {CURRENCIES.map((currency) => (
-                <option key={currency}>{currency}</option>
+              <option value="">None</option>
+              {choices.series.map((row) => (
+                <option key={row.id} value={row.id}>
+                  {row.name}
+                </option>
               ))}
             </SelectField>
-            <SelectField
-              label="Bounties"
-              value={values.bountyType}
-              disabled={started}
-              onChange={(event) =>
-                form.setFieldValue(
-                  'bountyType',
-                  event.target.value as Values['bountyType'],
-                )
-              }
-            >
-              <option value="none">No bounties</option>
-              <option value="fixed">Fixed: the full bounty per knockout</option>
-              <option value="progressive">
-                Progressive: half now, half on your head
+          )}
+          <SelectField
+            label="Place"
+            value={values.locationId}
+            onChange={(event) => {
+              if (event.target.value === NEW_PLACE) setAddingPlace(true)
+              else form.setFieldValue('locationId', event.target.value)
+            }}
+          >
+            <option value="">Not set</option>
+            {locations.map((row) => (
+              <option key={row.id} value={row.id}>
+                {row.name}
               </option>
-            </SelectField>
-            {values.bountyType !== 'none' &&
-              text('bounty', 'Bounty, out of the buy-in', {
-                inputMode: 'decimal',
-                prefix: symbol,
+            ))}
+            <option value={NEW_PLACE}>Add a new place…</option>
+          </SelectField>
+          {text('buyIn', 'Buy-in', {
+            inputMode: 'decimal',
+            prefix: symbol,
+            disabled: started,
+            hint: '0 for a free game.',
+          })}
+          <SelectField
+            label="Who can see it"
+            value={values.visibility}
+            onChange={(event) =>
+              form.setFieldValue('visibility', event.target.value as Visibility)
+            }
+          >
+            {Object.entries(VISIBILITY_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+
+        <fieldset>
+          <legend className="font-title mb-2.5 text-lg">Pace</legend>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {structureOptions.map((option) => {
+              const chosen = sameLevels(option.levels)
+              return (
+                <label
+                  key={option.id}
+                  className={cn(
+                    'panel cursor-pointer bg-card p-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary',
+                    chosen && 'border-primary bg-primary-soft',
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="pace"
+                    className="sr-only"
+                    checked={chosen}
+                    onChange={() => {
+                      form.setFieldValue('levels', option.levels)
+                      if (option.lateRegLevels !== null) {
+                        form.setFieldValue(
+                          'lateRegLevels',
+                          String(option.lateRegLevels),
+                        )
+                      }
+                      if (option.startingStack !== null && !started) {
+                        form.setFieldValue(
+                          'startingStack',
+                          String(option.startingStack),
+                        )
+                      }
+                    }}
+                  />
+                  <span className="block font-semibold">{option.name}</span>
+                  <span className={'text-muted-foreground'}>
+                    {option.summary}
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+        </fieldset>
+
+        <div className="rows">
+          <SettingsGroup title="Chips and rebuys" {...group('chips')}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {text('startingStack', 'Starting stack', {
+                inputMode: 'numeric',
                 disabled: started,
               })}
-            {text('payouts', 'Payouts in %', {
-              placeholder: 'Automatic',
-              hint: 'For example 50, 30, 20. Empty follows the number of entries.',
-            })}
-            {choices.series.length > 0 && (
+              {text('lateRegLevels', 'Late entry, in levels', {
+                inputMode: 'numeric',
+                hint: '0 means nobody can join once play starts.',
+              })}
+              {text('maxReentries', 'Re-entries per player', {
+                inputMode: 'numeric',
+                hint: 'Allowed while late entry is open.',
+              })}
+              {text('maxRebuys', 'Rebuys per player', {
+                inputMode: 'numeric',
+                hint: 'More chips without going out, while late entry is open. 0 for none.',
+              })}
+              {values.maxRebuys.trim() !== '0' && (
+                <>
+                  {text('rebuyPrice', 'Rebuy price', {
+                    inputMode: 'decimal',
+                    prefix: symbol,
+                    placeholder: values.buyIn || '0',
+                    hint:
+                      values.bountyType === 'none'
+                        ? undefined
+                        : 'All of it goes to the prize pool, none to the bounty.',
+                  })}
+                  {text('rebuyChips', 'Rebuy chips', {
+                    inputMode: 'numeric',
+                    placeholder: values.startingStack,
+                  })}
+                </>
+              )}
               <SelectField
-                label="Series"
-                value={values.seriesId}
-                onChange={(event) => {
-                  form.setFieldValue('seriesId', event.target.value)
-                  const chosen = choices.series.find(
-                    (row) => row.id === event.target.value,
+                label="Add-on"
+                value={values.addOn}
+                onChange={(event) =>
+                  form.setFieldValue(
+                    'addOn',
+                    event.target.value as Values['addOn'],
                   )
-                  if (chosen?.locationId && !values.locationId) {
-                    form.setFieldValue('locationId', chosen.locationId)
-                  }
-                }}
+                }
+                hint="Extra chips, until one level after late entry closes."
               >
-                <option value="">None</option>
-                {choices.series.map((row) => (
-                  <option key={row.id} value={row.id}>
-                    {row.name}
-                  </option>
+                <option value="none">No add-on</option>
+                <option value="once">One per player</option>
+              </SelectField>
+              {values.addOn === 'once' && (
+                <>
+                  {text('addOnPrice', 'Add-on price', {
+                    inputMode: 'decimal',
+                    prefix: symbol,
+                    placeholder: values.buyIn || '0',
+                  })}
+                  {text('addOnChips', 'Add-on chips', {
+                    inputMode: 'numeric',
+                    placeholder: values.startingStack,
+                  })}
+                </>
+              )}
+            </div>
+          </SettingsGroup>
+          <SettingsGroup title="Prizes" {...group('prizes')}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField
+                label="Bounties"
+                value={values.bountyType}
+                disabled={started}
+                onChange={(event) =>
+                  form.setFieldValue(
+                    'bountyType',
+                    event.target.value as Values['bountyType'],
+                  )
+                }
+              >
+                <option value="none">No bounties</option>
+                <option value="fixed">
+                  Fixed: the full bounty per knockout
+                </option>
+                <option value="progressive">
+                  Progressive: half now, half on your head
+                </option>
+              </SelectField>
+              {values.bountyType !== 'none' &&
+                text('bounty', 'Bounty, out of the buy-in', {
+                  inputMode: 'decimal',
+                  prefix: symbol,
+                  disabled: started,
+                })}
+              {text('payouts', 'Payouts in %', {
+                placeholder: 'Automatic',
+                hint: 'For example 50, 30, 20. Empty follows the number of entries.',
+              })}
+              <SelectField
+                label="Currency"
+                value={values.currency}
+                disabled={started}
+                onChange={(event) =>
+                  form.setFieldValue(
+                    'currency',
+                    event.target.value as Values['currency'],
+                  )
+                }
+              >
+                {CURRENCIES.map((currency) => (
+                  <option key={currency}>{currency}</option>
                 ))}
               </SelectField>
-            )}
-            <form.Field name="description">
-              {(field) => (
-                <TextAreaField
-                  className="sm:col-span-2"
-                  label="Notes for players"
-                  value={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                  error={field.state.meta.errors[0]?.toString()}
-                />
-              )}
-            </form.Field>
-          </div>
-          <div>
-            <h3 className="mb-2 font-semibold">Blind levels</h3>
+            </div>
+          </SettingsGroup>
+          <SettingsGroup title="Tables" {...group('tables')}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {text('maxPlayers', 'Player limit', {
+                inputMode: 'numeric',
+                placeholder: 'No limit',
+                hint: 'Later players join a waiting list.',
+              })}
+              {text('signUpOpensAt', 'Sign-up opens', {
+                type: 'datetime-local',
+                hint: 'Empty opens it right away.',
+              })}
+              {text('seatsPerTable', 'Seats per table', {
+                inputMode: 'numeric',
+              })}
+            </div>
+          </SettingsGroup>
+          <SettingsGroup title="Blinds" {...group('blinds')}>
             <LevelEditor
               levels={values.levels}
               onChange={(levels) => form.setFieldValue('levels', levels)}
@@ -430,22 +505,83 @@ export function TournamentForm({
             >
               {levelsError?.toString()}
             </p>
-          </div>
+          </SettingsGroup>
+          <SettingsGroup title="Notes for players" {...group('notes')}>
+            <form.Field name="description">
+              {(field) => (
+                <TextAreaField
+                  className="sm:col-span-2"
+                  label="Notes for players"
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  error={field.state.meta.errors[0]?.toString()}
+                />
+              )}
+            </form.Field>
+          </SettingsGroup>
         </div>
-      </details>
 
-      <form.Subscribe selector={(state) => state.isSubmitting}>
-        {(submitting) => (
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full sm:w-fit"
-            disabled={submitting}
-          >
-            {id ? 'Save changes' : 'Create game'}
-          </Button>
-        )}
-      </form.Subscribe>
-    </form>
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(submitting) => (
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full sm:w-fit"
+              disabled={submitting}
+            >
+              {id ? 'Save changes' : 'Create game'}
+            </Button>
+          )}
+        </form.Subscribe>
+      </form>
+      {/* Outside the form: saving a place must not save the game. */}
+      <Dialog
+        open={addingPlace}
+        onOpenChange={setAddingPlace}
+        title="New place"
+        description="It is saved under Account, for your next games."
+      >
+        <PlaceForm
+          place={null}
+          onDone={(saved) => {
+            if (saved) form.setFieldValue('locationId', saved.id)
+            setAddingPlace(false)
+          }}
+        />
+      </Dialog>
+    </>
+  )
+}
+
+function SettingsGroup({
+  title,
+  summary,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string
+  summary: string
+  open: boolean
+  onToggle: (open: boolean) => void
+  children: ReactNode
+}) {
+  return (
+    <details
+      open={open}
+      onToggle={(event) => onToggle(event.currentTarget.open)}
+      className="group"
+    >
+      <summary className="flex min-h-16 cursor-pointer list-none items-center gap-4 py-2.5 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="font-title block text-lg">{title}</span>
+          <span className="block truncate text-muted-foreground group-open:hidden">
+            {summary}
+          </span>
+        </span>
+        <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="pt-2 pb-6">{children}</div>
+    </details>
   )
 }

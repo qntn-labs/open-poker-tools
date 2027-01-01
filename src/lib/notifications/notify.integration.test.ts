@@ -12,6 +12,7 @@ import {
   joinSeries,
 } from '#/lib/series/series.server'
 import * as manage from '#/lib/tournaments/manage.server'
+import * as people from '#/lib/tournaments/people.server'
 import { createGame, createUser, tournamentValues } from '#/test/fixtures'
 import * as notify from './notify.server'
 import { setAlert, subscribe } from './push.server'
@@ -190,7 +191,7 @@ it('tells everyone who is coming that a game is called off', async () => {
 
   const [late, first] = [await createUser('late'), await createUser('first')]
   await expect(manage.register(db, late, id)).rejects.toThrow('canceled')
-  await expect(manage.addGuest(db, host, id, first.username)).rejects.toThrow(
+  await expect(people.addGuest(db, host, id, first.username)).rejects.toThrow(
     'canceled',
   )
 })

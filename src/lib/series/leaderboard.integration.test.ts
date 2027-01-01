@@ -3,6 +3,7 @@ import { db } from '#/db'
 import type { Viewer } from '#/lib/auth/viewer'
 import * as live from '#/lib/tournaments/live.server'
 import * as manage from '#/lib/tournaments/manage.server'
+import * as people from '#/lib/tournaments/people.server'
 import type { Visibility } from '#/lib/tournaments/permissions'
 import { createGame, createUser } from '#/test/fixtures'
 import {
@@ -22,7 +23,7 @@ async function play(
   const id = await createGame(host, { seriesId, visibility })
   const players: string[] = []
   for (const name of names) {
-    const { id: playerId } = await manage.addGuest(db, host, id, name)
+    const { id: playerId } = await people.addGuest(db, host, id, name)
     await live.buyIn(db, host, playerId)
     players.push(playerId)
   }

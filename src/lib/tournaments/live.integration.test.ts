@@ -6,6 +6,7 @@ import type { Viewer } from '#/lib/auth/viewer'
 import { createGame, createUser, tournamentValues } from '#/test/fixtures'
 import * as live from './live.server'
 import * as manage from './manage.server'
+import * as people from './people.server'
 import type { TournamentValues } from './schemas'
 import { getTournamentPage } from './view.server'
 
@@ -20,7 +21,7 @@ async function startGame(overrides?: Partial<TournamentValues>) {
   const id = await createGame(host, overrides)
   const players: Record<string, string> = {}
   for (const name of ['Ann', 'Bo', 'Cy', 'Di']) {
-    const player = await manage.addGuest(db, host, id, name)
+    const player = await people.addGuest(db, host, id, name)
     await live.buyIn(db, host, player.id)
     players[name] = player.id
   }
@@ -141,13 +142,13 @@ it('needs two players to start', async () => {
 
 it('fills the last seat once and gives a freed seat to the waiting list', async () => {
   const id = await createGame(host, { maxPlayers: 2 })
-  const people = await Promise.all([1, 2, 3, 4].map(() => createUser('p')))
+  const friends = await Promise.all([1, 2, 3, 4].map(() => createUser('p')))
   const joined = await Promise.all(
-    people.map((person) => manage.register(db, person, id)),
+    friends.map((person) => manage.register(db, person, id)),
   )
   expect(joined.filter((row) => row.status === 'registered')).toHaveLength(2)
 
-  const seated = people[joined.findIndex((row) => row.status === 'registered')]
+  const seated = friends[joined.findIndex((row) => row.status === 'registered')]
   if (seated) await manage.unregister(db, seated, id)
   expect((await getTournamentPage(db, host, id)).counts).toMatchObject({
     registered: 2,
@@ -492,7 +493,7 @@ it('moves the game to the day it is played, only when asked', async () => {
   const startsAt = async (playedNow: boolean) => {
     const id = await createGame(host, { startsAt: planned })
     for (const name of ['Ann', 'Bo']) {
-      const player = await manage.addGuest(db, host, id, name)
+      const player = await people.addGuest(db, host, id, name)
       await live.buyIn(db, host, player.id)
     }
     await live.controlClock(db, host, id, { type: 'start', playedNow })

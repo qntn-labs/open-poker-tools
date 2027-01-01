@@ -1,6 +1,6 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
-import { PageHeader } from '#/components/layout/app-shell'
+import { CardTools, PageHeader } from '#/components/layout/app-shell'
 import { PlayingCard } from '#/components/poker/playing-card'
 import { Button } from '#/components/ui/button'
 import { LocalTime } from '#/components/ui/local-time'
@@ -15,6 +15,7 @@ export function HandsPage() {
   const hands = route.useLoaderData()
   return (
     <>
+      <CardTools />
       <PageHeader
         title="Your hands"
         intro="Write down a hand while you still remember it, and watch it again later."

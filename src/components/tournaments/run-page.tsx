@@ -21,15 +21,13 @@ import { useAction } from '#/hooks/use-action'
 import { useClock } from '#/hooks/use-clock'
 import { useHydrated } from '#/hooks/use-hydrated'
 import { useLive } from '#/hooks/use-live'
-import { formatChips, formatMoney, ordinal, plural } from '#/lib/format'
+import { formatMoney, ordinal, plural } from '#/lib/format'
 import { formatClock, isAnotherDay } from '#/lib/tournaments/clock'
 import type { ClockAction } from '#/lib/tournaments/clock'
 import { levelNumber } from '#/lib/tournaments/levels'
-import type { Level } from '#/lib/tournaments/levels'
 import { purchaseProblem, PURCHASE_KINDS } from '#/lib/tournaments/purchases'
 import type { PurchaseKind } from '#/lib/tournaments/purchases'
 import {
-  addGuest,
   admitFromWaitlist,
   buyChips,
   buyIn,
@@ -46,18 +44,11 @@ import {
 import type { FieldPlayer, TournamentPage } from '#/lib/tournaments/view.server'
 import { cn } from '#/lib/utils'
 import { DealButton } from './deal'
-import { purchaseText } from './money'
+import { levelText, purchaseText, Totals } from './game-figures'
+import { AddPlayer, Doubles } from './people'
 import { SeatingControls, seatText } from './seating'
-import { UsernameForm } from './tournament-page'
 
 const route = getRouteApi('/_app/tournaments/$id/run')
-
-function levelText(level: Level | undefined) {
-  if (!level) return 'Nothing: this is the last level'
-  if (level.kind === 'break') return `${level.minutes} minute break`
-  const blinds = `${formatChips(level.smallBlind)} / ${formatChips(level.bigBlind)}`
-  return level.ante ? `${blinds}, ante ${formatChips(level.ante)}` : blinds
-}
 
 const PURCHASE_LABELS: Record<PurchaseKind, string> = {
   rebuy: 'Rebuy',
@@ -192,6 +183,8 @@ export function RunPage() {
 
       {!winner && <SeatingControls page={page} />}
 
+      <Doubles players={players} />
+
       {playing.length > 0 && (
         <Section
           title={
@@ -286,17 +279,12 @@ export function RunPage() {
             ) : (
               players.length === 0 && (
                 <Empty>
-                  Share the game link, or add players without an account below.
+                  Share the game link, or add players by name below.
                 </Empty>
               )
             )}
             {canBuyIn ? (
-              <UsernameForm
-                label="Add a guest by name"
-                action="Add"
-                disabled={pending}
-                onSubmit={(name) => run(() => addGuest({ data: { id, name } }))}
-              />
+              <AddPlayer id={id} players={players} />
             ) : (
               <p className="text-muted-foreground">Late entry is closed.</p>
             )}
@@ -679,33 +667,6 @@ function ClockPanel({
         </div>
       </Dialog>
     </div>
-  )
-}
-
-function Totals({ page }: { page: TournamentPage }) {
-  const { counts, tournament } = page
-  const items: Array<[string, string]> = [
-    ['Left', `${counts.playing} of ${counts.entries}`],
-    [
-      'Average stack',
-      formatChips(Math.round(page.chipsInPlay / Math.max(1, counts.playing))),
-    ],
-    [
-      'Prize pool',
-      page.poolCents
-        ? formatMoney(page.poolCents, tournament.currency)
-        : 'None',
-    ],
-  ]
-  return (
-    <dl className="grid grid-cols-3 gap-4 border-b border-rule pb-4">
-      {items.map(([term, value]) => (
-        <div key={term}>
-          <dt className="text-sm text-muted-foreground">{term}</dt>
-          <dd className="font-semibold">{value}</dd>
-        </div>
-      ))}
-    </dl>
   )
 }
 
