@@ -1,0 +1,378 @@
+import { useForm, useStore } from '@tanstack/react-form'
+import { useRouter } from '@tanstack/react-router'
+import { useState } from 'react'
+import { sileo } from 'sileo'
+import { Button } from '#/components/ui/button'
+import { SelectField, TextAreaField, TextField } from '#/components/ui/field'
+import { errorMessage } from '#/lib/errors'
+import { currencySymbol } from '#/lib/format'
+import { FIELD_OF, toInput } from '#/lib/tournaments/form'
+import type { TournamentForm as Values } from '#/lib/tournaments/form'
+import { levelNumber, PRESETS } from '#/lib/tournaments/levels'
+import type { Level } from '#/lib/tournaments/levels'
+import type { Visibility } from '#/lib/tournaments/permissions'
+import { CURRENCIES, tournamentSchema } from '#/lib/tournaments/schemas'
+import type { TournamentInput } from '#/lib/tournaments/schemas'
+import { saveTournament } from '#/lib/tournaments/tournaments.functions'
+import { cn } from '#/lib/utils'
+import { LevelEditor } from './level-editor'
+
+export const VISIBILITY_LABELS: Record<Visibility, string> = {
+  public: 'Public: listed for everyone',
+  unlisted: 'Unlisted: anyone with the link',
+  private: 'Private: only people you invite',
+}
+
+type Choices = {
+  locations: Array<{ id: string; name: string }>
+  series: Array<{
+    id: string
+    name: string
+    locationId: string | null
+    locationName: string | null
+  }>
+  structures: Array<{ id: string; name: string; levels: Level[] }>
+}
+
+/** The names of every field whose value is plain text. */
+type TextName = {
+  [Key in keyof Values]: Values[Key] extends string ? Key : never
+}[keyof Values]
+
+export function describeLevels(levels: Level[]) {
+  const minutes = levels.reduce((sum, level) => sum + level.minutes, 0)
+  const count = levelNumber(levels, levels.length - 1)
+  return `${count} levels, up to ${Math.round(minutes / 6) / 10} hours`
+}
+
+export function TournamentForm({
+  id,
+  initial,
+  started,
+  choices,
+}: {
+  id: string | null
+  initial: Values
+  started: boolean
+  choices: Choices
+}) {
+  const router = useRouter()
+  const [advanced, setAdvanced] = useState(id !== null)
+  const form = useForm({
+    defaultValues: initial,
+    validators: {
+      onSubmit: ({ value }) => {
+        const parsed = tournamentSchema.safeParse(toInput(value))
+        if (parsed.success) return undefined
+        const fields: Record<string, string> = {}
+        for (const issue of parsed.error.issues) {
+          const key = issue.path[0] as keyof TournamentInput
+          fields[FIELD_OF[key] ?? key] ??=
+            key === 'levels' && typeof issue.path[1] === 'number'
+              ? `Row ${issue.path[1] + 1}: ${issue.message}`
+              : issue.message
+        }
+        // Every field after the first few sits under More settings.
+        setAdvanced(true)
+        return { fields }
+      },
+    },
+    onSubmit: async ({ value }) => {
+      try {
+        const saved = await saveTournament({
+          data: { id, values: toInput(value) },
+        })
+        await router.invalidate()
+        await router.navigate({
+          to: '/tournaments/$id',
+          params: { id: saved.id },
+        })
+      } catch (error) {
+        sileo.error({ title: errorMessage(error) })
+      }
+    },
+  })
+  const values = useStore(form.store, (state) => state.values)
+  const levelsError = useStore(
+    form.store,
+    (state) => state.fieldMeta.levels?.errors[0],
+  )
+  const symbol = currencySymbol(values.currency)
+  const series = choices.series.find((row) => row.id === values.seriesId)
+  const locations =
+    series?.locationId &&
+    !choices.locations.some((row) => row.id === series.locationId)
+      ? [
+          ...choices.locations,
+          {
+            id: series.locationId,
+            name: series.locationName ?? 'Series place',
+          },
+        ]
+      : choices.locations
+
+  const text = (
+    name: TextName,
+    label: string,
+    props: Partial<React.ComponentProps<typeof TextField>> = {},
+  ) => (
+    <form.Field name={name}>
+      {(field) => (
+        <TextField
+          label={label}
+          value={field.state.value}
+          onBlur={field.handleBlur}
+          onChange={(event) => field.handleChange(event.target.value)}
+          error={field.state.meta.errors[0]?.toString()}
+          {...props}
+        />
+      )}
+    </form.Field>
+  )
+
+  const structureOptions = [
+    ...PRESETS,
+    ...choices.structures.map((structure) => ({
+      ...structure,
+      summary: describeLevels(structure.levels),
+      startingStack: null,
+      lateRegLevels: null,
+    })),
+  ]
+  const sameLevels = (levels: Level[]) =>
+    JSON.stringify(levels) === JSON.stringify(values.levels)
+
+  return (
+    <form
+      noValidate
+      className="grid max-w-3xl gap-8"
+      onSubmit={(event) => {
+        event.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        {text('name', 'Name', {
+          placeholder: 'Friday night poker',
+          className: 'sm:col-span-2',
+        })}
+        {text('startsAt', 'Starts', { type: 'datetime-local' })}
+        <SelectField
+          label="Place"
+          value={values.locationId}
+          onChange={(event) =>
+            form.setFieldValue('locationId', event.target.value)
+          }
+          hint={
+            locations.length === 0
+              ? 'Save places under Account to choose them here.'
+              : undefined
+          }
+        >
+          <option value="">Not set</option>
+          {locations.map((row) => (
+            <option key={row.id} value={row.id}>
+              {row.name}
+            </option>
+          ))}
+        </SelectField>
+        {text('buyIn', 'Buy-in', {
+          inputMode: 'decimal',
+          prefix: symbol,
+          disabled: started,
+          hint: '0 for a free game.',
+        })}
+        <SelectField
+          label="Who can see it"
+          value={values.visibility}
+          onChange={(event) =>
+            form.setFieldValue('visibility', event.target.value as Visibility)
+          }
+        >
+          {Object.entries(VISIBILITY_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+
+      <fieldset>
+        <legend className="font-title mb-2.5 text-lg">Pace</legend>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {structureOptions.map((option) => {
+            const chosen = sameLevels(option.levels)
+            return (
+              <label
+                key={option.id}
+                className={cn(
+                  'panel cursor-pointer bg-card p-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary',
+                  chosen && 'border-primary bg-primary-soft',
+                )}
+              >
+                <input
+                  type="radio"
+                  name="pace"
+                  className="sr-only"
+                  checked={chosen}
+                  onChange={() => {
+                    form.setFieldValue('levels', option.levels)
+                    if (option.lateRegLevels !== null) {
+                      form.setFieldValue(
+                        'lateRegLevels',
+                        String(option.lateRegLevels),
+                      )
+                    }
+                    if (option.startingStack !== null && !started) {
+                      form.setFieldValue(
+                        'startingStack',
+                        String(option.startingStack),
+                      )
+                    }
+                  }}
+                />
+                <span className="block font-semibold">{option.name}</span>
+                <span className={'text-muted-foreground'}>
+                  {option.summary}
+                </span>
+              </label>
+            )
+          })}
+        </div>
+      </fieldset>
+
+      <details
+        open={advanced}
+        onToggle={(event) => setAdvanced(event.currentTarget.open)}
+        className="group"
+      >
+        <summary className="font-title w-fit rounded-md text-lg">
+          More settings
+        </summary>
+        <div className="mt-4 grid gap-8">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {text('startingStack', 'Starting stack', {
+              inputMode: 'numeric',
+              disabled: started,
+            })}
+            {text('maxPlayers', 'Player limit', {
+              inputMode: 'numeric',
+              placeholder: 'No limit',
+              hint: 'Later players join a waiting list.',
+            })}
+            {text('lateRegLevels', 'Late sign-up, in levels', {
+              inputMode: 'numeric',
+              hint: '0 closes sign-up when play starts.',
+            })}
+            {text('maxReentries', 'Re-entries per player', {
+              inputMode: 'numeric',
+              hint: 'Allowed while late sign-up is open.',
+            })}
+            {text('seatsPerTable', 'Seats per table', { inputMode: 'numeric' })}
+            <SelectField
+              label="Currency"
+              value={values.currency}
+              disabled={started}
+              onChange={(event) =>
+                form.setFieldValue(
+                  'currency',
+                  event.target.value as Values['currency'],
+                )
+              }
+            >
+              {CURRENCIES.map((currency) => (
+                <option key={currency}>{currency}</option>
+              ))}
+            </SelectField>
+            <SelectField
+              label="Bounties"
+              value={values.bountyType}
+              disabled={started}
+              onChange={(event) =>
+                form.setFieldValue(
+                  'bountyType',
+                  event.target.value as Values['bountyType'],
+                )
+              }
+            >
+              <option value="none">No bounties</option>
+              <option value="fixed">Fixed: the full bounty per knockout</option>
+              <option value="progressive">
+                Progressive: half now, half on your head
+              </option>
+            </SelectField>
+            {values.bountyType !== 'none' &&
+              text('bounty', 'Bounty, out of the buy-in', {
+                inputMode: 'decimal',
+                prefix: symbol,
+                disabled: started,
+              })}
+            {text('payouts', 'Payouts in %', {
+              placeholder: 'Automatic',
+              hint: 'For example 50, 30, 20. Empty follows the number of entries.',
+            })}
+            {choices.series.length > 0 && (
+              <SelectField
+                label="Series"
+                value={values.seriesId}
+                onChange={(event) => {
+                  form.setFieldValue('seriesId', event.target.value)
+                  const chosen = choices.series.find(
+                    (row) => row.id === event.target.value,
+                  )
+                  if (chosen?.locationId && !values.locationId) {
+                    form.setFieldValue('locationId', chosen.locationId)
+                  }
+                }}
+              >
+                <option value="">None</option>
+                {choices.series.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.name}
+                  </option>
+                ))}
+              </SelectField>
+            )}
+            <form.Field name="description">
+              {(field) => (
+                <TextAreaField
+                  className="sm:col-span-2"
+                  label="Notes for players"
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  error={field.state.meta.errors[0]?.toString()}
+                />
+              )}
+            </form.Field>
+          </div>
+          <div>
+            <h3 className="mb-2 font-semibold">Blind levels</h3>
+            <LevelEditor
+              levels={values.levels}
+              onChange={(levels) => form.setFieldValue('levels', levels)}
+            />
+            <p
+              role="alert"
+              className="mt-2 font-medium text-danger empty:hidden"
+            >
+              {levelsError?.toString()}
+            </p>
+          </div>
+        </div>
+      </details>
+
+      <form.Subscribe selector={(state) => state.isSubmitting}>
+        {(submitting) => (
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full sm:w-fit"
+            disabled={submitting}
+          >
+            {id ? 'Save changes' : 'Create tournament'}
+          </Button>
+        )}
+      </form.Subscribe>
+    </form>
+  )
+}

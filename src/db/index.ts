@@ -1,21 +1,11 @@
-import { drizzle, NeonDatabase } from 'drizzle-orm/neon-serverless';
+import '@tanstack/react-start/server-only'
+import { drizzle } from 'drizzle-orm/postgres-js'
+import postgres from 'postgres'
+import { env } from '#/env'
 
-import { Pool } from '@neondatabase/serverless';
+const client = postgres(env.DATABASE_URL, { max: 10 })
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+export const db = drizzle({ client })
 
-declare global {
-  var cachedDrizzle: NeonDatabase;
-}
-let drizzleDb: NeonDatabase;
-
-if (process.env.NODE_ENV === 'production') {
-  drizzleDb = drizzle(pool);
-} else {
-  if (!global.cachedDrizzle) {
-    global.cachedDrizzle = drizzle(pool);
-  }
-  drizzleDb = global.cachedDrizzle;
-}
-
-export const db = drizzleDb;
+export type Db = typeof db
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]

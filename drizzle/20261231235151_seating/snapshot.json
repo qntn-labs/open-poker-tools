@@ -1,0 +1,89 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ea1593b4-a833-41ab-b412-d81bf7031b52",
+  "prevIds": ["30225829-89d8-4e38-9efa-260d7a4049e8"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "entries", "table_number"],
+      "writes": [
+        "s|col|public.entries.table_number",
+        "n|col|public.entries.table_number",
+        "e|col|public.entries.table_number"
+      ],
+      "reads": ["n|tbl|public.entries", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "entries", "seat_number"],
+      "writes": [
+        "s|col|public.entries.seat_number",
+        "n|col|public.entries.seat_number",
+        "e|col|public.entries.seat_number"
+      ],
+      "reads": ["n|tbl|public.entries", "n|sch|public"]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": ["table", "public", "entries"],
+      "writes": [
+        "s|ck|public.entries.entries_whole_seat",
+        "n|ck|public.entries.entries_whole_seat",
+        "e|ck|public.entries.entries_whole_seat",
+        "n|con|public.entries.entries_whole_seat"
+      ],
+      "reads": [
+        "n|tbl|public.entries",
+        "n|sch|public",
+        "n|col|public.entries.table_number",
+        "n|col|public.entries.seat_number"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "entries",
+        "name": "table_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "entries",
+        "name": "seat_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "entries",
+        "name": "entries_whole_seat",
+        "value": "num_nulls(\"table_number\", \"seat_number\") in (0, 2)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

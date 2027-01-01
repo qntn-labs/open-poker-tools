@@ -1,0 +1,161 @@
+import { expect, test } from '@playwright/test'
+import {
+  expectNoSidewaysScroll,
+  newPerson,
+  ready,
+  shot,
+  signUp,
+} from './helpers'
+
+test('an evening of poker, run from a phone and shown on a TV', async ({
+  browser,
+}) => {
+  const host = await newPerson(browser)
+  await signUp(host, 'host')
+
+  await host.goto('/tournaments/new')
+  await ready(host)
+  await host.getByLabel('Name', { exact: true }).fill('Friday night poker')
+  await host.getByText('More settings').click()
+  await host.getByLabel('Seats per table').fill('3')
+  await host.getByLabel('Bounties').selectOption('fixed')
+  await host.getByLabel('Bounty, out of the buy-in').fill('5')
+  await host.getByRole('button', { name: 'Create tournament' }).click()
+  await expect(
+    host.getByRole('heading', { name: 'Friday night poker' }),
+  ).toBeVisible()
+  const link = host.url()
+  await expect(host.getByRole('cell', { name: 'Break' }).first()).toBeVisible()
+  await shot(host, 'planned')
+
+  // A friend follows the link, creates an account and registers.
+  const friend = await newPerson(browser)
+  const friendName = await signUp(friend, 'friend')
+  await friend.goto(link)
+  await ready(friend)
+  await friend.getByRole('button', { name: 'Join this game' }).click()
+  await expect(
+    friend.getByRole('button', { name: 'Leave this game' }),
+  ).toBeVisible()
+  await expect(friend.getByRole('link', { name: 'Run the game' })).toBeHidden()
+
+  await host.getByRole('link', { name: 'Run the game' }).click()
+  for (const guest of ['Ana', 'Bruno', 'Chloe', 'Dries']) {
+    await host.getByPlaceholder('Add a guest by name').fill(guest)
+    await host.getByRole('button', { name: 'Add', exact: true }).click()
+    await expect(
+      host.getByRole('button', { name: `${guest} buys in` }),
+    ).toBeVisible()
+  }
+  for (const name of [friendName, 'Ana', 'Bruno', 'Chloe', 'Dries'])
+    await host.getByRole('button', { name: `${name} buys in` }).click()
+  await host.getByRole('button', { name: 'Draw seats' }).click()
+  await expect(host.getByText('Tables', { exact: true })).toBeVisible()
+  await friend.reload()
+  await expect(
+    friend.getByText(/^Table [12], seat [1-3]$/).filter({ visible: true }),
+  ).toBeVisible()
+  await host.getByRole('button', { name: 'Start' }).click()
+  await expect(host.getByRole('button', { name: 'Pause' })).toBeVisible()
+
+  // The TV needs no account, only the code.
+  const code = await host.locator('a[href^="/tv/"]').innerText()
+  const tv = await newPerson(browser, {
+    viewport: { width: 1920, height: 1080 },
+  })
+  await tv.goto('/tv')
+  await ready(tv)
+  await tv.getByRole('textbox').fill(code.trim())
+  await tv.keyboard.press('Enter')
+  await expect(tv.getByText('25 / 50').first()).toBeVisible()
+  await expect(tv.getByText('5 of 5')).toBeVisible()
+  await expect(tv.getByRole('timer')).toHaveText(/^19:/)
+  await shot(tv, 'tv')
+  await expectNoSidewaysScroll(tv)
+
+  const knockOut = async (name: string, by: string) => {
+    await host
+      .getByRole('button', { name: `${name} is out`, exact: true })
+      .click()
+    await host.getByRole('dialog').getByRole('button', { name: by }).click()
+    await expect(host.getByRole('dialog')).toBeHidden()
+  }
+  await host.getByRole('button', { name: 'Bruno is out' }).click()
+  await shot(host, 'knockout')
+  await host.getByRole('dialog').getByRole('button', { name: 'Ana' }).click()
+  await expect(tv.getByText('4 of 5')).toBeVisible()
+
+  // A mistake is one tap to undo, and the TV follows.
+  await host.getByRole('button', { name: 'Undo: Bruno is out' }).click()
+  await expect(tv.getByText('5 of 5')).toBeVisible()
+
+  await knockOut('Bruno', 'Ana')
+  await host.getByRole('button', { name: 'Bruno re-enters' }).click()
+  await expect(tv.getByText('5 of 6')).toBeVisible()
+  await host.getByRole('button', { name: 'Next level' }).click()
+  await expect(tv.getByText('Level 2').first()).toBeVisible()
+
+  // Seats are drawn at random. One player out at each table leaves two tables
+  // with three players, whatever the draw was.
+  const tableOf = async (name: string) =>
+    (
+      await host
+        .getByRole('listitem')
+        .filter({ has: host.getByText(name, { exact: true }) })
+        .innerText()
+    ).match(/Table (\d)/)?.[1]
+  const brunosTable = await tableOf('Bruno')
+  const others = [friendName, 'Chloe', 'Dries']
+  const tables = await Promise.all(others.map(tableOf))
+  const [second = ''] = others.filter((_, i) => tables[i] !== brunosTable)
+  const [third = '', fourth = ''] = others.filter((name) => name !== second)
+  await knockOut('Bruno', 'Ana')
+  await knockOut(second, 'Ana')
+  await friend.reload()
+  await expect(friend.getByRole('cell', { name: 'Now' })).toBeVisible()
+  await shot(friend, 'live')
+  await shot(host, 'run')
+  await expectNoSidewaysScroll(host)
+  // Three players fit on one table, so the other one is broken up.
+  await expect(host.getByText(/^Break table/)).toBeVisible()
+  await shot(host, 'break')
+  await host.getByRole('button', { name: 'Move everyone' }).click()
+  await expect(host.getByText(/^Break table/)).toBeHidden()
+  await host.getByText('Tables', { exact: true }).click()
+  await host.getByRole('button', { name: /^Move Ana/ }).click()
+  await shot(host, 'move')
+  await host.getByRole('button', { name: `Swap with ${third}` }).click()
+  await expect(host.getByRole('dialog')).toBeHidden()
+
+  await knockOut(third, 'Ana')
+  await knockOut(fourth, 'Ana')
+
+  await expect(host.getByText('Ana wins')).toBeVisible()
+  await shot(host, 'winner')
+  await host.getByRole('button', { name: 'Finish and save' }).click()
+  await expect(host.getByText('This game is finished')).toBeVisible()
+  await expect(tv.getByText('Game over')).toBeVisible()
+
+  // The friend sees the result on their own phone.
+  await friend.reload()
+  await expect(friend.getByRole('heading', { name: 'Results' })).toBeVisible()
+  await shot(friend, 'results')
+  await expectNoSidewaysScroll(friend)
+})
+
+test('a private tournament does not exist for others', async ({ browser }) => {
+  const host = await newPerson(browser)
+  await signUp(host, 'host')
+  await host.goto('/tournaments/new')
+  await ready(host)
+  await host.getByLabel('Name', { exact: true }).fill('Secret game')
+  await host.getByLabel('Who can see it').selectOption('private')
+  await host.getByRole('button', { name: 'Create tournament' }).click()
+  await expect(host.getByRole('heading', { name: 'Secret game' })).toBeVisible()
+
+  const stranger = await newPerson(browser)
+  const response = await stranger.goto(host.url())
+  expect(response?.status()).toBe(404)
+  await expect(stranger.getByText('Secret game')).toBeHidden()
+  expect((await stranger.goto('/admin/users'))?.status()).toBe(404)
+})

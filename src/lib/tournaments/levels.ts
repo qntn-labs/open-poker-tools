@@ -1,0 +1,137 @@
+import { z } from 'zod'
+
+const minutes = z.number().int().min(1).max(240)
+const chips = z.number().int().min(0).max(100_000_000)
+
+const levelSchema = z.discriminatedUnion('kind', [
+  z
+    .object({
+      kind: z.literal('blinds'),
+      smallBlind: chips.min(1, 'Enter a small blind'),
+      bigBlind: chips.min(1, 'Enter a big blind'),
+      ante: chips,
+      minutes,
+    })
+    .refine((level) => level.bigBlind >= level.smallBlind, {
+      message: 'The big blind cannot be lower than the small blind',
+      path: ['bigBlind'],
+    }),
+  z.object({ kind: z.literal('break'), minutes }),
+])
+
+export const levelsSchema = z
+  .array(levelSchema)
+  .min(1, 'Add at least one level')
+  .max(100)
+  .refine((levels) => levels[0]?.kind !== 'break', {
+    message: 'The first level cannot be a break',
+  })
+
+export type Level = z.infer<typeof levelSchema>
+
+/** The number players see: breaks do not count, and keep the level before. */
+export function levelNumber(levels: Level[], index: number) {
+  return levels.slice(0, index + 1).filter((level) => level.kind === 'blinds')
+    .length
+}
+
+const BLINDS: Array<[number, number]> = [
+  [25, 50],
+  [50, 100],
+  [75, 150],
+  [100, 200],
+  [150, 300],
+  [200, 400],
+  [300, 600],
+  [400, 800],
+  [500, 1000],
+  [700, 1400],
+  [1000, 2000],
+  [1500, 3000],
+  [2000, 4000],
+  [3000, 6000],
+  [4000, 8000],
+  [6000, 12_000],
+  [8000, 16_000],
+  [10_000, 20_000],
+  [15_000, 30_000],
+  [20_000, 40_000],
+]
+
+function buildLevels(options: {
+  from: number
+  count: number
+  minutes: number
+  breakEvery: number
+  anteFrom: number
+}): Level[] {
+  return BLINDS.slice(options.from, options.from + options.count).flatMap(
+    ([smallBlind, bigBlind], index): Level[] => {
+      const level: Level = {
+        kind: 'blinds',
+        smallBlind,
+        bigBlind,
+        // One ante for the table, paid by the big blind.
+        ante: index >= options.anteFrom ? bigBlind : 0,
+        minutes: options.minutes,
+      }
+      const breakAfter =
+        (index + 1) % options.breakEvery === 0 && index + 1 < options.count
+      return breakAfter ? [level, { kind: 'break', minutes: 10 }] : [level]
+    },
+  )
+}
+
+export type Preset = {
+  id: string
+  name: string
+  summary: string
+  startingStack: number
+  lateRegLevels: number
+  levels: Level[]
+}
+
+export const PRESETS: [Preset, ...Preset[]] = [
+  {
+    id: 'standard',
+    name: 'Standard',
+    summary: '20 minute levels, about 4 hours',
+    startingStack: 10_000,
+    lateRegLevels: 4,
+    levels: buildLevels({
+      from: 0,
+      count: 15,
+      minutes: 20,
+      breakEvery: 4,
+      anteFrom: 5,
+    }),
+  },
+  {
+    id: 'turbo',
+    name: 'Turbo',
+    summary: '10 minute levels, about 2 hours',
+    startingStack: 10_000,
+    lateRegLevels: 4,
+    levels: buildLevels({
+      from: 0,
+      count: 16,
+      minutes: 10,
+      breakEvery: 6,
+      anteFrom: 6,
+    }),
+  },
+  {
+    id: 'deep',
+    name: 'Deep stack',
+    summary: '30 minute levels, a full day',
+    startingStack: 30_000,
+    lateRegLevels: 6,
+    levels: buildLevels({
+      from: 0,
+      count: 18,
+      minutes: 30,
+      breakEvery: 4,
+      anteFrom: 5,
+    }),
+  },
+]

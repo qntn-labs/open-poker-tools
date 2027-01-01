@@ -1,0 +1,51 @@
+export const VISIBILITIES = ['public', 'unlisted', 'private'] as const
+export type Visibility = (typeof VISIBILITIES)[number]
+
+export const TOURNAMENT_STATUSES = ['scheduled', 'running', 'finished'] as const
+export type TournamentStatus = (typeof TOURNAMENT_STATUSES)[number]
+
+/** Everything about a viewer that decides what they may do. */
+export type Relation = {
+  signedIn: boolean
+  siteAdmin: boolean
+  /** Organizes this tournament, or the series it belongs to. */
+  organizer: boolean
+  registered: boolean
+  invited: boolean
+  seriesMember: boolean
+}
+
+export function canManage(relation: Relation) {
+  return relation.signedIn && (relation.siteAdmin || relation.organizer)
+}
+
+export function canView(visibility: Visibility, relation: Relation) {
+  return (
+    visibility !== 'private' ||
+    canManage(relation) ||
+    (relation.signedIn &&
+      (relation.registered || relation.invited || relation.seriesMember))
+  )
+}
+
+/** Names are for people with an account. Everyone else sees numbers only. */
+export function canSeePlayers(visibility: Visibility, relation: Relation) {
+  return relation.signedIn && canView(visibility, relation)
+}
+
+export function canRegister(
+  tournament: {
+    visibility: Visibility
+    status: TournamentStatus
+    lateRegOpen: boolean
+  },
+  relation: Relation,
+) {
+  return (
+    relation.signedIn &&
+    !relation.registered &&
+    canView(tournament.visibility, relation) &&
+    (tournament.status === 'scheduled' ||
+      (tournament.status === 'running' && tournament.lateRegOpen))
+  )
+}

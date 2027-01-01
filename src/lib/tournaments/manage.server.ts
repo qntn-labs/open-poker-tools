@@ -1,0 +1,542 @@
+import { randomInt } from 'node:crypto'
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  gte,
+  inArray,
+  or,
+} from 'drizzle-orm'
+import type { Db, Tx } from '#/db'
+import {
+  entries,
+  locations,
+  series,
+  seriesMembers,
+  tournamentInvitations,
+  tournamentOrganizers,
+  tournamentPlayers,
+  tournaments,
+  user,
+} from '#/db/schema'
+import type { Viewer } from '#/lib/auth/viewer'
+import { AppError } from '#/lib/errors'
+import { lockManaged, lockManagedPlayer, lockVisible } from './access.server'
+import type { Tournament } from './access.server'
+import { readClock } from './clock'
+import { canRegister } from './permissions'
+import type { TournamentValues } from './schemas'
+import { clockState, lateRegOpen } from './view.server'
+
+// Without 0/O, 1/I/L and U, so a code is easy to type on a TV remote.
+const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ'
+
+function createDisplayCode() {
+  return Array.from(
+    { length: 8 },
+    () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)],
+  ).join('')
+}
+
+/** An organizer may only attach a series they run and a place of their own. */
+async function checkLinks(
+  tx: Tx,
+  viewer: Viewer,
+  values: Pick<TournamentValues, 'seriesId' | 'locationId'>,
+  current?: Tournament,
+) {
+  if (values.seriesId && values.seriesId !== current?.seriesId) {
+    const [member] = await tx
+      .select({ role: seriesMembers.role })
+      .from(seriesMembers)
+      .where(
+        and(
+          eq(seriesMembers.seriesId, values.seriesId),
+          eq(seriesMembers.userId, viewer.id),
+        ),
+      )
+    if (member?.role !== 'organizer' && !viewer.isAdmin) {
+      throw new AppError('Only an organizer of the series can add to it')
+    }
+  }
+  if (values.locationId && values.locationId !== current?.locationId) {
+    const [place] = await tx
+      .select({ ownerId: locations.ownerId })
+      .from(locations)
+      .where(eq(locations.id, values.locationId))
+    const [shared] = values.seriesId
+      ? await tx
+          .select({ locationId: series.locationId })
+          .from(series)
+          .where(eq(series.id, values.seriesId))
+      : []
+    if (
+      place?.ownerId !== viewer.id &&
+      shared?.locationId !== values.locationId
+    ) {
+      throw new AppError('Choose one of your own locations')
+    }
+  }
+}
+
+export function createTournament(
+  db: Db,
+  viewer: Viewer,
+  values: TournamentValues,
+) {
+  return db.transaction(async (tx) => {
+    await checkLinks(tx, viewer, values)
+    const [created] = await tx
+      .insert(tournaments)
+      .values({ ...values, displayCode: createDisplayCode() })
+      .returning({ id: tournaments.id })
+    if (!created) throw new Error('Insert returned no tournament')
+    await tx
+      .insert(tournamentOrganizers)
+      .values({ tournamentId: created.id, userId: viewer.id })
+    return created
+  })
+}
+
+export function updateTournament(
+  db: Db,
+  viewer: Viewer,
+  id: string,
+  values: TournamentValues,
+) {
+  return db.transaction(async (tx) => {
+    const current = await lockManaged(tx, viewer, id)
+    await checkLinks(tx, viewer, values, current)
+
+    if (current.status !== 'scheduled') {
+      const fixed = [
+        'currency',
+        'buyInCents',
+        'bountyType',
+        'bountyCents',
+        'startingStack',
+      ] as const
+      if (fixed.some((key) => values[key] !== current[key])) {
+        throw new AppError(
+          'The buy-in, bounty and starting stack cannot change once play starts',
+        )
+      }
+    }
+    if (current.status === 'finished') {
+      // Results are final. Only how the tournament is presented can change.
+      await tx
+        .update(tournaments)
+        .set({
+          name: values.name,
+          description: values.description,
+          visibility: values.visibility,
+          seriesId: values.seriesId,
+          locationId: values.locationId,
+        })
+        .where(eq(tournaments.id, id))
+      return { id, promoted: [] }
+    }
+
+    // Fix the clock at where it is now, so new level lengths only affect what
+    // is still to come.
+    const now = new Date()
+    const reading = readClock(current.levels, clockState(current), now)
+    await tx
+      .update(tournaments)
+      .set({
+        ...values,
+        clockLevel: Math.min(reading.level, values.levels.length - 1),
+        clockElapsedMs: reading.elapsedMs,
+        clockRunningSince: reading.running ? now : null,
+      })
+      .where(eq(tournaments.id, id))
+    return { id, promoted: await promoteWaitlist(tx, id, values.maxPlayers) }
+  })
+}
+
+export function deleteTournament(db: Db, viewer: Viewer, id: string) {
+  return db.transaction(async (tx) => {
+    await lockManaged(tx, viewer, id)
+    await tx.delete(tournaments).where(eq(tournaments.id, id))
+  })
+}
+
+async function countRegistered(tx: Tx, tournamentId: string) {
+  const [row] = await tx
+    .select({ total: count() })
+    .from(tournamentPlayers)
+    .where(
+      and(
+        eq(tournamentPlayers.tournamentId, tournamentId),
+        eq(tournamentPlayers.status, 'registered'),
+      ),
+    )
+  return row?.total ?? 0
+}
+
+/**
+ * Gives free places to whoever has waited longest, and returns the accounts
+ * to tell about it.
+ */
+async function promoteWaitlist(
+  tx: Tx,
+  tournamentId: string,
+  maxPlayers: number | null,
+) {
+  const free = maxPlayers
+    ? maxPlayers - (await countRegistered(tx, tournamentId))
+    : 1000
+  if (free <= 0) return []
+  const next = await tx
+    .select({ id: tournamentPlayers.id, userId: tournamentPlayers.userId })
+    .from(tournamentPlayers)
+    .where(
+      and(
+        eq(tournamentPlayers.tournamentId, tournamentId),
+        eq(tournamentPlayers.status, 'waitlisted'),
+      ),
+    )
+    .orderBy(asc(tournamentPlayers.createdAt))
+    .limit(free)
+  if (next.length === 0) return []
+  await tx
+    .update(tournamentPlayers)
+    .set({ status: 'registered' })
+    .where(
+      inArray(
+        tournamentPlayers.id,
+        next.map((player) => player.id),
+      ),
+    )
+  return next.flatMap(({ userId }) => userId ?? [])
+}
+
+async function addPlayer(
+  tx: Tx,
+  tournament: Tournament,
+  who: { userId: string } | { guestName: string },
+) {
+  const full =
+    tournament.maxPlayers !== null &&
+    (await countRegistered(tx, tournament.id)) >= tournament.maxPlayers
+  const [player] = await tx
+    .insert(tournamentPlayers)
+    .values({
+      tournamentId: tournament.id,
+      ...who,
+      status: full ? 'waitlisted' : 'registered',
+    })
+    .onConflictDoNothing()
+    .returning()
+  if (!player) throw new AppError('This player is already in the tournament')
+  if ('userId' in who) {
+    await tx
+      .delete(tournamentInvitations)
+      .where(
+        and(
+          eq(tournamentInvitations.tournamentId, tournament.id),
+          eq(tournamentInvitations.userId, who.userId),
+        ),
+      )
+  }
+  return player
+}
+
+async function removePlayer(
+  tx: Tx,
+  tournament: Tournament,
+  player: { id: string },
+) {
+  const [entry] = await tx
+    .select({ id: entries.id })
+    .from(entries)
+    .where(eq(entries.playerId, player.id))
+    .limit(1)
+  if (entry) {
+    throw new AppError('This player has bought in. Undo the buy-in first')
+  }
+  await tx.delete(tournamentPlayers).where(eq(tournamentPlayers.id, player.id))
+  return {
+    id: tournament.id,
+    promoted: await promoteWaitlist(tx, tournament.id, tournament.maxPlayers),
+  }
+}
+
+export function register(db: Db, viewer: Viewer, id: string) {
+  return db.transaction(async (tx) => {
+    const { tournament, relation } = await lockVisible(tx, viewer, id)
+    if (relation.registered) throw new AppError('You are already registered')
+    if (
+      !canRegister(
+        { ...tournament, lateRegOpen: lateRegOpen(tournament) },
+        relation,
+      )
+    ) {
+      throw new AppError('Registration is closed')
+    }
+    const player = await addPlayer(tx, tournament, { userId: viewer.id })
+    return { status: player.status }
+  })
+}
+
+export function unregister(db: Db, viewer: Viewer, id: string) {
+  return db.transaction(async (tx) => {
+    const { tournament } = await lockVisible(tx, viewer, id)
+    const [player] = await tx
+      .select()
+      .from(tournamentPlayers)
+      .where(
+        and(
+          eq(tournamentPlayers.tournamentId, id),
+          eq(tournamentPlayers.userId, viewer.id),
+        ),
+      )
+    if (!player) throw new AppError('You are not registered')
+    return removePlayer(tx, tournament, player)
+  })
+}
+
+export function removePlayerAsOrganizer(
+  db: Db,
+  viewer: Viewer,
+  playerId: string,
+) {
+  return db.transaction(async (tx) => {
+    const { tournament, player } = await lockManagedPlayer(tx, viewer, playerId)
+    return removePlayer(tx, tournament, player)
+  })
+}
+
+export async function findUser(tx: Db | Tx, username: string) {
+  const [found] = await tx
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.username, username.trim().toLowerCase()))
+  if (!found) throw new AppError(`Nobody is called ${username}`)
+  return found
+}
+
+function assertNotFinished(tournament: Tournament) {
+  if (tournament.status === 'finished') {
+    throw new AppError('This tournament is finished')
+  }
+}
+
+export function invite(db: Db, viewer: Viewer, id: string, username: string) {
+  return db.transaction(async (tx) => {
+    const tournament = await lockManaged(tx, viewer, id)
+    assertNotFinished(tournament)
+    const invitee = await findUser(tx, username)
+    const [already] = await tx
+      .select({ id: tournamentPlayers.id })
+      .from(tournamentPlayers)
+      .where(
+        and(
+          eq(tournamentPlayers.tournamentId, id),
+          eq(tournamentPlayers.userId, invitee.id),
+        ),
+      )
+    if (already) throw new AppError(`${username} is already registered`)
+    const added = await tx
+      .insert(tournamentInvitations)
+      .values({
+        tournamentId: id,
+        userId: invitee.id,
+        invitedById: viewer.id,
+      })
+      .onConflictDoNothing()
+      .returning({ userId: tournamentInvitations.userId })
+    if (added.length === 0) {
+      throw new AppError(`${username} already has an invitation`)
+    }
+    return { userId: invitee.id }
+  })
+}
+
+/** Declines your own invitation, or withdraws one you sent. */
+export function removeInvitation(
+  db: Db,
+  viewer: Viewer,
+  id: string,
+  userId: string,
+) {
+  return db.transaction(async (tx) => {
+    if (userId === viewer.id) await lockVisible(tx, viewer, id)
+    else await lockManaged(tx, viewer, id)
+    await tx
+      .delete(tournamentInvitations)
+      .where(
+        and(
+          eq(tournamentInvitations.tournamentId, id),
+          eq(tournamentInvitations.userId, userId),
+        ),
+      )
+  })
+}
+
+export function addGuest(db: Db, viewer: Viewer, id: string, name: string) {
+  return db.transaction(async (tx) => {
+    const tournament = await lockManaged(tx, viewer, id)
+    assertNotFinished(tournament)
+    const player = await addPlayer(tx, tournament, { guestName: name })
+    return { id: player.id, status: player.status }
+  })
+}
+
+export function addOrganizer(
+  db: Db,
+  viewer: Viewer,
+  id: string,
+  username: string,
+) {
+  return db.transaction(async (tx) => {
+    await lockManaged(tx, viewer, id)
+    const person = await findUser(tx, username)
+    await tx
+      .insert(tournamentOrganizers)
+      .values({ tournamentId: id, userId: person.id })
+      .onConflictDoNothing()
+  })
+}
+
+export function removeOrganizer(
+  db: Db,
+  viewer: Viewer,
+  id: string,
+  userId: string,
+) {
+  return db.transaction(async (tx) => {
+    await lockManaged(tx, viewer, id)
+    const others = await tx
+      .select({ userId: tournamentOrganizers.userId })
+      .from(tournamentOrganizers)
+      .where(eq(tournamentOrganizers.tournamentId, id))
+    if (!others.some((organizer) => organizer.userId !== userId)) {
+      throw new AppError('A tournament needs at least one organizer')
+    }
+    await tx
+      .delete(tournamentOrganizers)
+      .where(
+        and(
+          eq(tournamentOrganizers.tournamentId, id),
+          eq(tournamentOrganizers.userId, userId),
+        ),
+      )
+  })
+}
+
+const summary = {
+  id: tournaments.id,
+  name: tournaments.name,
+  status: tournaments.status,
+  visibility: tournaments.visibility,
+  startsAt: tournaments.startsAt,
+  currency: tournaments.currency,
+  buyInCents: tournaments.buyInCents,
+  maxPlayers: tournaments.maxPlayers,
+  city: locations.city,
+  place: locations.name,
+}
+
+export async function withPlayerCounts<T extends { id: string }>(
+  db: Db,
+  rows: T[],
+) {
+  if (rows.length === 0) return []
+  const counts = await db
+    .select({ id: tournamentPlayers.tournamentId, total: count() })
+    .from(tournamentPlayers)
+    .where(
+      and(
+        inArray(
+          tournamentPlayers.tournamentId,
+          rows.map((row) => row.id),
+        ),
+        eq(tournamentPlayers.status, 'registered'),
+      ),
+    )
+    .groupBy(tournamentPlayers.tournamentId)
+  const byId = new Map(counts.map((row) => [row.id, row.total]))
+  return rows.map((row) => ({ ...row, players: byId.get(row.id) ?? 0 }))
+}
+
+export async function listTournaments(db: Db, viewer: Viewer | null) {
+  const from = () =>
+    db
+      .select(summary)
+      .from(tournaments)
+      .leftJoin(locations, eq(locations.id, tournaments.locationId))
+
+  // Yesterday's games stay listed until they are finished.
+  const recent = new Date(Date.now() - 24 * 3_600_000)
+  const open = await from()
+    .where(
+      and(
+        eq(tournaments.visibility, 'public'),
+        inArray(tournaments.status, ['scheduled', 'running']),
+        gte(tournaments.startsAt, recent),
+      ),
+    )
+    .orderBy(asc(tournaments.startsAt))
+    .limit(50)
+  if (!viewer) {
+    return { mine: [], invited: [], open: await withPlayerCounts(db, open) }
+  }
+
+  const mine = await from()
+    .where(
+      or(
+        exists(
+          db
+            .select({ id: tournamentOrganizers.userId })
+            .from(tournamentOrganizers)
+            .where(
+              and(
+                eq(tournamentOrganizers.tournamentId, tournaments.id),
+                eq(tournamentOrganizers.userId, viewer.id),
+              ),
+            ),
+        ),
+        exists(
+          db
+            .select({ id: tournamentPlayers.id })
+            .from(tournamentPlayers)
+            .where(
+              and(
+                eq(tournamentPlayers.tournamentId, tournaments.id),
+                eq(tournamentPlayers.userId, viewer.id),
+              ),
+            ),
+        ),
+      ),
+    )
+    .orderBy(desc(tournaments.startsAt))
+    .limit(100)
+  const invited = await from()
+    .innerJoin(
+      tournamentInvitations,
+      and(
+        eq(tournamentInvitations.tournamentId, tournaments.id),
+        eq(tournamentInvitations.userId, viewer.id),
+      ),
+    )
+    .where(inArray(tournaments.status, ['scheduled', 'running']))
+    .orderBy(asc(tournaments.startsAt))
+
+  const seen = new Set([...mine, ...invited].map((row) => row.id))
+  return {
+    mine: await withPlayerCounts(db, mine),
+    invited: await withPlayerCounts(db, invited),
+    open: await withPlayerCounts(
+      db,
+      open.filter((row) => !seen.has(row.id)),
+    ),
+  }
+}
+
+export type TournamentSummary = Awaited<
+  ReturnType<typeof listTournaments>
+>['open'][number]

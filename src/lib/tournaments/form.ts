@@ -1,0 +1,131 @@
+import { moneyInput, parseMoney } from '#/lib/format'
+import { PRESETS } from './levels'
+import type { Level } from './levels'
+import { FULL_SHARE } from './payouts'
+import type { BountyType } from './standings'
+import type { Visibility } from './permissions'
+import type { TournamentInput } from './schemas'
+
+/** The form as people type it: amounts and numbers stay text until saved. */
+export type TournamentForm = {
+  name: string
+  description: string
+  visibility: Visibility
+  /** For a datetime-local input, in the organizer's own time zone. */
+  startsAt: string
+  seriesId: string
+  locationId: string
+  currency: TournamentInput['currency']
+  buyIn: string
+  bountyType: BountyType
+  bounty: string
+  startingStack: string
+  levels: Level[]
+  lateRegLevels: string
+  maxReentries: string
+  maxPlayers: string
+  seatsPerTable: string
+  /** Percentages, such as "50, 30, 20". Empty follows the entries. */
+  payouts: string
+}
+
+/** Next Friday at 19:00 is a better guess than now. */
+function nextFriday() {
+  const date = new Date()
+  date.setDate(date.getDate() + ((5 - date.getDay() + 7) % 7 || 7))
+  date.setHours(19, 0, 0, 0)
+  return date
+}
+
+function toLocalInput(date: Date) {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+  return local.toISOString().slice(0, 16)
+}
+
+export function emptyForm(): TournamentForm {
+  const [preset] = PRESETS
+  return {
+    name: '',
+    description: '',
+    visibility: 'unlisted',
+    startsAt: toLocalInput(nextFriday()),
+    seriesId: '',
+    locationId: '',
+    currency: 'EUR',
+    buyIn: '20',
+    bountyType: 'none',
+    bounty: '',
+    startingStack: String(preset.startingStack),
+    levels: preset.levels,
+    lateRegLevels: String(preset.lateRegLevels),
+    maxReentries: '1',
+    maxPlayers: '',
+    seatsPerTable: '9',
+    payouts: '',
+  }
+}
+
+export function toForm(
+  value: Omit<TournamentInput, 'startsAt'> & { startsAt: Date },
+): TournamentForm {
+  return {
+    name: value.name,
+    description: value.description ?? '',
+    visibility: value.visibility,
+    startsAt: toLocalInput(value.startsAt),
+    seriesId: value.seriesId ?? '',
+    locationId: value.locationId ?? '',
+    currency: value.currency,
+    buyIn: moneyInput(value.buyInCents),
+    bountyType: value.bountyType,
+    bounty: value.bountyCents ? moneyInput(value.bountyCents) : '',
+    startingStack: String(value.startingStack),
+    levels: value.levels,
+    lateRegLevels: String(value.lateRegLevels),
+    maxReentries: String(value.maxReentries),
+    maxPlayers: value.maxPlayers ? String(value.maxPlayers) : '',
+    seatsPerTable: String(value.seatsPerTable),
+    payouts: (value.payoutShares ?? []).map((share) => share / 100).join(', '),
+  }
+}
+
+// NaN makes the schema answer with that field's own message.
+const number = (text: string) =>
+  text.trim() === '' ? Number.NaN : Number(text)
+
+export function toInput(form: TournamentForm): TournamentInput {
+  return {
+    name: form.name,
+    description: form.description,
+    visibility: form.visibility,
+    startsAt: new Date(form.startsAt),
+    seriesId: form.seriesId || null,
+    locationId: form.locationId || null,
+    currency: form.currency,
+    buyInCents: parseMoney(form.buyIn || '0') ?? Number.NaN,
+    bountyType: form.bountyType,
+    bountyCents:
+      form.bountyType === 'none' ? 0 : (parseMoney(form.bounty) ?? Number.NaN),
+    startingStack: number(form.startingStack),
+    levels: form.levels,
+    lateRegLevels: number(form.lateRegLevels),
+    maxReentries: number(form.maxReentries),
+    maxPlayers: form.maxPlayers.trim() ? number(form.maxPlayers) : null,
+    seatsPerTable: number(form.seatsPerTable),
+    payoutShares: form.payouts.trim()
+      ? form.payouts
+          .split(/[,;/\s]+/)
+          .filter(Boolean)
+          .map((share) => Math.round((Number(share) * FULL_SHARE) / 100))
+      : null,
+  }
+}
+
+/** Which box in the form a problem with the saved value belongs to. */
+export const FIELD_OF: Partial<
+  Record<keyof TournamentInput, keyof TournamentForm>
+> = {
+  buyInCents: 'buyIn',
+  bountyCents: 'bounty',
+  payoutShares: 'payouts',
+}

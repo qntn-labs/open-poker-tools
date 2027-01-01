@@ -1,0 +1,12 @@
+[install]
+# Wait a day before installing a newly published version, so a compromised
+# release is usually caught and pulled before it reaches this repo.
+minimumReleaseAge = 86400
+# Each package sees only the dependencies it declares, as with pnpm.
+linker = "isolated"
+
+[fmt]
+semi = false
+singleQuote = true
+trailingComma = "all"
+endOfLine = "lf"

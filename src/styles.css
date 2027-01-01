@@ -1,0 +1,113 @@
+@import '@fontsource-variable/archivo';
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'sileo/styles.css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* White, black and one blue. See docs/design-system.md. */
+:root {
+  --background: #ffffff;
+  --card: #ffffff;
+  --foreground: #17181b;
+  --muted: #eff0f3;
+  --muted-foreground: #5d616a;
+  --outline: #8b909b;
+  --rule: #e3e5e9;
+  --primary: #2438d4;
+  --primary-foreground: #ffffff;
+  --primary-soft: #eceefd;
+  --danger: #a81020;
+  --danger-soft: #fdecec;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0e0f12;
+  --card: #17191e;
+  --foreground: #f5f6f8;
+  --muted: #23262d;
+  --muted-foreground: #a7abb5;
+  --outline: #6d727e;
+  --rule: #2b2e36;
+  --primary: #9aa7ff;
+  --primary-foreground: #0e0f12;
+  --primary-soft: #1d2244;
+  --danger: #ff9097;
+  --danger-soft: #3a161b;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-outline: var(--outline);
+  --color-rule: var(--rule);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--rule);
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  [role='button'],
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Titles and amounts. */
+@utility font-title {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* A list: hairlines between the rows, and no box around them. */
+@utility rows {
+  @apply divide-y divide-rule border-y border-rule;
+}
+
+/* Something that stands apart from the page. Never inside another one. */
+@utility panel {
+  @apply rounded-[10px] border border-rule;
+}
+
+/* What the thumb needs next, always above the phone's tabs. */
+@utility thumb-bar {
+  @apply sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] -mx-5 border-t border-rule bg-background px-5 py-3 md:bottom-0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
