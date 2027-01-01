@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  Ellipsis,
   Pause,
   Play,
   Trophy,
@@ -45,6 +44,13 @@ import type { FieldPlayer, TournamentPage } from '#/lib/tournaments/view.server'
 import { cn } from '#/lib/utils'
 import { DealButton } from './deal'
 import { levelText, purchaseText, Totals } from './game-figures'
+import {
+  BoughtBackIn,
+  CorrectButton,
+  CorrectKnockout,
+  knockedOutBy,
+} from './knockouts'
+import type { KnockoutKey } from './knockouts'
 import { AddPlayer, Doubles } from './people'
 import { SeatingControls, seatText } from './seating'
 
@@ -78,6 +84,7 @@ export function RunPage() {
   const hydrated = useHydrated()
   const [leaving, setLeaving] = useState<FieldPlayer | null>(null)
   const [selected, setSelected] = useState<FieldPlayer | null>(null)
+  const [correcting, setCorrecting] = useState<KnockoutKey | null>(null)
 
   const playing = players.filter((player) => player.state === 'playing')
   const out = players
@@ -313,39 +320,52 @@ export function RunPage() {
         </Section>
       )}
 
-      {out.length > 0 && (
-        <Section title="Out" aside={out.length}>
-          <PlayerRows players={out} currency={tournament.currency}>
-            {(player) =>
-              status === 'running' && (
-                <>
-                  {player.lastPurchase && (
-                    <ChipsButton
-                      player={player}
-                      offers={[]}
-                      disabled={pending}
-                      onClick={() => setSelected(player)}
-                    />
-                  )}
-                  {page.lateRegOpen &&
-                    player.entries <= tournament.maxReentries && (
-                      <Button
-                        variant="outline"
-                        aria-label={`${player.name} re-enters`}
-                        disabled={pending}
-                        onClick={() =>
-                          void run(() =>
-                            buyIn({ data: { playerId: player.id } }),
-                          )
-                        }
-                      >
-                        Re-entry
-                      </Button>
-                    )}
-                </>
-              )
+      {page.knockouts.length > 0 && (
+        <Section title="Out" aside={out.length || undefined}>
+          <PlayerRows
+            players={out}
+            currency={tournament.currency}
+            byline={(player) =>
+              knockedOutBy(page, {
+                playerId: player.id,
+                entry: player.entries,
+              })
             }
+          >
+            {(player) => (
+              <>
+                <CorrectButton
+                  name={player.name}
+                  disabled={pending}
+                  onClick={() =>
+                    setCorrecting({
+                      playerId: player.id,
+                      entry: player.entries,
+                    })
+                  }
+                />
+                {status === 'running' &&
+                  page.lateRegOpen &&
+                  player.entries <= tournament.maxReentries && (
+                    <Button
+                      variant="outline"
+                      aria-label={`${player.name} re-enters`}
+                      disabled={pending}
+                      onClick={() =>
+                        void run(() => buyIn({ data: { playerId: player.id } }))
+                      }
+                    >
+                      Re-entry
+                    </Button>
+                  )}
+              </>
+            )}
           </PlayerRows>
+          <BoughtBackIn
+            page={page}
+            disabled={pending}
+            onCorrect={setCorrecting}
+          />
         </Section>
       )}
 
@@ -425,6 +445,12 @@ export function RunPage() {
           ))}
         </div>
       </Dialog>
+
+      <CorrectKnockout
+        page={page}
+        selected={correcting}
+        onClose={() => setCorrecting(null)}
+      />
 
       <Dialog
         open={selected !== null}
@@ -522,15 +548,7 @@ function ChipsButton({
       {PURCHASE_LABELS[first]}
     </Button>
   ) : (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label={`Correct ${player.name}`}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      <Ellipsis />
-    </Button>
+    <CorrectButton name={player.name} disabled={disabled} onClick={onClick} />
   )
 }
 
@@ -674,10 +692,12 @@ function ClockPanel({
 function PlayerRows({
   players,
   currency,
+  byline,
   children,
 }: {
   players: FieldPlayer[]
   currency: string
+  byline?: (player: FieldPlayer) => string | null
   children: (player: FieldPlayer) => ReactNode
 }) {
   return (
@@ -687,6 +707,7 @@ function PlayerRows({
         const notes = [
           seatText(player),
           player.place && ordinal(player.place),
+          byline?.(player),
           won > 0 && formatMoney(won, currency),
           player.entries > 1 && plural(player.entries, 'entry', 'entries'),
           player.rebuys > 0 && plural(player.rebuys, 'rebuy'),

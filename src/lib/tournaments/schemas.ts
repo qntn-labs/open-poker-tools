@@ -133,6 +133,15 @@ export const eliminateSchema = z.object({
   playerId: z.uuid(),
   byPlayerId: z.uuid().nullable(),
 })
+export const correctKnockoutSchema = z.object({
+  id: z.uuid(),
+  eliminationId: z.number().int(),
+  change: z.union([
+    z.object({ byPlayerId: z.uuid().nullable() }),
+    z.object({ move: z.enum(['earlier', 'later']) }),
+  ]),
+})
+export type KnockoutCorrection = z.infer<typeof correctKnockoutSchema>
 export const dealSchema = z.object({
   id: z.uuid(),
   /** What the organizer saw being split. */

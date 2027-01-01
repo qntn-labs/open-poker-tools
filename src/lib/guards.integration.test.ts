@@ -209,6 +209,12 @@ const organizerOnly = (by: Viewer, to: World) => ({
   undoBuyChips: () => live.undoBuyChips(db, by, to.first, to.purchaseId),
   eliminate: () => live.eliminate(db, by, to.first, null),
   undoElimination: () => live.undoElimination(db, by, to.id, to.eliminationId),
+  correctKnockout: () =>
+    live.correctKnockout(db, by, {
+      id: to.id,
+      eliminationId: to.eliminationId,
+      change: { byPlayerId: to.first },
+    }),
   controlClock: () => live.controlClock(db, by, to.id, { type: 'pause' }),
   finish: () => live.finish(db, by, to.id),
   makeDeal: () =>
@@ -411,6 +417,18 @@ describe('an id that belongs to someone else', () => {
       knockout: () => live.eliminate(db, by, mine.first, theirs.first),
       elimination: () =>
         live.undoElimination(db, by, mine.id, theirs.eliminationId),
+      correction: () =>
+        live.correctKnockout(db, by, {
+          id: mine.id,
+          eliminationId: theirs.eliminationId,
+          change: { move: 'earlier' },
+        }),
+      hitter: () =>
+        live.correctKnockout(db, by, {
+          id: mine.id,
+          eliminationId: mine.eliminationId,
+          change: { byPlayerId: theirs.first },
+        }),
       purchase: () => live.undoBuyChips(db, by, mine.first, theirs.purchaseId),
       deal: () =>
         live.makeDeal(db, by, {

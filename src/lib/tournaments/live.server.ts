@@ -1,4 +1,4 @@
-import { and, desc, eq, gt } from 'drizzle-orm'
+import { and, asc, desc, eq, gt } from 'drizzle-orm'
 import type { Db, Tx } from '#/db'
 import {
   chipPurchases,
@@ -15,8 +15,9 @@ import { assertOpen, lockRun, lockRunPlayer } from './access.server'
 import type { Tournament } from './access.server'
 import { applyClockAction } from './clock'
 import type { ClockAction } from './clock'
+import { impossibleKnockout, isFinal, moveKnockout } from './knockouts'
 import { splitPrizes } from './payouts'
-import type { Deal } from './schemas'
+import type { Deal, KnockoutCorrection } from './schemas'
 import { purchasePrice, purchaseProblem } from './purchases'
 import type { PurchaseKind } from './purchases'
 import { toColumns } from './seating.server'
@@ -214,9 +215,31 @@ export function eliminate(
   })
 }
 
+/** The knockouts in order, each with the player and which entry it ended. */
+async function loadKnockouts(tx: Tx, tournamentId: string) {
+  return tx
+    .select({
+      id: eliminations.id,
+      playerId: entries.playerId,
+      entry: entries.number,
+      byPlayerId: eliminations.byPlayerId,
+      entryId: eliminations.entryId,
+      createdAt: eliminations.createdAt,
+      table: entries.tableNumber,
+      seat: entries.seatNumber,
+    })
+    .from(eliminations)
+    .innerJoin(entries, eq(entries.id, eliminations.entryId))
+    .where(eq(eliminations.tournamentId, tournamentId))
+    .orderBy(asc(eliminations.id))
+}
+
+const knockoutsChanged = () =>
+  new AppError('The knockouts changed in the meantime. Check them again')
+
 /**
- * Brings back the last player who went out. `eliminationId` is the one the
- * organizer was looking at, so two taps never undo two players.
+ * Brings back a player who did not go out after all. `eliminationId` is the
+ * one the organizer was looking at, so two taps never undo two players.
  */
 export function undoElimination(
   db: Db,
@@ -227,50 +250,83 @@ export function undoElimination(
   return db.transaction(async (tx) => {
     const tournament = await lockRun(tx, viewer, id)
     assertRunning(tournament)
-    const [last] = await tx
-      .select({
-        id: eliminations.id,
-        entryId: eliminations.entryId,
-        playerId: entries.playerId,
-        number: entries.number,
-        table: entries.tableNumber,
-        seat: entries.seatNumber,
-      })
-      .from(eliminations)
-      .innerJoin(entries, eq(entries.id, eliminations.entryId))
-      .where(eq(eliminations.tournamentId, id))
-      .orderBy(desc(eliminations.id))
-      .limit(1)
-    if (last?.id !== eliminationId) {
-      throw new AppError('Someone else went out in the meantime')
-    }
-    const [later] = await tx
-      .select({ id: entries.id })
-      .from(entries)
-      .where(
-        and(
-          eq(entries.playerId, last.playerId),
-          eq(entries.number, last.number + 1),
-        ),
-      )
-    if (later) {
+    const order = await loadKnockouts(tx, id)
+    const row = order.find((other) => other.id === eliminationId)
+    if (!row) throw knockoutsChanged()
+    const { players, seated } = await loadField(tx, tournament)
+    if (!isFinal(players, row)) {
       throw new AppError('This player has re-entered. Undo the re-entry first')
     }
-    const { seated } = await loadField(tx, tournament)
-    await tx.delete(eliminations).where(eq(eliminations.id, last.id))
+    await tx.delete(eliminations).where(eq(eliminations.id, row.id))
     // Their old seat, unless it is gone: taken, or its table was broken up.
     const free =
-      (last.seat ?? 0) <= tournament.seatsPerTable &&
-      seated.some((other) => other.table === last.table) &&
+      (row.seat ?? 0) <= tournament.seatsPerTable &&
+      seated.some((other) => other.table === row.table) &&
       !seated.some(
-        (other) => other.table === last.table && other.seat === last.seat,
+        (other) => other.table === row.table && other.seat === row.seat,
       )
     if (seated.length > 0 && !free) {
       await tx
         .update(entries)
         .set(toColumns(findSeat(seated, tournament.seatsPerTable)))
-        .where(eq(entries.id, last.entryId))
+        .where(eq(entries.id, row.entryId))
     }
+  })
+}
+
+/** Corrects who did a knockout or when it happened, also once the game is over. */
+export function correctKnockout(
+  db: Db,
+  viewer: Viewer,
+  { id, eliminationId, change }: KnockoutCorrection,
+) {
+  return db.transaction(async (tx) => {
+    const tournament = await lockManaged(tx, viewer, id)
+    if (tournament.status !== 'finished') assertRunning(tournament)
+    const order = await loadKnockouts(tx, id)
+    if (!order.some((row) => row.id === eliminationId)) throw knockoutsChanged()
+    const { players } = await loadField(tx, tournament)
+    const next =
+      'move' in change
+        ? moveKnockout(players, order, eliminationId, change.move)
+        : order.map((row) =>
+            row.id === eliminationId
+              ? { ...row, byPlayerId: change.byPlayerId }
+              : row,
+          )
+    if (!next) throw knockoutsChanged()
+    const wrong = impossibleKnockout(players, next)
+    if (wrong && 'byPlayerId' in change) {
+      throw new AppError('Choose a player who was still in')
+    }
+    if (wrong) {
+      const name = (playerId: string | null) =>
+        players.find((player) => player.id === playerId)?.name ?? 'This player'
+      throw new AppError(
+        wrong.byPlayerId
+          ? `${name(wrong.byPlayerId)} was out before ${name(wrong.playerId)}. Correct who knocked out ${name(wrong.playerId)} first`
+          : `${name(wrong.playerId)} bought back in later than that`,
+      )
+    }
+    if ('move' in change) {
+      // The ids are the order. New ones also make a stale tap on another phone
+      // fail, where it would have moved or undone someone else.
+      await tx.delete(eliminations).where(eq(eliminations.tournamentId, id))
+      await tx.insert(eliminations).values(
+        next.map(({ entryId, byPlayerId, createdAt }) => ({
+          tournamentId: id,
+          entryId,
+          byPlayerId,
+          createdAt,
+        })),
+      )
+    } else {
+      await tx
+        .update(eliminations)
+        .set(change)
+        .where(eq(eliminations.id, eliminationId))
+    }
+    if (tournament.status === 'finished') await saveResults(tx, tournament)
   })
 }
 
@@ -396,7 +452,13 @@ async function close(tx: Tx, tournament: Tournament) {
     .where(eq(tournaments.id, tournament.id))
     .returning()
   if (!finished) throw new Error('The tournament is locked, so it exists')
-  const { players } = await loadField(tx, finished)
+  await saveResults(tx, finished)
+}
+
+/** Writes everyone's result, over what was saved before. */
+async function saveResults(tx: Tx, tournament: Tournament) {
+  const { players } = await loadField(tx, tournament)
+  await tx.delete(results).where(eq(results.tournamentId, tournament.id))
   await tx.insert(results).values(
     players.flatMap((player) =>
       player.place === null

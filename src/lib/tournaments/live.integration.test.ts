@@ -7,7 +7,7 @@ import { createGame, createUser, tournamentValues } from '#/test/fixtures'
 import * as live from './live.server'
 import * as manage from './manage.server'
 import * as people from './people.server'
-import type { TournamentValues } from './schemas'
+import type { KnockoutCorrection, TournamentValues } from './schemas'
 import { getTournamentPage } from './view.server'
 
 let host: Viewer
@@ -29,6 +29,7 @@ async function startGame(overrides?: Partial<TournamentValues>) {
   const read = () => getTournamentPage(db, host, id)
   return {
     id,
+    players,
     p: (name: string) => players[name] ?? '',
     read,
     places: async () =>
@@ -68,22 +69,86 @@ describe('a full game', () => {
     expect((await game.read()).tournament.status).toBe('running')
   })
 
-  it('undo brings back only the last player out', async () => {
+  it('brings back any player who is out, once', async () => {
     const game = await startGame()
     await live.eliminate(db, host, game.p('Cy'), null)
-    const first = (await game.read()).lastOut?.eliminationId ?? 0
     await live.eliminate(db, host, game.p('Di'), null)
-    await expect(
-      live.undoElimination(db, host, game.id, first),
-    ).rejects.toThrow('in the meantime')
-    const last = (await game.read()).lastOut?.eliminationId ?? 0
-    await live.undoElimination(db, host, game.id, last)
+    const [first] = (await game.read()).knockouts
+    const undo = () => live.undoElimination(db, host, game.id, first?.id ?? 0)
+    await undo()
     expect(await game.places()).toEqual({
       Ann: null,
       Bo: null,
-      Cy: 4,
-      Di: null,
+      Cy: null,
+      Di: 4,
     })
+    await expect(undo()).rejects.toThrow('in the meantime')
+  })
+
+  it('corrects who did a knockout and when, also after the game', async () => {
+    const game = await startGame({
+      maxReentries: 1,
+      bountyType: 'fixed',
+      bountyCents: 500,
+    })
+    await live.eliminate(db, host, game.p('Cy'), game.p('Di'))
+    await live.eliminate(db, host, game.p('Di'), game.p('Ann'))
+    await live.eliminate(db, host, game.p('Ann'), game.p('Bo'))
+    await live.finish(db, host, game.id)
+
+    const correct = async (
+      index: number,
+      change: KnockoutCorrection['change'],
+    ) =>
+      live.correctKnockout(db, host, {
+        id: game.id,
+        eliminationId: (await game.read()).knockouts[index]?.id ?? 0,
+        change,
+      })
+    const saved = async () =>
+      Object.fromEntries(
+        (
+          await db
+            .select()
+            .from(results)
+            .where(eq(results.tournamentId, game.id))
+        ).map((row) => [
+          Object.entries(game.players).find(
+            ([, id]) => id === row.playerId,
+          )?.[0],
+          [row.place, row.knockouts],
+        ]),
+      )
+    expect(await saved()).toEqual({
+      Bo: [1, 1],
+      Ann: [2, 1],
+      Di: [3, 1],
+      Cy: [4, 0],
+    })
+
+    // Di cannot go out first and then knock out Cy.
+    await expect(correct(0, { move: 'later' })).rejects.toThrow(
+      'Di was out before Cy',
+    )
+    await expect(correct(1, { byPlayerId: game.p('Cy') })).rejects.toThrow(
+      'still in',
+    )
+    const stale = (await game.read()).knockouts[0]?.id ?? 0
+    await correct(0, { byPlayerId: game.p('Bo') })
+    await correct(0, { move: 'later' })
+    expect(await saved()).toEqual({
+      Bo: [1, 2],
+      Ann: [2, 1],
+      Cy: [3, 0],
+      Di: [4, 0],
+    })
+    await expect(
+      live.correctKnockout(db, host, {
+        id: game.id,
+        eliminationId: stale,
+        change: { move: 'later' },
+      }),
+    ).rejects.toThrow('in the meantime')
   })
 
   it('a re-entry adds to the prize pool and counts against the limit', async () => {
