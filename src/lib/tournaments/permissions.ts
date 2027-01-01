@@ -1,4 +1,8 @@
-export const VISIBILITIES = ['public', 'unlisted', 'private'] as const
+/**
+ * Nothing is ever listed for strangers: an unlisted game is for anyone who has
+ * its link, a private one only for the people invited to it.
+ */
+export const VISIBILITIES = ['unlisted', 'private'] as const
 export type Visibility = (typeof VISIBILITIES)[number]
 
 export const TOURNAMENT_STATUSES = ['scheduled', 'running', 'finished'] as const

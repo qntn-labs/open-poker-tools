@@ -24,7 +24,7 @@ export function HomePage() {
 }
 
 function Dashboard({ name }: { name: string }) {
-  const { mine, invited, series, open } = route.useLoaderData()
+  const { mine, invited, series } = route.useLoaderData()
   const upcoming = mine
     .filter((row) => row.status !== 'finished')
     .toSorted((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
@@ -58,18 +58,12 @@ function Dashboard({ name }: { name: string }) {
             <TournamentList rows={series} />
           </Section>
         )}
-        {open.length > 0 && (
-          <Section title="Open to everyone">
-            <TournamentList rows={open.slice(0, 5)} />
-          </Section>
-        )}
       </div>
     </>
   )
 }
 
 function Welcome() {
-  const { open } = route.useLoaderData()
   return (
     <div className="grid gap-16 py-4 sm:py-10">
       <section className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
@@ -148,12 +142,6 @@ function Welcome() {
           </div>
         ))}
       </section>
-
-      {open.length > 0 && (
-        <Section title="Games you can join">
-          <TournamentList rows={open.slice(0, 5)} />
-        </Section>
-      )}
     </div>
   )
 }

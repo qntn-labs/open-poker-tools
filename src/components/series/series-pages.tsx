@@ -30,7 +30,7 @@ const newRoute = getRouteApi('/_app/series/new')
 const editRoute = getRouteApi('/_app/series/$id/edit')
 
 export function SeriesListPage() {
-  const { mine, open } = listRoute.useLoaderData()
+  const mine = listRoute.useLoaderData()
   return (
     <>
       <PageHeader
@@ -43,20 +43,14 @@ export function SeriesListPage() {
           </Link>
         </Button>
       </PageHeader>
-      <div className="grid grid-cols-1 gap-9">
-        {mine.length > 0 && (
-          <Section title="Yours">
-            <SeriesList rows={mine} />
-          </Section>
-        )}
-        <Section title="Open to everyone">
-          {open.length > 0 ? (
-            <SeriesList rows={open} />
-          ) : (
-            <Empty>There are no public series to join.</Empty>
-          )}
-        </Section>
-      </div>
+      {mine.length > 0 ? (
+        <SeriesList rows={mine} />
+      ) : (
+        <Empty>
+          You are not in a series yet. Create one, or ask a friend for the link
+          to theirs.
+        </Empty>
+      )}
     </>
   )
 }
