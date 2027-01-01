@@ -36,6 +36,7 @@ import {
   register,
   removeInvitation,
   removeOrganizer,
+  restoreTournament,
   unlinkPlayer,
   unregister,
 } from '#/lib/tournaments/tournaments.functions'
@@ -44,6 +45,7 @@ import type {
   TournamentPage as Page,
 } from '#/lib/tournaments/view.server'
 import { cn } from '#/lib/utils'
+import { DeleteGameButton } from './edit-pages'
 import { LinkDialog } from './people'
 import { seatText, TableMap } from './seating'
 import { LevelTable } from './level-table'
@@ -72,8 +74,16 @@ export function TournamentPage() {
       <div className="grid grid-cols-1 gap-9">
         <header>
           <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground empty:hidden">
-            <StatusBadge status={status} />
-            {(status === 'scheduled' || (live && page.lateRegOpen)) && (
+            <StatusBadge status={tournament.status} />
+            {tournament.status === 'scheduled' &&
+              !page.signUpOpen &&
+              tournament.signUpOpensAt && (
+                <span className="text-sm font-medium text-primary">
+                  Sign-up opens <LocalTime date={tournament.signUpOpensAt} />
+                </span>
+              )}
+            {((tournament.status === 'scheduled' && page.signUpOpen) ||
+              (live && page.lateRegOpen)) && (
               <span className="text-sm font-medium text-primary">
                 {page.full
                   ? 'Full, with a waiting list'
@@ -132,7 +142,7 @@ export function TournamentPage() {
             {players}
           </>
         )}
-        {finished && players}
+        {(finished || status === 'canceled') && players}
 
         {!finished && page.players?.some((player) => player.table !== null) && (
           <Section title="Tables">
@@ -191,7 +201,7 @@ function Winners({ page }: { page: Page }) {
 }
 
 function standingText({ me, tournament }: Page) {
-  if (!me) return null
+  if (!me || tournament.status === 'canceled') return null
   if (me.status === 'waitlisted') return 'You are on the waiting list'
   const won = me.prizeCents + me.bountyCents
   if (me.place) {
@@ -209,17 +219,20 @@ function SidePanel({ page }: { page: Page }) {
   const { run, pending } = useAction()
   const id = { id: tournament.id }
   const finished = tournament.status === 'finished'
-  const canLeave = me?.entries === 0 && !finished
+  const over = finished || tournament.status === 'canceled'
+  const canLeave = me?.entries === 0 && !over
   const canJoin =
     can.register ||
-    (!viewer && (tournament.status === 'scheduled' || page.lateRegOpen))
+    (!viewer &&
+      !over &&
+      (tournament.status === 'scheduled' || page.lateRegOpen))
   const standing = standingText(page)
 
   return (
     <>
-      {(standing || page.invited || (!finished && (canJoin || canLeave))) && (
+      {(standing || (!over && (page.invited || canJoin || canLeave))) && (
         <div className="grid gap-4">
-          {!finished && (
+          {!over && (
             <div className="flex items-center justify-between gap-4">
               {(tournament.status === 'scheduled' || canJoin) && (
                 <Price page={page} />
@@ -250,7 +263,7 @@ function SidePanel({ page }: { page: Page }) {
               {standing}
             </p>
           )}
-          {me?.table && !finished && (
+          {me?.table && !over && (
             <p className="font-title rounded-[10px] bg-primary-soft px-4 py-3 text-xl">
               {seatText(me)}
             </p>
@@ -270,7 +283,7 @@ function SidePanel({ page }: { page: Page }) {
               This was not me
             </ConfirmButton>
           )}
-          {page.invited && viewer && !finished && (
+          {page.invited && viewer && !over && (
             <Button
               variant="ghost"
               disabled={pending}
@@ -299,7 +312,24 @@ function SidePanel({ page }: { page: Page }) {
         </div>
       )}
 
-      {can.manage && (
+      {can.manage && tournament.status === 'canceled' && (
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            size="lg"
+            disabled={pending}
+            onClick={() =>
+              void run(
+                () => restoreTournament({ data: id }),
+                'The game is back on. Players are told',
+              )
+            }
+          >
+            Bring it back
+          </Button>
+          <DeleteGameButton size="lg" tournament={tournament} />
+        </div>
+      )}
+      {can.manage && tournament.status !== 'canceled' && (
         <div className="grid grid-cols-2 gap-2">
           <Button
             asChild
@@ -357,6 +387,7 @@ function PlayersSection({ page }: { page: Page }) {
     scheduled: 'Who is coming',
     running: 'Players',
     finished: 'Results',
+    canceled: 'Who was coming',
   }[tournament.status]
   return (
     <Section
@@ -601,7 +632,7 @@ function OrganizerPanel({ page }: { page: Page }) {
   const id = tournament.id
   return (
     <div className="grid gap-6">
-      {tournament.status !== 'finished' && (
+      {page.can.play && (
         <Section title="Invite players">
           <div className="grid gap-3">
             {tournament.visibility === 'private' && (

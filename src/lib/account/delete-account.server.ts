@@ -1,5 +1,5 @@
 import '@tanstack/react-start/server-only'
-import { and, eq, ne, notExists } from 'drizzle-orm'
+import { and, eq, ne, notExists, notInArray } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import type { Db } from '#/db'
 import {
@@ -31,7 +31,7 @@ export function leaveEverything(db: Db, userId: string) {
         and(
           eq(tournamentOrganizers.userId, userId),
           // Nobody has to run a game that is over.
-          ne(tournaments.status, 'finished'),
+          notInArray(tournaments.status, ['finished', 'canceled']),
           notExists(
             tx
               .select({ id: otherOrganizer.userId })

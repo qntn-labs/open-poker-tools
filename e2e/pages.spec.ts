@@ -48,6 +48,21 @@ test('series, places and structures can be saved and reused', async ({
   await ready(page)
   await page.getByRole('button', { name: 'Add a structure' }).click()
   await page.getByLabel('Name', { exact: true }).fill('Work night')
+  await page.getByRole('button', { name: 'Fit the blinds' }).click()
+  await page.getByLabel('Players').fill('12')
+  await page.getByLabel('Hours to play').fill('5')
+  await expect(page.getByText('The game should end around')).toBeVisible()
+  await shot(page, 'calculator')
+  await page.getByRole('button', { name: 'Use these blinds' }).click()
+  await expect(page.getByText('Swap the 25 chips')).toBeVisible()
+  await page
+    .getByRole('button', { name: 'Note, add after or remove level 1' })
+    .first()
+    .click()
+  await page.getByLabel('Note', { exact: true }).fill('Pizza is here')
+  await shot(page, 'level-note')
+  await page.getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByText('Pizza is here')).toBeVisible()
   await expectNoSidewaysScroll(page)
   await shot(page, 'structure')
   await page.getByRole('button', { name: 'Save structure' }).click()
@@ -109,7 +124,9 @@ test('series, places and structures can be saved and reused', async ({
   // The result counts for the series at once.
   await page.goto(series)
   await expect(page.getByRole('heading', { name: 'Leaderboard' })).toBeVisible()
-  await expect(page.getByText('1 game · 1 win · won €40')).toBeVisible()
+  await expect(
+    page.getByText('1 game · 1 win · 1 knockout · won €40'),
+  ).toBeVisible()
   await expectNoSidewaysScroll(page)
   await shot(page, 'series')
 })

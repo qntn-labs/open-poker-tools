@@ -9,8 +9,12 @@ const route = getRouteApi('/_app/tournaments/')
 
 export function TournamentsPage() {
   const { mine, invited, series } = route.useLoaderData()
-  const current = mine.filter((row) => row.status !== 'finished')
-  const past = mine.filter((row) => row.status === 'finished')
+  // A canceled game stays in view until its day has passed.
+  const isPast = (row: (typeof mine)[number]) =>
+    row.status === 'finished' ||
+    (row.status === 'canceled' && row.startsAt < new Date())
+  const current = mine.filter((row) => !isPast(row))
+  const past = mine.filter((row) => isPast(row))
   return (
     <>
       <PageHeader title="Games">

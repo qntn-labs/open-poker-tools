@@ -19,7 +19,12 @@ import { loadVisible } from './access.server'
 import type { Tournament } from './access.server'
 import { isLateRegOpen, readClock } from './clock'
 import { calculatePayouts, defaultPayoutShares } from './payouts'
-import { canManage, canRegister, canSeePlayers } from './permissions'
+import {
+  canManage,
+  canRegister,
+  canSeePlayers,
+  isSignUpOpen,
+} from './permissions'
 import { purchasesOpen } from './purchases'
 import { adviseSeating } from './seating'
 import type { Seated } from './seating'
@@ -319,7 +324,7 @@ export async function getTournamentPage(
     })),
     players: seePlayers ? field.players : null,
     seatingAdvice:
-      manage && tournament.status !== 'finished'
+      manage && ['scheduled', 'running'].includes(tournament.status)
         ? adviseSeating(field.seated, tournament.seatsPerTable)
         : null,
     lastOut:
@@ -340,12 +345,15 @@ export async function getTournamentPage(
     chipsInPlay: field.chipsInPlay,
     can: {
       manage,
+      /** Whether the play can still change: not over, not called off. */
+      play: manage && ['scheduled', 'running'].includes(tournament.status),
       register: canRegister({ ...tournament, lateRegOpen: open }, relation),
     },
     me:
       field.players.find((p) => viewer !== null && p.userId === viewer.id) ??
       null,
     invited: relation.invited,
+    signUpOpen: isSignUpOpen(tournament, now),
     serverNow: now,
   }
 }

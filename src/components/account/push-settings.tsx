@@ -13,7 +13,7 @@ export function PushSettings({ publicKey }: { publicKey: string }) {
           ? 'This browser cannot show notifications. On an iPhone or iPad, first add this site to your home screen, then open it from there.'
           : state === 'denied'
             ? 'Notifications are blocked for this site. Allow them in your browser settings.'
-            : 'Hear about invitations, new games in your series, a free place, and your seat during a game. This setting is for this device.'}
+            : 'Hear about invitations, changes to your games, a free place, and your seat during a game. This button is for this device, the choices below are for all of them.'}
       </p>
       {state === 'off' && (
         <Button

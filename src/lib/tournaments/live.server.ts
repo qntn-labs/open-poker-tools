@@ -11,7 +11,7 @@ import {
 } from '#/db/schema'
 import type { Viewer } from '#/lib/auth/viewer'
 import { AppError } from '#/lib/errors'
-import { lockManaged, lockManagedPlayer } from './access.server'
+import { assertOpen, lockManaged, lockManagedPlayer } from './access.server'
 import type { Tournament } from './access.server'
 import { applyClockAction } from './clock'
 import type { ClockAction } from './clock'
@@ -33,9 +33,7 @@ function assertRunning(tournament: Tournament) {
   if (tournament.status === 'scheduled') {
     throw new AppError('Start the game first')
   }
-  if (tournament.status === 'finished') {
-    throw new AppError('This game is finished')
-  }
+  assertOpen(tournament)
 }
 
 /** Only for a player who has bought in. */
@@ -52,9 +50,7 @@ function latestEntry<T extends { playerId: string; number: number }>(
 export function buyIn(db: Db, viewer: Viewer, playerId: string) {
   return db.transaction(async (tx) => {
     const { tournament, player } = await lockManagedPlayer(tx, viewer, playerId)
-    if (tournament.status === 'finished') {
-      throw new AppError('This game is finished')
-    }
+    assertOpen(tournament)
     if (player.status === 'waitlisted') {
       throw new AppError('This player is on the waiting list')
     }
@@ -85,9 +81,7 @@ export function buyIn(db: Db, viewer: Viewer, playerId: string) {
 export function undoBuyIn(db: Db, viewer: Viewer, playerId: string) {
   return db.transaction(async (tx) => {
     const { tournament } = await lockManagedPlayer(tx, viewer, playerId)
-    if (tournament.status === 'finished') {
-      throw new AppError('This game is finished')
-    }
+    assertOpen(tournament)
     const [latest] = await tx
       .select({ id: entries.id, out: eliminations.id })
       .from(entries)
@@ -344,9 +338,7 @@ export function controlClock(
 ) {
   return db.transaction(async (tx) => {
     const tournament = await lockManaged(tx, viewer, id)
-    if (tournament.status === 'finished') {
-      throw new AppError('This game is finished')
-    }
+    assertOpen(tournament)
     const now = new Date()
     const starting = tournament.status === 'scheduled'
     if (starting) {
@@ -506,6 +498,7 @@ export function reopen(db: Db, viewer: Viewer, id: string) {
 export function admitFromWaitlist(db: Db, viewer: Viewer, playerId: string) {
   return db.transaction(async (tx) => {
     const { tournament, player } = await lockManagedPlayer(tx, viewer, playerId)
+    assertOpen(tournament)
     if (player.status === 'registered')
       return { id: tournament.id, promoted: [] }
     await tx

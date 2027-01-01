@@ -2,6 +2,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { LevelEditor } from '#/components/tournaments/level-editor'
+import { BlindCalculator } from '#/components/tournaments/blind-calculator'
 import { describeLevels } from '#/components/tournaments/tournament-form'
 import { Button } from '#/components/ui/button'
 import { ConfirmButton } from '#/components/ui/confirm-button'
@@ -132,6 +133,7 @@ export function StructuresPage() {
           value={draft.name}
           onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         />
+        <BlindCalculator onUse={(levels) => setDraft({ ...draft, levels })} />
         <LevelEditor
           levels={draft.levels}
           onChange={(levels) => setDraft({ ...draft, levels })}

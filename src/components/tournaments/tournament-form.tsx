@@ -24,6 +24,7 @@ import { CURRENCIES, tournamentSchema } from '#/lib/tournaments/schemas'
 import type { TournamentInput } from '#/lib/tournaments/schemas'
 import { saveTournament } from '#/lib/tournaments/tournaments.functions'
 import { cn } from '#/lib/utils'
+import { BlindCalculator } from './blind-calculator'
 import { LevelEditor } from './level-editor'
 
 export const VISIBILITY_LABELS: Record<Visibility, string> = {
@@ -64,6 +65,7 @@ const GROUP_OF: Partial<Record<keyof Values, Group>> = {
   currency: 'prizes',
   maxPlayers: 'tables',
   seatsPerTable: 'tables',
+  signUpOpensAt: 'tables',
   levels: 'blinds',
   description: 'notes',
 }
@@ -97,6 +99,7 @@ function summaries(values: Values): Record<Group, string> {
         ? `Up to ${plural(Number(values.maxPlayers), 'player')}`
         : 'No player limit',
       `${values.seatsPerTable} per table`,
+      values.signUpOpensAt !== '' && 'sign-up opens later',
     ),
     blinds: describeLevels(values.levels),
     notes: values.description.trim() || 'None',
@@ -240,7 +243,13 @@ export function TournamentForm({
   })
   const sameLevels = (levels: Level[]) =>
     levels.length === values.levels.length &&
-    levels.every((level, index) => isSameLevel(level, values.levels[index]))
+    levels.every((level, index) => {
+      const other = values.levels[index]
+      return (
+        isSameLevel(level, other) && (level.note ?? '') === (other?.note ?? '')
+      )
+    })
+  const custom = !structureOptions.some((option) => sameLevels(option.levels))
 
   return (
     <>
@@ -359,6 +368,23 @@ export function TournamentForm({
                 </label>
               )
             })}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <BlindCalculator
+              startingStack={values.startingStack}
+              stackFixed={started}
+              onUse={(levels, startingStack) => {
+                form.setFieldValue('levels', levels)
+                if (!started) {
+                  form.setFieldValue('startingStack', String(startingStack))
+                }
+              }}
+            />
+            {custom && (
+              <p className="text-muted-foreground">
+                Your own blinds: {describeLevels(values.levels)}
+              </p>
+            )}
           </div>
         </fieldset>
 
@@ -481,6 +507,10 @@ export function TournamentForm({
                 inputMode: 'numeric',
                 placeholder: 'No limit',
                 hint: 'Later players join a waiting list.',
+              })}
+              {text('signUpOpensAt', 'Sign-up opens', {
+                type: 'datetime-local',
+                hint: 'Empty opens it right away.',
               })}
               {text('seatsPerTable', 'Seats per table', {
                 inputMode: 'numeric',

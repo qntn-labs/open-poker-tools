@@ -40,6 +40,8 @@ const OWN = [
   'getTournaments',
   'getManagedSeries',
   'subscribePush',
+  'getMutedAlerts',
+  'setAlert',
 ]
 
 const place = { name: 'Home', address: '1 St', city: null, postcode: null }
@@ -161,6 +163,8 @@ const everything = () =>
 const organizerOnly = (by: Viewer, to: World) => ({
   saveTournament: () =>
     manage.updateTournament(db, by, to.id, tournamentValues()),
+  cancelTournament: () => manage.cancelTournament(db, by, to.id),
+  restoreTournament: () => manage.restoreTournament(db, by, to.id),
   deleteTournament: () => manage.deleteTournament(db, by, to.id),
   invite: () => manage.invite(db, by, to.id, by.username),
   removeInvitation: () => manage.removeInvitation(db, by, to.id, to.invitee.id),

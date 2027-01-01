@@ -44,7 +44,8 @@ function Dashboard({
   home: Home
   viewer: Viewer
 }) {
-  const quiet = !next && invited.length + series.length + played.length === 0
+  const quiet =
+    !next && invited.length + series.length + played.length + later.length === 0
   return (
     <>
       <PageHeader title={`Hello, ${viewer.username}`}>
