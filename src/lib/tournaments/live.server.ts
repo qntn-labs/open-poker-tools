@@ -1,6 +1,7 @@
 import { and, desc, eq, gt } from 'drizzle-orm'
 import type { Db } from '#/db'
 import {
+  chipPurchases,
   eliminations,
   entries,
   results,
@@ -13,9 +14,16 @@ import { lockManaged, lockManagedPlayer } from './access.server'
 import type { Tournament } from './access.server'
 import { applyClockAction } from './clock'
 import type { ClockAction } from './clock'
+import { purchasePrice, purchaseProblem } from './purchases'
+import type { PurchaseKind } from './purchases'
 import { toColumns } from './seating.server'
 import { findSeat } from './seating'
-import { clockState, lateRegOpen, loadField } from './view.server'
+import {
+  clockState,
+  lateRegOpen,
+  loadField,
+  openPurchases,
+} from './view.server'
 
 function assertRunning(tournament: Tournament) {
   if (tournament.status === 'scheduled') {
@@ -24,6 +32,16 @@ function assertRunning(tournament: Tournament) {
   if (tournament.status === 'finished') {
     throw new AppError('This tournament is finished')
   }
+}
+
+/** Only for a player who has bought in. */
+function latestEntry<T extends { playerId: string; number: number }>(
+  rows: T[],
+  playerId: string,
+) {
+  return rows
+    .filter((row) => row.playerId === playerId)
+    .reduce((a, b) => (b.number > a.number ? b : a))
 }
 
 /** Takes a buy-in: the first one checks a player in, later ones re-enter. */
@@ -76,6 +94,14 @@ export function undoBuyIn(db: Db, viewer: Viewer, playerId: string) {
     if (!latest || latest.out !== null) {
       throw new AppError('This player is not in play')
     }
+    const [purchase] = await tx
+      .select({ id: chipPurchases.id })
+      .from(chipPurchases)
+      .where(eq(chipPurchases.entryId, latest.id))
+      .limit(1)
+    if (purchase) {
+      throw new AppError('This player has bought more chips. Undo that first')
+    }
     // A bounty won on this entry would go to someone who never played it.
     const [before] = await tx
       .select({ id: eliminations.id })
@@ -103,6 +129,66 @@ export function undoBuyIn(db: Db, viewer: Viewer, playerId: string) {
   })
 }
 
+/**
+ * Sells a rebuy or an add-on. `already` is how many of these the organizer saw
+ * for this player, so a repeated tap or a second phone never charges twice.
+ */
+export function buyChips(
+  db: Db,
+  viewer: Viewer,
+  playerId: string,
+  kind: PurchaseKind,
+  already: number,
+) {
+  return db.transaction(async (tx) => {
+    const { tournament } = await lockManagedPlayer(tx, viewer, playerId)
+    assertRunning(tournament)
+    const { players, entryRows, counts } = await loadField(tx, tournament)
+    const player = players.find((other) => other.id === playerId)
+    if (!player) throw new Error('A locked player is in the field')
+    if ((kind === 'rebuy' ? player.rebuys : player.addOns) !== already) {
+      throw new AppError(
+        'This was already recorded. Check before you try again',
+      )
+    }
+    const problem = purchaseProblem(
+      kind,
+      tournament,
+      player,
+      openPurchases(tournament),
+    )
+    if (problem) throw new AppError(problem)
+    if (counts.playing < 2) {
+      throw new AppError('The last player standing has won')
+    }
+    await tx.insert(chipPurchases).values({
+      tournamentId: tournament.id,
+      entryId: latestEntry(entryRows, playerId).id,
+      kind,
+      ...purchasePrice(kind, tournament),
+    })
+  })
+}
+
+/** Takes back a player's latest rebuy or add-on, also once they are out. */
+export function undoBuyChips(
+  db: Db,
+  viewer: Viewer,
+  playerId: string,
+  purchaseId: number,
+) {
+  return db.transaction(async (tx) => {
+    const { tournament } = await lockManagedPlayer(tx, viewer, playerId)
+    assertRunning(tournament)
+    const { players } = await loadField(tx, tournament)
+    const player = players.find((other) => other.id === playerId)
+    if (player?.lastPurchase?.id !== purchaseId) {
+      throw new AppError('This player’s chips changed in the meantime')
+    }
+    await tx.delete(chipPurchases).where(eq(chipPurchases.id, purchaseId))
+  })
+}
+
 export function eliminate(
   db: Db,
   viewer: Viewer,
@@ -123,12 +209,9 @@ export function eliminate(
     if (byPlayerId && (byPlayerId === playerId || !isPlaying(byPlayerId))) {
       throw new AppError('Choose a player who is still in')
     }
-    const entry = entryRows
-      .filter((row) => row.playerId === playerId)
-      .reduce((a, b) => (b.number > a.number ? b : a))
     await tx.insert(eliminations).values({
       tournamentId: tournament.id,
-      entryId: entry.id,
+      entryId: latestEntry(entryRows, playerId).id,
       byPlayerId,
     })
   })

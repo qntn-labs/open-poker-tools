@@ -1,0 +1,487 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bfe613a1-f596-47ae-ad6d-3791bdb6791f",
+  "prevIds": ["bbc36941-a693-4043-8430-56cfec798eff"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "purchase_kind"],
+      "writes": [
+        "s|enum|public.purchase_kind",
+        "n|enum|public.purchase_kind",
+        "e|enum|public.purchase_kind",
+        "n|type|public.purchase_kind"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "chip_purchases"],
+      "writes": [
+        "s|tbl|public.chip_purchases",
+        "n|tbl|public.chip_purchases",
+        "e|tbl|public.chip_purchases",
+        "n|rel|public.chip_purchases",
+        "n|type|public.chip_purchases",
+        "n|rel|public.chip_purchases_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.purchase_kind"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "tournaments", "max_rebuys"],
+      "writes": [
+        "s|col|public.tournaments.max_rebuys",
+        "n|col|public.tournaments.max_rebuys",
+        "e|col|public.tournaments.max_rebuys"
+      ],
+      "reads": ["n|tbl|public.tournaments", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "tournaments", "rebuy_cents"],
+      "writes": [
+        "s|col|public.tournaments.rebuy_cents",
+        "n|col|public.tournaments.rebuy_cents",
+        "e|col|public.tournaments.rebuy_cents"
+      ],
+      "reads": ["n|tbl|public.tournaments", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "tournaments", "rebuy_chips"],
+      "writes": [
+        "s|col|public.tournaments.rebuy_chips",
+        "n|col|public.tournaments.rebuy_chips",
+        "e|col|public.tournaments.rebuy_chips"
+      ],
+      "reads": ["n|tbl|public.tournaments", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "tournaments", "add_on_cents"],
+      "writes": [
+        "s|col|public.tournaments.add_on_cents",
+        "n|col|public.tournaments.add_on_cents",
+        "e|col|public.tournaments.add_on_cents"
+      ],
+      "reads": ["n|tbl|public.tournaments", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "tournaments", "add_on_chips"],
+      "writes": [
+        "s|col|public.tournaments.add_on_chips",
+        "n|col|public.tournaments.add_on_chips",
+        "e|col|public.tournaments.add_on_chips"
+      ],
+      "reads": ["n|tbl|public.tournaments", "n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "chip_purchases",
+        "chip_purchases_tournament_idx"
+      ],
+      "writes": [
+        "s|idx|public.chip_purchases_tournament_idx",
+        "n|idx|public.chip_purchases_tournament_idx",
+        "e|idx|public.chip_purchases_tournament_idx",
+        "n|rel|public.chip_purchases_tournament_idx"
+      ],
+      "reads": [
+        "n|tbl|public.chip_purchases",
+        "n|sch|public",
+        "n|col|public.chip_purchases.tournament_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "chip_purchases",
+        "chip_purchases_entry_idx"
+      ],
+      "writes": [
+        "s|idx|public.chip_purchases_entry_idx",
+        "n|idx|public.chip_purchases_entry_idx",
+        "e|idx|public.chip_purchases_entry_idx",
+        "n|rel|public.chip_purchases_entry_idx"
+      ],
+      "reads": [
+        "n|tbl|public.chip_purchases",
+        "n|sch|public",
+        "n|col|public.chip_purchases.entry_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "chip_purchases"],
+      "writes": [
+        "s|fk|public.chip_purchases.chip_purchases_tournament_id_tournaments_id_fkey",
+        "n|fk|public.chip_purchases.chip_purchases_tournament_id_tournaments_id_fkey",
+        "e|fk|public.chip_purchases.chip_purchases_tournament_id_tournaments_id_fkey",
+        "n|con|public.chip_purchases.chip_purchases_tournament_id_tournaments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.chip_purchases",
+        "n|sch|public",
+        "n|tbl|public.tournaments",
+        "n|sch|public",
+        "n|col|public.chip_purchases.tournament_id",
+        "n|col|public.tournaments.id",
+        "e|uniqueness|public.tournaments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "chip_purchases"],
+      "writes": [
+        "s|fk|public.chip_purchases.chip_purchases_entry_id_entries_id_fkey",
+        "n|fk|public.chip_purchases.chip_purchases_entry_id_entries_id_fkey",
+        "e|fk|public.chip_purchases.chip_purchases_entry_id_entries_id_fkey",
+        "n|con|public.chip_purchases.chip_purchases_entry_id_entries_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.chip_purchases",
+        "n|sch|public",
+        "n|tbl|public.entries",
+        "n|sch|public",
+        "n|col|public.chip_purchases.entry_id",
+        "n|col|public.entries.id",
+        "e|uniqueness|public.entries.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "chip_purchases",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "purchase_kind",
+        "values": ["rebuy", "addOn"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chip_purchases",
+        "name": "id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "chip_purchases_id_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "2147483647",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chip_purchases",
+        "name": "tournament_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chip_purchases",
+        "name": "entry_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chip_purchases",
+        "name": "kind",
+        "type": "purchase_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chip_purchases",
+        "name": "cents",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chip_purchases",
+        "name": "chips",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chip_purchases",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chip_purchases",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournaments",
+        "name": "max_rebuys",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournaments",
+        "name": "rebuy_cents",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournaments",
+        "name": "rebuy_chips",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournaments",
+        "name": "add_on_cents",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournaments",
+        "name": "add_on_chips",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chip_purchases",
+        "name": "chip_purchases_tournament_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "tournament_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chip_purchases",
+        "name": "chip_purchases_entry_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "entry_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chip_purchases",
+        "name": "chip_purchases_tournament_id_tournaments_id_fkey",
+        "nameExplicit": false,
+        "columns": ["tournament_id"],
+        "schemaTo": "public",
+        "tableTo": "tournaments",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chip_purchases",
+        "name": "chip_purchases_entry_id_entries_id_fkey",
+        "nameExplicit": false,
+        "columns": ["entry_id"],
+        "schemaTo": "public",
+        "tableTo": "entries",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chip_purchases",
+        "name": "chip_purchases_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

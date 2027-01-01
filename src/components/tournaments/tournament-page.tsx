@@ -33,7 +33,7 @@ import { cn } from '#/lib/utils'
 import { seatText, TableMap } from './seating'
 import { LevelTable } from './level-table'
 import { describeLevels } from './tournament-form'
-import { PayoutTable } from './money'
+import { PayoutTable, purchaseText } from './money'
 import { StatusBadge } from './tournament-list'
 
 const route = getRouteApi('/_app/tournaments/$id/')
@@ -353,6 +353,15 @@ function Facts({ page: { tournament, lateRegOpen } }: { page: Page }) {
         : 'None',
     ],
   ]
+  if (tournament.maxRebuys > 0 && lateRegLevels > 0) {
+    facts.push([
+      'Rebuys',
+      `Up to ${tournament.maxRebuys}, ${purchaseText('rebuy', tournament)}`,
+    ])
+  }
+  if (tournament.addOnChips > 0) {
+    facts.push(['Add-on', purchaseText('addOn', tournament)])
+  }
   return (
     <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-rule py-4 sm:grid-cols-4">
       {facts.map(([term, detail]) => (

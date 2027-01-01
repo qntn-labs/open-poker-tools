@@ -23,6 +23,13 @@ export type TournamentForm = {
   levels: Level[]
   lateRegLevels: string
   maxReentries: string
+  maxRebuys: string
+  /** Left empty, the price and chips are those of the buy-in. */
+  rebuyPrice: string
+  rebuyChips: string
+  addOn: 'none' | 'once'
+  addOnPrice: string
+  addOnChips: string
   maxPlayers: string
   seatsPerTable: string
   /** Percentages, such as "50, 30, 20". Empty follows the entries. */
@@ -59,6 +66,12 @@ export function emptyForm(): TournamentForm {
     levels: preset.levels,
     lateRegLevels: String(preset.lateRegLevels),
     maxReentries: '1',
+    maxRebuys: '0',
+    rebuyPrice: '',
+    rebuyChips: '',
+    addOn: 'none',
+    addOnPrice: '',
+    addOnChips: '',
     maxPlayers: '',
     seatsPerTable: '9',
     payouts: '',
@@ -83,6 +96,12 @@ export function toForm(
     levels: value.levels,
     lateRegLevels: String(value.lateRegLevels),
     maxReentries: String(value.maxReentries),
+    maxRebuys: String(value.maxRebuys),
+    rebuyPrice: value.rebuyChips ? moneyInput(value.rebuyCents) : '',
+    rebuyChips: value.rebuyChips ? String(value.rebuyChips) : '',
+    addOn: value.addOnChips ? 'once' : 'none',
+    addOnPrice: value.addOnChips ? moneyInput(value.addOnCents) : '',
+    addOnChips: value.addOnChips ? String(value.addOnChips) : '',
     maxPlayers: value.maxPlayers ? String(value.maxPlayers) : '',
     seatsPerTable: String(value.seatsPerTable),
     payouts: (value.payoutShares ?? []).map((share) => share / 100).join(', '),
@@ -93,7 +112,12 @@ export function toForm(
 const number = (text: string) =>
   text.trim() === '' ? Number.NaN : Number(text)
 
+const price = (text: string) => parseMoney(text) ?? Number.NaN
+
 export function toInput(form: TournamentForm): TournamentInput {
+  const buyIn = form.buyIn || '0'
+  const rebuys = number(form.maxRebuys) !== 0
+  const addOn = form.addOn === 'once'
   return {
     name: form.name,
     description: form.description,
@@ -102,14 +126,21 @@ export function toInput(form: TournamentForm): TournamentInput {
     seriesId: form.seriesId || null,
     locationId: form.locationId || null,
     currency: form.currency,
-    buyInCents: parseMoney(form.buyIn || '0') ?? Number.NaN,
+    buyInCents: price(buyIn),
     bountyType: form.bountyType,
-    bountyCents:
-      form.bountyType === 'none' ? 0 : (parseMoney(form.bounty) ?? Number.NaN),
+    bountyCents: form.bountyType === 'none' ? 0 : price(form.bounty),
     startingStack: number(form.startingStack),
     levels: form.levels,
     lateRegLevels: number(form.lateRegLevels),
     maxReentries: number(form.maxReentries),
+    maxRebuys: number(form.maxRebuys),
+    rebuyCents: rebuys ? price(form.rebuyPrice || buyIn) : 0,
+    rebuyChips: rebuys ? number(form.rebuyChips || form.startingStack) : 0,
+    addOnCents: addOn ? price(form.addOnPrice || buyIn) : 0,
+    // 0 chips would silently mean no add-on.
+    addOnChips: addOn
+      ? number(form.addOnChips || form.startingStack) || Number.NaN
+      : 0,
     maxPlayers: form.maxPlayers.trim() ? number(form.maxPlayers) : null,
     seatsPerTable: number(form.seatsPerTable),
     payoutShares: form.payouts.trim()
@@ -127,5 +158,7 @@ export const FIELD_OF: Partial<
 > = {
   buyInCents: 'buyIn',
   bountyCents: 'bounty',
+  rebuyCents: 'rebuyPrice',
+  addOnCents: 'addOnPrice',
   payoutShares: 'payouts',
 }
