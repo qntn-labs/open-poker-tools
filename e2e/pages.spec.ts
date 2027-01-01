@@ -81,7 +81,7 @@ test('series, places and structures can be saved and reused', async ({
   await page.getByRole('button', { name: 'Create game' }).click()
   await page.getByRole('link', { name: 'Run the game' }).click()
   for (const guest of ['Ana', 'Bruno']) {
-    await page.getByPlaceholder('Add a guest by name').fill(guest)
+    await page.getByPlaceholder('Add a player by name').fill(guest)
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     await page.getByRole('button', { name: `${guest} buys in` }).click()
   }

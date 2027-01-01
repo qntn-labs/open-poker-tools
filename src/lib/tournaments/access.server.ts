@@ -100,6 +100,21 @@ export async function loadVisible(
   return { tournament, relation }
 }
 
+function assertManaged({
+  tournament,
+  relation,
+}: Awaited<ReturnType<typeof loadVisible>>) {
+  if (!canManage(relation)) {
+    throw new AppError('Only an organizer can do this', 'forbidden')
+  }
+  return tournament
+}
+
+/** For what only an organizer may read. */
+export async function loadManaged(db: Db, viewer: Viewer, id: string) {
+  return assertManaged(await loadVisible(db, viewer, id))
+}
+
 /**
  * Locks the tournament until the transaction ends. Every change to a
  * tournament or its players goes through here or `lockManaged`, so two people
@@ -115,11 +130,7 @@ export async function lockVisible(tx: Tx, viewer: Viewer, id: string) {
 }
 
 export async function lockManaged(tx: Tx, viewer: Viewer, id: string) {
-  const { tournament, relation } = await lockVisible(tx, viewer, id)
-  if (!canManage(relation)) {
-    throw new AppError('Only an organizer can do this', 'forbidden')
-  }
-  return tournament
+  return assertManaged(await lockVisible(tx, viewer, id))
 }
 
 /** The same, starting from one of its players. */

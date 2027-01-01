@@ -1,10 +1,11 @@
 import { Link, getRouteApi, useLocation } from '@tanstack/react-router'
-import { Check, Pencil, Play, Tv, X } from 'lucide-react'
+import { Check, Ellipsis, Pencil, Play, Tv, X } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { useViewer } from '#/components/layout/app-shell'
 import { Avatar } from '#/components/ui/avatar'
 import { Button } from '#/components/ui/button'
+import { ConfirmButton } from '#/components/ui/confirm-button'
 import { inputClass } from '#/components/ui/field'
 import { LocalTime } from '#/components/ui/local-time'
 import { CopyLinkButton } from '#/components/ui/copy-link-button'
@@ -26,10 +27,15 @@ import {
   register,
   removeInvitation,
   removeOrganizer,
+  unlinkPlayer,
   unregister,
 } from '#/lib/tournaments/tournaments.functions'
-import type { TournamentPage as Page } from '#/lib/tournaments/view.server'
+import type {
+  FieldPlayer,
+  TournamentPage as Page,
+} from '#/lib/tournaments/view.server'
 import { cn } from '#/lib/utils'
+import { LinkDialog } from './people'
 import { seatText, TableMap } from './seating'
 import { LevelTable } from './level-table'
 import { describeLevels } from './tournament-form'
@@ -244,6 +250,22 @@ function SidePanel({ page }: { page: Page }) {
           </p>
         )}
 
+        {me?.place && tournament.status === 'finished' && (
+          <ConfirmButton
+            variant="ghost"
+            size="sm"
+            className="justify-self-start text-muted-foreground"
+            title="Was this someone else?"
+            description="The result stays in the game under your name, as a guest. It no longer counts for your account."
+            confirm="It was not me"
+            onConfirm={() =>
+              run(() => unlinkPlayer({ data: { playerId: me.id } }))
+            }
+          >
+            This was not me
+          </ConfirmButton>
+        )}
+
         {page.invited && viewer && (
           <Button
             variant="ghost"
@@ -390,7 +412,8 @@ function Facts({ page: { tournament, lateRegOpen } }: { page: Page }) {
 }
 
 function Players({ page }: { page: Page }) {
-  const { tournament } = page
+  const { tournament, can } = page
+  const [linking, setLinking] = useState<FieldPlayer | null>(null)
   const finished = tournament.status === 'finished'
   const players = page.players?.filter((player) => !finished || player.place)
   if (!players) {
@@ -407,46 +430,71 @@ function Players({ page }: { page: Page }) {
         ? 2000
         : (player.place ?? 0)
   return (
-    <ol className="rows">
-      {players
-        .toSorted((a, b) => rank(a) - rank(b))
-        .map((player) => (
-          <li key={player.id} className="flex items-center gap-3 py-2.5">
-            <Avatar name={player.name} image={player.image} />
-            <span
-              className={cn(
-                'min-w-0 flex-1 truncate font-medium',
-                player.state === 'out' && 'text-muted-foreground',
-              )}
-            >
-              {player.name}
-              {player.knockouts > 0 && (
-                <span className="ml-2 text-sm text-muted-foreground">
-                  {plural(player.knockouts, 'knockout')}
-                </span>
-              )}
-            </span>
-            {player.prizeCents + player.bountyCents > 0 && (
-              <span className="font-bold">
-                {formatMoney(
-                  player.prizeCents + player.bountyCents,
-                  tournament.currency,
+    <>
+      <ol className="rows">
+        {players
+          .toSorted((a, b) => rank(a) - rank(b))
+          .map((player) => (
+            <li key={player.id} className="flex items-center gap-3 py-2.5">
+              <Avatar name={player.name} image={player.image} />
+              <span
+                className={cn(
+                  'min-w-0 flex-1 truncate font-medium',
+                  player.state === 'out' && 'text-muted-foreground',
+                )}
+              >
+                {player.name}
+                {player.isGuest && (
+                  <span className="ml-2 text-sm font-normal text-muted-foreground">
+                    guest
+                  </span>
+                )}
+                {player.knockouts > 0 && (
+                  <span className="ml-2 text-sm text-muted-foreground">
+                    {plural(player.knockouts, 'knockout')}
+                  </span>
                 )}
               </span>
-            )}
-            <span className="text-right text-muted-foreground">
-              {player.status === 'waitlisted'
-                ? 'Waiting'
-                : player.place
-                  ? ordinal(player.place)
-                  : player.state === 'playing' &&
-                      tournament.status === 'running'
-                    ? 'Playing'
-                    : ''}
-            </span>
-          </li>
-        ))}
-    </ol>
+              {player.prizeCents + player.bountyCents > 0 && (
+                <span className="font-bold">
+                  {formatMoney(
+                    player.prizeCents + player.bountyCents,
+                    tournament.currency,
+                  )}
+                </span>
+              )}
+              <span className="text-right text-muted-foreground">
+                {player.status === 'waitlisted'
+                  ? 'Waiting'
+                  : player.place
+                    ? ordinal(player.place)
+                    : player.state === 'playing' &&
+                        tournament.status === 'running'
+                      ? 'Playing'
+                      : ''}
+              </span>
+              {can.manage && (player.isGuest || player.entries > 0) && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="-mr-3"
+                  aria-label={`Account of ${player.name}`}
+                  onClick={() => setLinking(player)}
+                >
+                  <Ellipsis />
+                </Button>
+              )}
+            </li>
+          ))}
+      </ol>
+      {linking && (
+        <LinkDialog
+          id={tournament.id}
+          player={linking}
+          onClose={() => setLinking(null)}
+        />
+      )}
+    </>
   )
 }
 

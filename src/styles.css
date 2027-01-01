@@ -85,6 +85,10 @@
 html [data-sileo-title] {
   text-transform: none;
 }
+/* An error about a dialog is read in front of it. */
+html [data-sileo-viewport] {
+  z-index: 60;
+}
 
 /* Titles and amounts. */
 @utility font-title {

@@ -202,7 +202,7 @@ async function countRegistered(tx: Tx, tournamentId: string) {
  * Gives free places to whoever has waited longest, and returns the accounts
  * to tell about it.
  */
-async function promoteWaitlist(tx: Tx, tournament: Tournament) {
+export async function promoteWaitlist(tx: Tx, tournament: Tournament) {
   const { id: tournamentId, maxPlayers, status } = tournament
   // Whoever still waits once sign-up closes can no longer buy in.
   if (status === 'finished') return []
@@ -235,7 +235,7 @@ async function promoteWaitlist(tx: Tx, tournament: Tournament) {
   return next.flatMap(({ userId }) => userId ?? [])
 }
 
-async function addPlayer(
+export async function addPlayer(
   tx: Tx,
   tournament: Tournament,
   who: { userId: string } | { guestName: string },
@@ -340,7 +340,7 @@ export async function findUser(tx: Db | Tx, username: string) {
   return found
 }
 
-function assertNotFinished(tournament: Tournament) {
+export function assertNotFinished(tournament: Tournament) {
   if (tournament.status === 'finished') {
     throw new AppError('This game is finished')
   }
@@ -395,15 +395,6 @@ export function removeInvitation(
           eq(tournamentInvitations.userId, userId),
         ),
       )
-  })
-}
-
-export function addGuest(db: Db, viewer: Viewer, id: string, name: string) {
-  return db.transaction(async (tx) => {
-    const tournament = await lockManaged(tx, viewer, id)
-    assertNotFinished(tournament)
-    const player = await addPlayer(tx, tournament, { guestName: name })
-    return { id: player.id, status: player.status }
   })
 }
 

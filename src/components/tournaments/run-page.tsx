@@ -29,7 +29,6 @@ import type { Level } from '#/lib/tournaments/levels'
 import { purchaseProblem, PURCHASE_KINDS } from '#/lib/tournaments/purchases'
 import type { PurchaseKind } from '#/lib/tournaments/purchases'
 import {
-  addGuest,
   admitFromWaitlist,
   buyChips,
   buyIn,
@@ -47,8 +46,8 @@ import type { FieldPlayer, TournamentPage } from '#/lib/tournaments/view.server'
 import { cn } from '#/lib/utils'
 import { DealButton } from './deal'
 import { purchaseText } from './money'
+import { AddPlayer, Doubles } from './people'
 import { SeatingControls, seatText } from './seating'
-import { UsernameForm } from './tournament-page'
 
 const route = getRouteApi('/_app/tournaments/$id/run')
 
@@ -189,6 +188,8 @@ export function RunPage() {
 
       {!winner && <SeatingControls page={page} />}
 
+      <Doubles players={players} />
+
       {playing.length > 0 && (
         <Section
           title={
@@ -283,17 +284,12 @@ export function RunPage() {
             ) : (
               players.length === 0 && (
                 <Empty>
-                  Share the game link, or add players without an account below.
+                  Share the game link, or add players by name below.
                 </Empty>
               )
             )}
             {canBuyIn ? (
-              <UsernameForm
-                label="Add a guest by name"
-                action="Add"
-                disabled={pending}
-                onSubmit={(name) => run(() => addGuest({ data: { id, name } }))}
-              />
+              <AddPlayer id={id} players={players} />
             ) : (
               <p className="text-muted-foreground">Late entry is closed.</p>
             )}

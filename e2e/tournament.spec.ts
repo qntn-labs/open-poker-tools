@@ -44,7 +44,7 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
 
   await host.getByRole('link', { name: 'Run the game' }).click()
   for (const guest of ['Ana', 'Bruno', 'Chloe', 'Dries']) {
-    await host.getByPlaceholder('Add a guest by name').fill(guest)
+    await host.getByPlaceholder('Add a player by name').fill(guest)
     await host.getByRole('button', { name: 'Add', exact: true }).click()
     await expect(
       host.getByRole('button', { name: `${guest} buys in` }),
@@ -184,7 +184,7 @@ test('the TV and the run page survive a wifi drop', async ({ browser }) => {
   await host.getByRole('button', { name: 'Create game' }).click()
   await host.getByRole('link', { name: 'Run the game' }).click()
   for (const guest of ['Ana', 'Bruno', 'Chloe']) {
-    await host.getByPlaceholder('Add a guest by name').fill(guest)
+    await host.getByPlaceholder('Add a player by name').fill(guest)
     await host.getByRole('button', { name: 'Add', exact: true }).click()
     await host.getByRole('button', { name: `${guest} buys in` }).click()
   }
@@ -237,7 +237,7 @@ test('rebuys and an add-on fill the prize pool', async ({ browser }) => {
   await shot(host, 'rebuy-rules')
   await host.getByRole('link', { name: 'Run the game' }).click()
   for (const guest of ['Ana', 'Bartholomew the Third', 'Chloe']) {
-    await host.getByPlaceholder('Add a guest by name').fill(guest)
+    await host.getByPlaceholder('Add a player by name').fill(guest)
     await host.getByRole('button', { name: 'Add', exact: true }).click()
     await host.getByRole('button', { name: `${guest} buys in` }).click()
   }
@@ -273,7 +273,7 @@ test('the last players make a deal by chips', async ({ browser }) => {
   await host.getByRole('button', { name: 'Create game' }).click()
   await host.getByRole('link', { name: 'Run the game' }).click()
   for (const guest of ['Ana', 'Bruno', 'Chloe', 'Dries', 'Emma']) {
-    await host.getByPlaceholder('Add a guest by name').fill(guest)
+    await host.getByPlaceholder('Add a player by name').fill(guest)
     await host.getByRole('button', { name: 'Add', exact: true }).click()
     await host.getByRole('button', { name: `${guest} buys in` }).click()
   }
@@ -336,4 +336,49 @@ test('the last players make a deal by chips', async ({ browser }) => {
   await reopen()
   await expect(tv.getByText('Game over')).toBeHidden()
   await expect(tv.getByText('1st', { exact: true })).toHaveCount(1)
+})
+
+test('a guest turns out to have an account', async ({ browser }) => {
+  const host = await newPerson(browser)
+  await signUp(host, 'host')
+  const friend = await newPerson(browser)
+  const friendName = await signUp(friend, 'friend')
+
+  await host.goto('/tournaments/new')
+  await ready(host)
+  await host.getByLabel('Name', { exact: true }).fill('First evening')
+  await host.getByRole('button', { name: 'Create game' }).click()
+  await expect(
+    host.getByRole('heading', { name: 'First evening' }),
+  ).toBeVisible()
+  const link = host.url()
+  await host.getByRole('link', { name: 'Run the game' }).click()
+  for (const guest of [friendName, 'Ana']) {
+    await host.getByPlaceholder('Add a player by name').fill(guest)
+    await host.getByRole('button', { name: 'Add', exact: true }).click()
+    await expect(
+      host.getByRole('button', { name: `${guest} buys in` }),
+    ).toBeVisible()
+  }
+
+  // The friend did not know they were added already.
+  await friend.goto(link)
+  await ready(friend)
+  await friend.getByRole('button', { name: 'Join this game' }).click()
+  await host.reload()
+  await shot(host, 'twice')
+  await host.getByRole('button', { name: 'It is the same person' }).click()
+  await expect(host.getByText('is here twice')).toBeHidden()
+  await expect(
+    host.getByRole('button', { name: `${friendName} buys in` }),
+  ).toHaveCount(1)
+
+  // From the game page, to an account that does not exist.
+  await host.getByRole('link', { name: 'First evening' }).click()
+  await host.getByRole('button', { name: 'Account of Ana' }).click()
+  await host.getByLabel('Username of their account').fill('nobody at all')
+  await host.getByRole('button', { name: 'Link to this account' }).click()
+  await expect(host.getByText('Nobody is called nobody at all')).toBeVisible()
+  await shot(host, 'link')
+  await expectNoSidewaysScroll(host)
 })
