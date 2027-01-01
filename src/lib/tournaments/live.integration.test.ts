@@ -256,6 +256,128 @@ it('leaves the waiting list alone once sign-up is closed', async () => {
   expect(promoted).toEqual([])
 })
 
+describe('rebuys and add-ons', () => {
+  const offer = {
+    lateRegLevels: 1,
+    maxRebuys: 2,
+    rebuyCents: 1000,
+    rebuyChips: 8000,
+    addOnCents: 500,
+    addOnChips: 12_000,
+  }
+
+  it('adds the money and the chips, up to the limit', async () => {
+    const game = await startGame({
+      ...offer,
+      bountyType: 'fixed',
+      bountyCents: 500,
+    })
+    const ann = game.p('Ann')
+    await live.buyChips(db, host, ann, 'rebuy', 0)
+    await live.buyChips(db, host, ann, 'rebuy', 1)
+    await live.buyChips(db, host, ann, 'addOn', 0)
+    await expect(live.buyChips(db, host, ann, 'rebuy', 2)).rejects.toThrow(
+      'no rebuys left',
+    )
+    await expect(live.buyChips(db, host, ann, 'addOn', 1)).rejects.toThrow(
+      'already took',
+    )
+    const after = await game.read()
+    expect(after.poolCents).toBe(4 * 1500 + 2 * 1000 + 500)
+    expect(after.chipsInPlay).toBe(4 * 10_000 + 2 * 8000 + 12_000)
+    expect(after.payouts.reduce((a, b) => a + b, 0)).toBe(after.poolCents)
+    expect(after.counts.entries).toBe(4)
+  })
+
+  it('charges once when two organizers tap together', async () => {
+    const game = await startGame(offer)
+    const taps = await Promise.allSettled([
+      live.buyChips(db, host, game.p('Cy'), 'rebuy', 0),
+      live.buyChips(db, host, game.p('Cy'), 'rebuy', 0),
+    ])
+    expect(taps.map((tap) => tap.status).toSorted()).toEqual([
+      'fulfilled',
+      'rejected',
+    ])
+    expect((await game.read()).poolCents).toBe(9000)
+  })
+
+  it('closes rebuys with late sign-up, and add-ons one level later', async () => {
+    const game = await startGame(offer)
+    const ann = game.p('Ann')
+    await live.controlClock(db, host, game.id, { type: 'goTo', level: 1 })
+    await expect(live.buyChips(db, host, ann, 'rebuy', 0)).rejects.toThrow(
+      'Rebuys are closed',
+    )
+    await live.buyChips(db, host, ann, 'addOn', 0)
+    await live.controlClock(db, host, game.id, { type: 'goTo', level: 2 })
+    await expect(
+      live.buyChips(db, host, game.p('Bo'), 'addOn', 0),
+    ).rejects.toThrow('Add-ons are closed')
+  })
+
+  it('takes back the latest purchase first, also after a knockout', async () => {
+    const game = await startGame(offer)
+    const ann = game.p('Ann')
+    const last = async () =>
+      (await game.read()).players?.find((player) => player.id === ann)
+        ?.lastPurchase?.id ?? 0
+    await live.buyChips(db, host, ann, 'rebuy', 0)
+    const rebuy = await last()
+    await expect(live.undoBuyIn(db, host, ann)).rejects.toThrow('more chips')
+    await live.buyChips(db, host, ann, 'addOn', 0)
+    await expect(live.undoBuyChips(db, host, ann, rebuy)).rejects.toThrow(
+      'in the meantime',
+    )
+    await live.undoBuyChips(db, host, ann, await last())
+    await live.eliminate(db, host, ann, null)
+    await expect(live.buyChips(db, host, ann, 'rebuy', 1)).rejects.toThrow(
+      'not in play',
+    )
+    await live.undoBuyChips(db, host, ann, await last())
+    expect((await game.read()).poolCents).toBe(8000)
+  })
+
+  it('after a re-entry, undo takes back the re-entry and keeps the rebuy', async () => {
+    const game = await startGame(offer)
+    const ann = game.p('Ann')
+    const player = async () =>
+      (await game.read()).players?.find((other) => other.id === ann)
+    await live.buyChips(db, host, ann, 'rebuy', 0)
+    const rebuy = (await player())?.lastPurchase?.id ?? 0
+    await live.eliminate(db, host, ann, null)
+    await live.buyIn(db, host, ann)
+    expect(await player()).toMatchObject({ rebuys: 1, lastPurchase: null })
+    await expect(live.undoBuyChips(db, host, ann, rebuy)).rejects.toThrow(
+      'in the meantime',
+    )
+    await live.undoBuyIn(db, host, ann)
+    expect((await game.read()).poolCents).toBe(9000)
+    expect((await player())?.lastPurchase?.id).toBe(rebuy)
+  })
+
+  it('a new price leaves earlier rebuys as they were paid', async () => {
+    const game = await startGame(offer)
+    await live.buyChips(db, host, game.p('Ann'), 'rebuy', 0)
+    await manage.updateTournament(
+      db,
+      host,
+      game.id,
+      tournamentValues({ ...offer, rebuyCents: 3000 }),
+    )
+    await live.buyChips(db, host, game.p('Bo'), 'rebuy', 0)
+    expect((await game.read()).poolCents).toBe(8000 + 1000 + 3000)
+  })
+
+  it('only an organizer sells chips', async () => {
+    const game = await startGame(offer)
+    const other = await createUser('other')
+    await expect(
+      live.buyChips(db, other, game.p('Ann'), 'rebuy', 0),
+    ).rejects.toThrow('Only an organizer')
+  })
+})
+
 describe('a deal', () => {
   const saved = async (id: string) =>
     Object.fromEntries(

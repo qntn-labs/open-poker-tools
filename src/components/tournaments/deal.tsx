@@ -18,7 +18,7 @@ export function DealButton({
   page: TournamentPage
   playing: FieldPlayer[]
 }) {
-  const { tournament, counts } = page
+  const { tournament, chipsInPlay } = page
   const { run, pending } = useAction()
   const [open, setOpen] = useState(false)
   const [byChips, setByChips] = useState(true)
@@ -30,7 +30,6 @@ export function DealButton({
   const lowest = prizes[playing.length - 1]
   const stacks = playing.map(({ id }) => Number(typed[id] ?? 0))
   const counted = stacks.reduce((sum, chips) => sum + chips, 0)
-  const inPlay = counts.entries * tournament.startingStack
   const ready = !byChips || stacks.every((chips) => chips > 0)
   const split = ready
     ? splitPrizes(prizes, byChips ? stacks : stacks.map(() => 1))
@@ -126,10 +125,11 @@ export function DealButton({
             {byChips && (
               <p
                 className={cn(
-                  ready && counted !== inPlay && 'font-medium text-danger',
+                  ready && counted !== chipsInPlay && 'font-medium text-danger',
                 )}
               >
-                {formatChips(counted)} of {formatChips(inPlay)} chips counted
+                {formatChips(counted)} of {formatChips(chipsInPlay)} chips
+                counted
               </p>
             )}
             <p>

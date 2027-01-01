@@ -1,4 +1,16 @@
-import { formatMoney, ordinal } from '#/lib/format'
+import { formatChips, formatMoney, ordinal } from '#/lib/format'
+import { purchasePrice } from '#/lib/tournaments/purchases'
+import type { PurchaseKind } from '#/lib/tournaments/purchases'
+
+/** "€20 for 10,000 chips" */
+export function purchaseText(
+  kind: PurchaseKind,
+  tournament: Parameters<typeof purchasePrice>[1] & { currency: string },
+) {
+  const { cents, chips } = purchasePrice(kind, tournament)
+  const price = cents ? formatMoney(cents, tournament.currency) : 'free'
+  return `${price} for ${formatChips(chips)} chips`
+}
 
 export function PayoutTable({
   payouts,

@@ -10,7 +10,7 @@ import {
   Tv,
   Undo2,
 } from 'lucide-react'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from '#/components/ui/button'
 import { ConfirmButton } from '#/components/ui/confirm-button'
@@ -24,9 +24,12 @@ import { formatClock } from '#/lib/tournaments/clock'
 import type { ClockAction } from '#/lib/tournaments/clock'
 import { levelNumber } from '#/lib/tournaments/levels'
 import type { Level } from '#/lib/tournaments/levels'
+import { purchaseProblem, PURCHASE_KINDS } from '#/lib/tournaments/purchases'
+import type { PurchaseKind } from '#/lib/tournaments/purchases'
 import {
   addGuest,
   admitFromWaitlist,
+  buyChips,
   buyIn,
   controlClock,
   eliminate,
@@ -34,12 +37,14 @@ import {
   getTournamentPage,
   removePlayer,
   reopen,
+  undoBuyChips,
   undoBuyIn,
   undoElimination,
 } from '#/lib/tournaments/tournaments.functions'
 import type { FieldPlayer, TournamentPage } from '#/lib/tournaments/view.server'
 import { cn } from '#/lib/utils'
 import { DealButton } from './deal'
+import { purchaseText } from './money'
 import { SeatingControls, seatText } from './seating'
 import { UsernameForm } from './tournament-page'
 
@@ -50,6 +55,11 @@ function levelText(level: Level | undefined) {
   if (level.kind === 'break') return `${level.minutes} minute break`
   const blinds = `${formatChips(level.smallBlind)} / ${formatChips(level.bigBlind)}`
   return level.ante ? `${blinds}, ante ${formatChips(level.ante)}` : blinds
+}
+
+const PURCHASE_LABELS: Record<PurchaseKind, string> = {
+  rebuy: 'Rebuy',
+  addOn: 'Add-on',
 }
 
 type Run = ReturnType<typeof useAction>['run']
@@ -71,7 +81,7 @@ export function RunPage() {
   const status = tournament.status
   const { run, pending } = useAction()
   const [leaving, setLeaving] = useState<FieldPlayer | null>(null)
-  const [correcting, setCorrecting] = useState<FieldPlayer | null>(null)
+  const [selected, setSelected] = useState<FieldPlayer | null>(null)
 
   const playing = players.filter((player) => player.state === 'playing')
   const out = players
@@ -87,6 +97,11 @@ export function RunPage() {
     status === 'running' && playing.length === 1 && out.length > 0
       ? playing[0]
       : undefined
+
+  const offers = (player: FieldPlayer) =>
+    PURCHASE_KINDS.filter(
+      (kind) => !purchaseProblem(kind, tournament, player, page.purchasesOpen),
+    )
 
   // Who did it only matters for the money when there are bounties.
   function knockOut(player: FieldPlayer) {
@@ -177,15 +192,12 @@ export function RunPage() {
             {(player) =>
               status === 'running' && !winner ? (
                 <>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Correct ${player.name}`}
+                  <ChipsButton
+                    player={player}
+                    offers={offers(player)}
                     disabled={pending}
-                    onClick={() => setCorrecting(player)}
-                  >
-                    <Ellipsis />
-                  </Button>
+                    onClick={() => setSelected(player)}
+                  />
                   <Button
                     variant="danger"
                     aria-label={`${player.name} is out`}
@@ -301,19 +313,32 @@ export function RunPage() {
         <Section title="Out" aside={out.length}>
           <PlayerRows players={out} currency={tournament.currency}>
             {(player) =>
-              status === 'running' &&
-              page.lateRegOpen &&
-              player.entries <= tournament.maxReentries && (
-                <Button
-                  variant="outline"
-                  aria-label={`${player.name} re-enters`}
-                  disabled={pending}
-                  onClick={() =>
-                    void run(() => buyIn({ data: { playerId: player.id } }))
-                  }
-                >
-                  Re-entry
-                </Button>
+              status === 'running' && (
+                <>
+                  {player.lastPurchase && (
+                    <ChipsButton
+                      player={player}
+                      offers={[]}
+                      disabled={pending}
+                      onClick={() => setSelected(player)}
+                    />
+                  )}
+                  {page.lateRegOpen &&
+                    player.entries <= tournament.maxReentries && (
+                      <Button
+                        variant="outline"
+                        aria-label={`${player.name} re-enters`}
+                        disabled={pending}
+                        onClick={() =>
+                          void run(() =>
+                            buyIn({ data: { playerId: player.id } }),
+                          )
+                        }
+                      >
+                        Re-entry
+                      </Button>
+                    )}
+                </>
               )
             }
           </PlayerRows>
@@ -381,32 +406,60 @@ export function RunPage() {
       </Dialog>
 
       <Dialog
-        open={correcting !== null}
-        onOpenChange={(open) => !open && setCorrecting(null)}
-        title={correcting?.name ?? ''}
+        open={selected !== null}
+        onOpenChange={(open) => !open && setSelected(null)}
+        title={selected?.name ?? ''}
         description={
-          correcting && correcting.entries > 1
-            ? 'Take back the last re-entry if it was a mistake. They are out again, and their buy-in leaves the prize pool.'
-            : 'Take back the buy-in if it was a mistake. It leaves the prize pool.'
+          selected
+            ? offers(selected).length > 0
+              ? 'Take the money and hand over the chips, then tap what they bought.'
+              : `Take back the ${lastBought(selected)} if it was a mistake. It leaves the prize pool.`
+            : undefined
         }
       >
-        <Button
-          variant="outline"
-          size="lg"
-          className="w-full"
-          disabled={pending}
-          onClick={() => {
-            if (!correcting) return
-            const playerId = correcting.id
-            setCorrecting(null)
-            void run(() => undoBuyIn({ data: { playerId } }))
-          }}
-        >
-          <Undo2 />
-          {correcting && correcting.entries > 1
-            ? 'Undo the re-entry'
-            : 'Undo the buy-in'}
-        </Button>
+        {selected && (
+          <div className="grid gap-2">
+            {offers(selected).map((kind) => (
+              <Button
+                key={kind}
+                variant="outline"
+                size="lg"
+                disabled={pending}
+                onClick={() => {
+                  setSelected(null)
+                  const already =
+                    kind === 'rebuy' ? selected.rebuys : selected.addOns
+                  void run(() =>
+                    buyChips({
+                      data: { playerId: selected.id, kind, already },
+                    }),
+                  )
+                }}
+              >
+                {PURCHASE_LABELS[kind]}: {purchaseText(kind, tournament)}
+              </Button>
+            ))}
+            <Button
+              variant={offers(selected).length > 0 ? 'ghost' : 'outline'}
+              size="lg"
+              disabled={pending}
+              onClick={() => {
+                const { id: playerId, lastPurchase } = selected
+                setSelected(null)
+                void run(() =>
+                  lastPurchase
+                    ? undoBuyChips({
+                        data: { playerId, purchaseId: lastPurchase.id },
+                      })
+                    : undoBuyIn({ data: { playerId } }),
+                )
+              }}
+            >
+              <Undo2 />
+              Undo the {lastBought(selected)}
+            </Button>
+          </div>
+        )}
       </Dialog>
       {status === 'scheduled' && counts.playing < 2 && (
         <p className="text-center text-muted-foreground">
@@ -414,6 +467,49 @@ export function RunPage() {
         </p>
       )}
     </div>
+  )
+}
+
+/** What undo takes back: always the latest thing a player paid for. */
+function lastBought(player: FieldPlayer) {
+  if (player.lastPurchase) {
+    return player.lastPurchase.kind === 'rebuy' ? 'last rebuy' : 'add-on'
+  }
+  return player.entries > 1 ? 're-entry' : 'buy-in'
+}
+
+/** Opens what a player can still buy, and the way to take a mistake back. */
+function ChipsButton({
+  player,
+  offers,
+  disabled,
+  onClick,
+}: {
+  player: FieldPlayer
+  offers: PurchaseKind[]
+  disabled: boolean
+  onClick: () => void
+}) {
+  const [first] = offers
+  return first ? (
+    <Button
+      variant="outline"
+      aria-label={`${PURCHASE_LABELS[first]} for ${player.name}`}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {PURCHASE_LABELS[first]}
+    </Button>
+  ) : (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={`Correct ${player.name}`}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <Ellipsis />
+    </Button>
   )
 }
 
@@ -516,12 +612,7 @@ function Totals({ page }: { page: TournamentPage }) {
     ['Left', `${counts.playing} of ${counts.entries}`],
     [
       'Average stack',
-      formatChips(
-        Math.round(
-          (counts.entries * tournament.startingStack) /
-            Math.max(1, counts.playing),
-        ),
-      ),
+      formatChips(Math.round(page.chipsInPlay / Math.max(1, counts.playing))),
     ],
     [
       'Prize pool',
@@ -560,15 +651,22 @@ function PlayerRows({
           player.place && ordinal(player.place),
           won > 0 && formatMoney(won, currency),
           player.entries > 1 && plural(player.entries, 'entry', 'entries'),
+          player.rebuys > 0 && plural(player.rebuys, 'rebuy'),
+          player.addOns > 0 && 'add-on',
           player.knockouts > 0 && plural(player.knockouts, 'knockout'),
-        ].filter(Boolean)
+        ].filter((note) => typeof note === 'string')
         return (
           <li key={player.id} className="flex min-h-16 items-center gap-2 py-2">
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{player.name}</span>
               {notes.length > 0 && (
-                <span className="block truncate text-sm text-muted-foreground">
-                  {notes.join(' · ')}
+                <span className="block text-sm text-muted-foreground">
+                  {notes.map((note, index) => (
+                    <Fragment key={note}>
+                      {index > 0 && ' · '}
+                      <span className="whitespace-nowrap">{note}</span>
+                    </Fragment>
+                  ))}
                 </span>
               )}
             </span>

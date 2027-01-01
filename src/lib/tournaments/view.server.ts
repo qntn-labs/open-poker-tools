@@ -1,6 +1,7 @@
 import { asc, eq } from 'drizzle-orm'
 import type { Db, Tx } from '#/db'
 import {
+  chipPurchases,
   dealShares,
   eliminations,
   entries,
@@ -19,58 +20,73 @@ import type { Tournament } from './access.server'
 import { isLateRegOpen, readClock } from './clock'
 import { calculatePayouts, defaultPayoutShares } from './payouts'
 import { canManage, canRegister, canSeePlayers } from './permissions'
+import { purchasesOpen } from './purchases'
 import { adviseSeating } from './seating'
 import type { Seated } from './seating'
 import { calculateStandings } from './standings'
 
 /** Reads everyone in a tournament and works out places and money. */
 export async function loadField(db: Db | Tx, tournament: Tournament) {
-  const [players, entryRows, eliminationRows, dealRows] = await Promise.all([
-    db
-      .select({
-        id: tournamentPlayers.id,
-        userId: tournamentPlayers.userId,
-        guestName: tournamentPlayers.guestName,
-        username: user.displayUsername,
-        fallbackName: user.name,
-        image: user.image,
-        status: tournamentPlayers.status,
-        createdAt: tournamentPlayers.createdAt,
-      })
-      .from(tournamentPlayers)
-      .leftJoin(user, eq(user.id, tournamentPlayers.userId))
-      .where(eq(tournamentPlayers.tournamentId, tournament.id))
-      .orderBy(asc(tournamentPlayers.createdAt), asc(tournamentPlayers.id)),
-    db
-      .select({
-        id: entries.id,
-        playerId: entries.playerId,
-        number: entries.number,
-        tableNumber: entries.tableNumber,
-        seatNumber: entries.seatNumber,
-      })
-      .from(entries)
-      .where(eq(entries.tournamentId, tournament.id)),
-    db
-      .select({
-        id: eliminations.id,
-        entryId: eliminations.entryId,
-        byPlayerId: eliminations.byPlayerId,
-      })
-      .from(eliminations)
-      .where(eq(eliminations.tournamentId, tournament.id))
-      .orderBy(asc(eliminations.id)),
-    tournament.status === 'finished'
-      ? db
-          .select({
-            playerId: dealShares.playerId,
-            chips: dealShares.chips,
-            prizeCents: dealShares.prizeCents,
-          })
-          .from(dealShares)
-          .where(eq(dealShares.tournamentId, tournament.id))
-      : [],
-  ])
+  const [players, entryRows, eliminationRows, purchases, dealRows] =
+    await Promise.all([
+      db
+        .select({
+          id: tournamentPlayers.id,
+          userId: tournamentPlayers.userId,
+          guestName: tournamentPlayers.guestName,
+          username: user.displayUsername,
+          fallbackName: user.name,
+          image: user.image,
+          status: tournamentPlayers.status,
+          createdAt: tournamentPlayers.createdAt,
+        })
+        .from(tournamentPlayers)
+        .leftJoin(user, eq(user.id, tournamentPlayers.userId))
+        .where(eq(tournamentPlayers.tournamentId, tournament.id))
+        .orderBy(asc(tournamentPlayers.createdAt), asc(tournamentPlayers.id)),
+      db
+        .select({
+          id: entries.id,
+          playerId: entries.playerId,
+          number: entries.number,
+          tableNumber: entries.tableNumber,
+          seatNumber: entries.seatNumber,
+        })
+        .from(entries)
+        .where(eq(entries.tournamentId, tournament.id)),
+      db
+        .select({
+          id: eliminations.id,
+          entryId: eliminations.entryId,
+          byPlayerId: eliminations.byPlayerId,
+        })
+        .from(eliminations)
+        .where(eq(eliminations.tournamentId, tournament.id))
+        .orderBy(asc(eliminations.id)),
+      db
+        .select({
+          id: chipPurchases.id,
+          playerId: entries.playerId,
+          entryNumber: entries.number,
+          kind: chipPurchases.kind,
+          cents: chipPurchases.cents,
+          chips: chipPurchases.chips,
+        })
+        .from(chipPurchases)
+        .innerJoin(entries, eq(entries.id, chipPurchases.entryId))
+        .where(eq(chipPurchases.tournamentId, tournament.id))
+        .orderBy(asc(chipPurchases.id)),
+      tournament.status === 'finished'
+        ? db
+            .select({
+              playerId: dealShares.playerId,
+              chips: dealShares.chips,
+              prizeCents: dealShares.prizeCents,
+            })
+            .from(dealShares)
+            .where(eq(dealShares.tournamentId, tournament.id))
+        : [],
+    ])
 
   const standings = new Map(
     calculateStandings({
@@ -82,7 +98,11 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
     }).map((standing) => [standing.playerId, standing]),
   )
   const poolCents =
-    entryRows.length * (tournament.buyInCents - tournament.bountyCents)
+    entryRows.length * (tournament.buyInCents - tournament.bountyCents) +
+    purchases.reduce((sum, purchase) => sum + purchase.cents, 0)
+  const chipsInPlay =
+    entryRows.length * tournament.startingStack +
+    purchases.reduce((sum, purchase) => sum + purchase.chips, 0)
   const planned = calculatePayouts(
     poolCents,
     tournament.payoutShares ?? defaultPayoutShares(entryRows.length),
@@ -112,9 +132,16 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
   )
   const seats = new Map(seated.map((seat) => [seat.playerId, seat]))
 
+  const purchasesOf = Map.groupBy(purchases, (purchase) => purchase.playerId)
+
   const field = players.map((player) => {
     const standing = standings.get(player.id)
     if (!standing) throw new Error('Every player has a standing')
+    const bought = purchasesOf.get(player.id) ?? []
+    // Of this entry only: once they re-enter, undo takes back the re-entry.
+    const last = bought.findLast(
+      (purchase) => purchase.entryNumber === standing.entries,
+    )
     return {
       id: player.id,
       userId: player.userId,
@@ -128,6 +155,9 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
       seat: seats.get(player.id)?.seat ?? null,
       place: standing.place,
       entries: standing.entries,
+      rebuys: bought.filter((purchase) => purchase.kind === 'rebuy').length,
+      addOns: bought.filter((purchase) => purchase.kind === 'addOn').length,
+      lastPurchase: last ? { id: last.id, kind: last.kind } : null,
       knockouts: standing.knockouts,
       bountyCents: standing.bountyCents,
       prizeCents:
@@ -151,6 +181,7 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
           }
         : null,
     poolCents,
+    chipsInPlay,
     counts: {
       registered: field.filter((p) => p.status === 'registered').length,
       waitlisted: field.filter((p) => p.status === 'waitlisted').length,
@@ -171,6 +202,11 @@ export function clockState(tournament: Tournament) {
 export function lateRegOpen(tournament: Tournament, now = new Date()) {
   const { level } = readClock(tournament.levels, clockState(tournament), now)
   return isLateRegOpen(tournament.levels, level, tournament.lateRegLevels)
+}
+
+export function openPurchases(tournament: Tournament, now = new Date()) {
+  const { level } = readClock(tournament.levels, clockState(tournament), now)
+  return purchasesOpen(tournament.levels, level, tournament.lateRegLevels)
 }
 
 export async function getTournamentPage(
@@ -239,6 +275,7 @@ export async function getTournamentPage(
     displayCode: manage ? displayCode : null,
     clock: clockState(tournament),
     lateRegOpen: open,
+    purchasesOpen: openPurchases(tournament, now),
     location: place
       ? {
           name: place.name,
@@ -276,6 +313,7 @@ export async function getTournamentPage(
     payouts: field.payouts,
     deal: field.deal,
     poolCents: field.poolCents,
+    chipsInPlay: field.chipsInPlay,
     can: {
       manage,
       register: canRegister({ ...tournament, lateRegOpen: open }, relation),
@@ -302,20 +340,23 @@ export async function getDisplay(db: Db, code: string) {
   if (!tournament) {
     throw new AppError('No tournament has this screen code', 'missing')
   }
-  const { counts, payouts, deal, poolCents } = await loadField(db, tournament)
+  const { counts, payouts, deal, poolCents, chipsInPlay } = await loadField(
+    db,
+    tournament,
+  )
   return {
     name: tournament.name,
     status: tournament.status,
     currency: tournament.currency,
     levels: tournament.levels,
     lateRegLevels: tournament.lateRegLevels,
-    startingStack: tournament.startingStack,
     startsAt: tournament.startsAt,
     clock: clockState(tournament),
     counts,
     payouts,
     deal,
     poolCents,
+    chipsInPlay,
     serverNow: new Date(),
   }
 }

@@ -46,9 +46,7 @@ export function TvClock() {
   const isBreak = level?.kind === 'break'
   const untilBreak = timeToBreak(levels, reading)
   const lateReg = isLateRegOpen(levels, reading.level, display.lateRegLevels)
-  const average = Math.round(
-    (counts.entries * display.startingStack) / Math.max(1, counts.playing),
-  )
+  const average = Math.round(display.chipsInPlay / Math.max(1, counts.playing))
 
   const facts: Array<[string, string]> = [
     ...((running
