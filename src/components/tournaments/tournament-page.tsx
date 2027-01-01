@@ -17,7 +17,7 @@ import { Button } from '#/components/ui/button'
 import { ConfirmButton } from '#/components/ui/confirm-button'
 import { inputClass } from '#/components/ui/field'
 import { LocalTime } from '#/components/ui/local-time'
-import { CopyLinkButton } from '#/components/ui/copy-link-button'
+import { ShareLinkButton } from '#/components/ui/share-link-button'
 import { Empty, Section } from '#/components/ui/section'
 import { useAction } from '#/hooks/use-action'
 import { useClock } from '#/hooks/use-clock'
@@ -365,7 +365,10 @@ function SidePanel({ page }: { page: Page }) {
             </Link>
           </Button>
           {tournament.status === 'scheduled' && (
-            <CopyLinkButton path={`/tournaments/${tournament.id}`} />
+            <ShareLinkButton
+              path={`/tournaments/${tournament.id}`}
+              text={`${tournament.name}, ${formatStart(tournament.startsAt)}. Are you in?`}
+            />
           )}
           {tournament.status === 'running' && (
             <Button asChild variant="outline">
@@ -386,6 +389,16 @@ function SidePanel({ page }: { page: Page }) {
     </>
   )
 }
+
+/** In words for a message, in the time zone of whoever sends it. */
+const formatStart = (date: Date) =>
+  new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
 
 function Price({ page: { tournament } }: { page: Page }) {
   const { buyInCents, bountyCents, bountyType, currency } = tournament

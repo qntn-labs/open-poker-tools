@@ -342,3 +342,24 @@ test('a hand can be recorded, replayed and shared', async ({ browser }) => {
   await expect(page.getByText('+10,100')).toBeVisible()
   await shot(page, 'hands')
 })
+
+test('a phone shares an invite through its own share sheet', async ({
+  browser,
+}) => {
+  const page = await newPerson(browser, { hasTouch: true, isMobile: true })
+  await page.addInitScript(() => {
+    Object.assign(navigator, {
+      share: async (data: ShareData) => {
+        document.title = `${data.text} ${data.url}`
+      },
+    })
+  })
+  await signUp(page, 'sharer')
+  await page.goto('/clubs/new')
+  await ready(page)
+  await page.getByLabel('Name', { exact: true }).fill('Friday club')
+  await page.getByRole('button', { name: 'Create club' }).click()
+  await page.getByRole('button', { name: 'Invite' }).click()
+  await page.getByRole('button', { name: 'Share the link' }).click()
+  await expect(page).toHaveTitle(/^Join Friday club http.*\/clubs\//)
+})
