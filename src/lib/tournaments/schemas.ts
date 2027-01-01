@@ -177,6 +177,12 @@ export const guestSchema = z.object({
   id: z.uuid(),
   name: z.string().trim().min(1, 'Enter a name').max(40, 'Use a shorter name'),
 })
+export const linkGuestSchema = z.object({
+  playerId: z.uuid(),
+  username: z.string().trim().min(1, 'Enter a username').max(32),
+  /** The same guest in other games. */
+  others: z.array(z.uuid()).max(500),
+})
 export const clockActionSchema = z.object({
   id: z.uuid(),
   action: z.discriminatedUnion('type', [

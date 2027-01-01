@@ -20,8 +20,9 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
   await host.goto('/tournaments/new')
   await ready(host)
   await host.getByLabel('Name', { exact: true }).fill('Friday night poker')
-  await host.getByText('More settings').click()
+  await host.getByText('Tables', { exact: true }).click()
   await host.getByLabel('Seats per table').fill('3')
+  await host.getByText('Prizes', { exact: true }).click()
   await host.getByLabel('Bounties').selectOption('fixed')
   await host.getByLabel('Bounty, out of the buy-in').fill('5')
   await host.getByRole('button', { name: 'Create game' }).click()
@@ -45,7 +46,7 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
 
   await host.getByRole('link', { name: 'Run the game' }).click()
   for (const guest of ['Ana', 'Bruno', 'Chloe', 'Dries']) {
-    await host.getByPlaceholder('Add a guest by name').fill(guest)
+    await host.getByPlaceholder('Add a player by name').fill(guest)
     await host.getByRole('button', { name: 'Add', exact: true }).click()
     await expect(
       host.getByRole('button', { name: `${guest} buys in` }),
@@ -181,7 +182,7 @@ test('the TV and the run page survive a wifi drop', async ({ browser }) => {
   await host.getByRole('button', { name: 'Use these blinds' }).click()
   await expect(host.getByText('Your own blinds')).toBeVisible()
   await shot(host, 'form-fitted')
-  await host.getByText('More settings').click()
+  await host.getByText('Blinds', { exact: true }).click()
   await host
     .getByRole('button', { name: 'Note, add after or remove level 1' })
     .first()
@@ -191,7 +192,7 @@ test('the TV and the run page survive a wifi drop', async ({ browser }) => {
   await host.getByRole('button', { name: 'Create game' }).click()
   await host.getByRole('link', { name: 'Run the game' }).click()
   for (const guest of ['Ana', 'Bruno', 'Chloe']) {
-    await host.getByPlaceholder('Add a guest by name').fill(guest)
+    await host.getByPlaceholder('Add a player by name').fill(guest)
     await host.getByRole('button', { name: 'Add', exact: true }).click()
     await host.getByRole('button', { name: `${guest} buys in` }).click()
   }
@@ -240,7 +241,7 @@ test('rebuys and an add-on fill the prize pool', async ({ browser }) => {
   await host.goto('/tournaments/new')
   await ready(host)
   await host.getByLabel('Name', { exact: true }).fill('Rebuy night')
-  await host.getByText('More settings').click()
+  await host.getByText('Chips and rebuys').click()
   await host.getByLabel('Rebuys per player').fill('2')
   await host.getByLabel('Rebuy price').fill('10')
   await host.getByLabel('Add-on', { exact: true }).selectOption('once')
@@ -254,7 +255,7 @@ test('rebuys and an add-on fill the prize pool', async ({ browser }) => {
   await shot(host, 'rebuy-rules')
   await host.getByRole('link', { name: 'Run the game' }).click()
   for (const guest of ['Ana', 'Bartholomew the Third', 'Chloe']) {
-    await host.getByPlaceholder('Add a guest by name').fill(guest)
+    await host.getByPlaceholder('Add a player by name').fill(guest)
     await host.getByRole('button', { name: 'Add', exact: true }).click()
     await host.getByRole('button', { name: `${guest} buys in` }).click()
   }
@@ -284,13 +285,13 @@ test('the last players make a deal by chips', async ({ browser }) => {
   await host.goto('/tournaments/new')
   await ready(host)
   await host.getByLabel('Name', { exact: true }).fill('Late night')
-  await host.getByText('More settings').click()
+  await host.getByText('Chips and rebuys').click()
   await host.getByLabel('Rebuys per player').fill('1')
   await host.getByLabel('Rebuy price').fill('10')
   await host.getByRole('button', { name: 'Create game' }).click()
   await host.getByRole('link', { name: 'Run the game' }).click()
   for (const guest of ['Ana', 'Bruno', 'Chloe', 'Dries', 'Emma']) {
-    await host.getByPlaceholder('Add a guest by name').fill(guest)
+    await host.getByPlaceholder('Add a player by name').fill(guest)
     await host.getByRole('button', { name: 'Add', exact: true }).click()
     await host.getByRole('button', { name: `${guest} buys in` }).click()
   }
@@ -361,13 +362,14 @@ test('a game can be called off and brought back', async ({ browser }) => {
   await host.goto('/tournaments/new')
   await ready(host)
   await host.getByLabel('Name', { exact: true }).fill('Snow night')
-  await host.getByText('More settings').click()
+  await host.getByText('Tables', { exact: true }).click()
   const tomorrow = new Date(Date.now() + 24 * 3_600_000)
     .toISOString()
     .slice(0, 10)
   await host.getByLabel('Starts', { exact: true }).fill('2035-01-12T19:00')
   await host.getByLabel('Sign-up opens').fill(`${tomorrow}T10:00`)
   await host.getByRole('button', { name: 'Create game' }).click()
+  await expect(host.getByRole('heading', { name: 'Snow night' })).toBeVisible()
   await expect(host.getByText('Sign-up opens')).toBeVisible()
   const friend = await newPerson(browser)
   await signUp(friend, 'friend')
@@ -404,4 +406,49 @@ test('a game can be called off and brought back', async ({ browser }) => {
   await shot(host, 'alerts')
   await host.reload()
   await expect(emails).not.toBeChecked()
+})
+
+test('a guest turns out to have an account', async ({ browser }) => {
+  const host = await newPerson(browser)
+  await signUp(host, 'host')
+  const friend = await newPerson(browser)
+  const friendName = await signUp(friend, 'friend')
+
+  await host.goto('/tournaments/new')
+  await ready(host)
+  await host.getByLabel('Name', { exact: true }).fill('First evening')
+  await host.getByRole('button', { name: 'Create game' }).click()
+  await expect(
+    host.getByRole('heading', { name: 'First evening' }),
+  ).toBeVisible()
+  const link = host.url()
+  await host.getByRole('link', { name: 'Run the game' }).click()
+  for (const guest of [friendName, 'Ana']) {
+    await host.getByPlaceholder('Add a player by name').fill(guest)
+    await host.getByRole('button', { name: 'Add', exact: true }).click()
+    await expect(
+      host.getByRole('button', { name: `${guest} buys in` }),
+    ).toBeVisible()
+  }
+
+  // The friend did not know they were added already.
+  await friend.goto(link)
+  await ready(friend)
+  await friend.getByRole('button', { name: 'Join this game' }).click()
+  await host.reload()
+  await shot(host, 'twice')
+  await host.getByRole('button', { name: 'It is the same person' }).click()
+  await expect(host.getByText('is here twice')).toBeHidden()
+  await expect(
+    host.getByRole('button', { name: `${friendName} buys in` }),
+  ).toHaveCount(1)
+
+  // From the game page, to an account that does not exist.
+  await host.getByRole('link', { name: 'First evening' }).click()
+  await host.getByRole('button', { name: 'Account of Ana' }).click()
+  await host.getByLabel('Username of their account').fill('nobody at all')
+  await host.getByRole('button', { name: 'Link to this account' }).click()
+  await expect(host.getByText('Nobody is called nobody at all')).toBeVisible()
+  await shot(host, 'link')
+  await expectNoSidewaysScroll(host)
 })

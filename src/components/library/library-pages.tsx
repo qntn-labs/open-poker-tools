@@ -1,7 +1,6 @@
 import { getRouteApi } from '@tanstack/react-router'
 import { Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
-import type { FormEvent } from 'react'
 import { LevelEditor } from '#/components/tournaments/level-editor'
 import { BlindCalculator } from '#/components/tournaments/blind-calculator'
 import { describeLevels } from '#/components/tournaments/tournament-form'
@@ -10,16 +9,15 @@ import { ConfirmButton } from '#/components/ui/confirm-button'
 import { TextField } from '#/components/ui/field'
 import { Empty } from '#/components/ui/section'
 import { useAction } from '#/hooks/use-action'
-import type { getLocations } from '#/lib/library/library.functions'
 import {
   deleteLocation,
   deleteStructure,
-  saveLocation,
   saveStructure,
 } from '#/lib/library/library.functions'
 import { PRESETS } from '#/lib/tournaments/levels'
 import type { Level } from '#/lib/tournaments/levels'
-import { formText } from '#/lib/utils'
+import { PlaceForm } from './place-form'
+import type { Place } from './place-form'
 
 const placesRoute = getRouteApi('/_app/account/places')
 const structuresRoute = getRouteApi('/_app/account/structures')
@@ -66,65 +64,19 @@ function SavedRow({
   )
 }
 
-type Place = Awaited<ReturnType<typeof getLocations>>[number]
-
 export function PlacesPage() {
   const places = placesRoute.useLoaderData()
   const [editing, setEditing] = useState<Place | 'new' | null>(null)
-  const { run, pending } = useAction()
+  const { run } = useAction()
 
   if (editing) {
-    const place = editing === 'new' ? null : editing
-    const submit = async (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault()
-      const data = new FormData(event.currentTarget)
-      const text = (name: string) => formText(data, name)
-      const saved = await run(() =>
-        saveLocation({
-          data: {
-            id: place?.id ?? null,
-            name: text('name'),
-            address: text('address'),
-            city: text('city'),
-            postcode: text('postcode'),
-          },
-        }),
-      )
-      if (saved) setEditing(null)
-    }
     return (
-      <form onSubmit={submit} className="grid max-w-xl gap-4 sm:grid-cols-2">
-        <TextField
-          name="name"
-          label="Name"
-          placeholder="My place"
-          required
-          defaultValue={place?.name}
-          className="sm:col-span-2"
+      <div className="max-w-xl">
+        <PlaceForm
+          place={editing === 'new' ? null : editing}
+          onDone={() => setEditing(null)}
         />
-        <TextField
-          name="address"
-          label="Address"
-          hint="Only shown to people who joined, or whom you invited."
-          required
-          defaultValue={place?.address}
-          className="sm:col-span-2"
-        />
-        <TextField
-          name="postcode"
-          label="Postcode"
-          defaultValue={place?.postcode ?? ''}
-        />
-        <TextField name="city" label="City" defaultValue={place?.city ?? ''} />
-        <div className="flex gap-2 sm:col-span-2">
-          <Button type="submit" disabled={pending}>
-            Save place
-          </Button>
-          <Button variant="ghost" onClick={() => setEditing(null)}>
-            Cancel
-          </Button>
-        </div>
-      </form>
+      </div>
     )
   }
 
