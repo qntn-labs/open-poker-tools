@@ -118,6 +118,7 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
       await host
         .getByRole('listitem')
         .filter({ has: host.getByText(name, { exact: true }) })
+        .first()
         .innerText()
     ).match(/Table (\d)/)?.[1]
   const brunosTable = await tableOf('Bruno')
@@ -127,6 +128,26 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
   const [third = '', fourth = ''] = others.filter((name) => name !== second)
   await knockOut('Bruno', 'Ana')
   await knockOut(second, 'Ana')
+
+  // Told later: they went out in the other order, and not by Ana.
+  const dialog = host.getByRole('dialog')
+  await host.getByRole('button', { name: `Correct ${second}` }).click()
+  await dialog.getByLabel('Knocked out by').selectOption(third)
+  await expect(host.getByText(`by ${third}`)).toBeVisible()
+  await expect(dialog.getByText('Out in 4th place')).toBeVisible()
+  await shot(host, 'correct-knockout')
+  await dialog.getByRole('button', { name: 'Went out before Bruno' }).click()
+  await expect(dialog.getByText('Out in 5th place')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Went out after Bruno' }).click()
+  await expect(dialog.getByText('Out in 4th place')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await host.getByText('Bought back in').scrollIntoViewIfNeeded()
+  await shot(host, 'bought-back-in')
+  // Anyone who is out can come back, not only the last.
+  await host.getByRole('button', { name: 'Correct Bruno' }).click()
+  await dialog.getByRole('button', { name: 'Not out, back in play' }).click()
+  await expect(tv.getByText('4 of 6')).toBeVisible()
+  await knockOut('Bruno', 'Ana')
   await friend.reload()
   await expect(friend.getByRole('cell', { name: 'Now' })).toBeVisible()
   await shot(friend, 'live')
@@ -151,6 +172,12 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
   await host.getByRole('button', { name: 'Finish and save' }).click()
   await expect(host.getByText('This game is finished')).toBeVisible()
   await expect(tv.getByText('Game over')).toBeVisible()
+
+  await host.getByRole('button', { name: `Correct ${fourth}` }).click()
+  await dialog.getByLabel('Knocked out by').selectOption({ index: 0 })
+  await expect(host.getByText('by Ana')).toHaveCount(3)
+  await shot(host, 'correct-finished')
+  await dialog.getByRole('button', { name: 'Close' }).click()
 
   // The friend sees the result on their own phone.
   await friend.reload()

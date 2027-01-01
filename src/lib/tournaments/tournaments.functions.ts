@@ -19,6 +19,7 @@ import * as people from './people.server'
 import {
   buyChipsSchema,
   clockActionSchema,
+  correctKnockoutSchema,
   dealSchema,
   eliminateSchema,
   guestSchema,
@@ -239,6 +240,13 @@ export const undoElimination = createServerFn({ method: 'POST' })
   .validator(idSchema.extend({ eliminationId: z.number().int() }))
   .handler(({ context, data }) =>
     live.undoElimination(db, context.viewer, data.id, data.eliminationId),
+  )
+
+export const correctKnockout = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(correctKnockoutSchema)
+  .handler(({ context, data }) =>
+    live.correctKnockout(db, context.viewer, data),
   )
 
 export const controlClock = createServerFn({ method: 'POST' })
