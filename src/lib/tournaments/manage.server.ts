@@ -534,8 +534,7 @@ export async function withPlayerCounts<T extends { id: string }>(
 }
 
 /** The games that are the viewer's business. There is no list of all games. */
-export async function listTournaments(db: Db, viewer: Viewer | null) {
-  if (!viewer) return { mine: [], invited: [], series: [] }
+export async function listTournaments(db: Db, viewer: Viewer) {
   const from = () =>
     db
       .select(summary)

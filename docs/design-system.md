@@ -63,6 +63,6 @@ _Sign up_ is only for an account.
 
 ## Layout
 
-Phone first at 390 px, with tabs at the bottom. A page is one column until
+Phone first at 390 px, with at most five tabs at the bottom. A page is one column until
 `lg`. Page grids need `grid-cols-1`: without it a long name makes the page
 scroll sideways.

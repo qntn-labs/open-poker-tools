@@ -1,6 +1,6 @@
 import { Plus, RotateCcw, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { PageHeader } from '#/components/layout/app-shell'
+import { CardTools, PageHeader } from '#/components/layout/app-shell'
 import { CardPicker } from '#/components/poker/card-picker'
 import { PlayingCard } from '#/components/poker/playing-card'
 import { Button } from '#/components/ui/button'
@@ -111,6 +111,7 @@ export function EquityPage() {
 
   return (
     <>
+      <CardTools />
       <PageHeader
         title="Equity calculator"
         intro="Tap cards to deal them. Leave a hand empty for an unknown player."
