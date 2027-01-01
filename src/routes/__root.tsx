@@ -21,7 +21,16 @@ export const Route = createRootRoute({
         content:
           'Run a home poker tournament: registration, blinds clock, knockouts and payouts, plus an equity calculator.',
       },
-      { name: 'theme-color', content: '#15161c' },
+      {
+        name: 'theme-color',
+        content: '#ffffff',
+        media: '(prefers-color-scheme: light)',
+      },
+      {
+        name: 'theme-color',
+        content: '#0e0f12',
+        media: '(prefers-color-scheme: dark)',
+      },
     ],
     links: [
       { rel: 'stylesheet', href: appCss },

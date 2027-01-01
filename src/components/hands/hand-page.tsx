@@ -89,7 +89,7 @@ export function HandPage() {
         </div>
         <div className="grid grid-cols-1 gap-8">
           <Section title="What happened">
-            <ol className="drawn divide-y divide-rule bg-card">
+            <ol className="rows">
               {[...steps.map(say), ending].map((text, index) => (
                 // oxlint-disable-next-line react/no-array-index-key -- steps never move
                 <li key={index}>
@@ -98,8 +98,8 @@ export function HandPage() {
                     aria-current={index === at ? 'step' : undefined}
                     onClick={() => setAt(index)}
                     className={cn(
-                      'min-h-11 w-full px-4 py-2 text-left hover:bg-muted aria-[current=step]:bg-primary-soft',
-                      steps[index]?.player === null && 'font-hand text-lg',
+                      'min-h-11 w-full px-3 py-2 text-left hover:bg-muted aria-[current=step]:bg-primary-soft',
+                      steps[index]?.player === null && 'font-semibold',
                     )}
                   >
                     {text}

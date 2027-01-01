@@ -198,7 +198,7 @@ export function TournamentForm({
       </div>
 
       <fieldset>
-        <legend className="font-hand mb-2.5 text-xl">Pace</legend>
+        <legend className="font-title mb-2.5 text-lg">Pace</legend>
         <div className="grid gap-3 sm:grid-cols-3">
           {structureOptions.map((option) => {
             const chosen = sameLevels(option.levels)
@@ -206,8 +206,8 @@ export function TournamentForm({
               <label
                 key={option.id}
                 className={cn(
-                  'drawn cursor-pointer bg-card p-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary',
-                  chosen && 'bg-primary text-primary-foreground',
+                  'panel cursor-pointer bg-card p-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary',
+                  chosen && 'border-primary bg-primary-soft',
                 )}
               >
                 <input
@@ -231,8 +231,8 @@ export function TournamentForm({
                     }
                   }}
                 />
-                <span className="block text-lg font-bold">{option.name}</span>
-                <span className={cn(!chosen && 'text-muted-foreground')}>
+                <span className="block font-semibold">{option.name}</span>
+                <span className={'text-muted-foreground'}>
                   {option.summary}
                 </span>
               </label>
@@ -246,7 +246,7 @@ export function TournamentForm({
         onToggle={(event) => setAdvanced(event.currentTarget.open)}
         className="group"
       >
-        <summary className="font-hand w-fit rounded-md text-xl">
+        <summary className="font-title w-fit rounded-md text-lg">
           More settings
         </summary>
         <div className="mt-4 grid gap-8">
@@ -260,13 +260,13 @@ export function TournamentForm({
               placeholder: 'No limit',
               hint: 'Later players join a waiting list.',
             })}
-            {text('lateRegLevels', 'Late registration, in levels', {
+            {text('lateRegLevels', 'Late sign-up, in levels', {
               inputMode: 'numeric',
-              hint: '0 closes registration when play starts.',
+              hint: '0 closes sign-up when play starts.',
             })}
             {text('maxReentries', 'Re-entries per player', {
               inputMode: 'numeric',
-              hint: 'Allowed while late registration is open.',
+              hint: 'Allowed while late sign-up is open.',
             })}
             {text('seatsPerTable', 'Seats per table', { inputMode: 'numeric' })}
             <SelectField

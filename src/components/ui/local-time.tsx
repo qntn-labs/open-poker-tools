@@ -16,6 +16,7 @@ const FORMATS = {
     hour: '2-digit',
     minute: '2-digit',
   },
+  time: { hour: '2-digit', minute: '2-digit' },
   date: { day: 'numeric', month: 'short', year: 'numeric' },
 } satisfies Record<string, Intl.DateTimeFormatOptions>
 

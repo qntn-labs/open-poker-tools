@@ -99,9 +99,9 @@ export function EquityPage() {
         aria-pressed={active}
         onClick={() => open(target)}
         className={cn(
-          'aspect-[280/401] w-14 shrink-0 rounded-lg sm:w-16',
-          card === null && 'border-2 border-dashed border-outline/50',
-          active && 'border-3 border-solid border-primary bg-primary-soft',
+          'aspect-[5/7] w-14 shrink-0 rounded-lg sm:w-16',
+          card === null && 'border border-dashed border-outline',
+          active && 'border-2 border-solid border-primary bg-primary-soft',
         )}
       >
         {card !== null && <PlayingCard card={card} className="w-full" />}
@@ -137,7 +137,7 @@ export function EquityPage() {
             </div>
           </section>
           <section aria-label="Hands">
-            <ol className="drawn divide-y divide-rule bg-card">
+            <ol className="rows">
               {deal.hands.map((hand, player) => {
                 const share = result?.players[player]
                 const held = hand.filter(isCard)
@@ -147,7 +147,7 @@ export function EquityPage() {
                     : null
                 return (
                   // oxlint-disable-next-line react/no-array-index-key -- seats have no other identity
-                  <li key={player} className="flex items-center gap-4 p-3">
+                  <li key={player} className="flex items-center gap-4 py-3">
                     <div className="flex gap-1.5">
                       {hand.map((card, index) =>
                         cardSlot(
@@ -158,7 +158,7 @@ export function EquityPage() {
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="font-hand text-2xl tabular-nums sm:text-3xl">
+                      <p className="font-title text-2xl tabular-nums sm:text-3xl">
                         {share ? percent(share.equity) : '–'}
                       </p>
                       <p className="text-sm text-muted-foreground">
@@ -171,7 +171,7 @@ export function EquityPage() {
                       </p>
                       <div
                         aria-hidden
-                        className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted"
+                        className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"
                       >
                         <div
                           className="h-full bg-primary transition-[width] duration-300"

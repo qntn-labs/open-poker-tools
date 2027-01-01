@@ -19,5 +19,8 @@ export function useClock(levels: Level[], clock: ClockState, serverNow: Date) {
     return () => clearInterval(timer)
   }, [server])
 
-  return useMemo(() => readClock(levels, clock, now), [levels, clock, now])
+  return useMemo(
+    () => ({ ...readClock(levels, clock, now), now }),
+    [levels, clock, now],
+  )
 }

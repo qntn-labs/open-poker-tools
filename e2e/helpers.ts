@@ -55,6 +55,17 @@ export async function expectNoSidewaysScroll(page: Page) {
 
 /** Screenshots to look at by hand: SHOTS=1 bun run test:e2e */
 export async function shot(page: Page, name: string) {
-  if (process.env.SHOTS)
-    await page.screenshot({ path: `test-results/shots/${name}.png` })
+  if (!process.env.SHOTS) return
+  const path = `test-results/shots/${name}`
+  await page.screenshot({ path: `${path}.png` })
+  const dark = (on: boolean) =>
+    page.evaluate(
+      (to) => document.documentElement.classList.toggle('dark', to),
+      on,
+    )
+  await dark(true)
+  // Buttons fade to their new color.
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: `${path}-dark.png` })
+  await dark(false)
 }

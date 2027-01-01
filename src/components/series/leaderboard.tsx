@@ -10,10 +10,10 @@ export function Leaderboard({
 }) {
   return (
     <Section title="Leaderboard" aside={plural(games, 'game')}>
-      <ol className="drawn divide-y divide-rule bg-card">
+      <ol className="rows">
         {rows.map((row) => (
-          <li key={row.key} className="flex items-center gap-3 px-4 py-2.5">
-            <span className="font-hand w-6 shrink-0 text-right text-xl tabular-nums">
+          <li key={row.key} className="flex items-center gap-3 py-2.5">
+            <span className="font-title w-6 shrink-0 text-lg tabular-nums">
               {row.rank}
             </span>
             <Avatar name={row.name} image={row.image} />

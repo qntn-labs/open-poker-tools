@@ -47,13 +47,13 @@ export function UsersPage() {
         </Button>
       </form>
       {users.length === 0 && <Empty>Nobody matches.</Empty>}
-      <ul className="drawn divide-y divide-rule bg-card empty:hidden">
+      <ul className="rows empty:hidden">
         {users.map((person) => {
           const isAdmin = person.role === 'admin'
           return (
             <li
               key={person.id}
-              className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3"
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3"
             >
               <Avatar name={person.name} image={person.image} />
               <div className="min-w-0 flex-1 basis-48">

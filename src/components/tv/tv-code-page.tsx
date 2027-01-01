@@ -14,7 +14,7 @@ export function TvCodePage() {
         void navigate({ to: '/tv/$code', params: { code: code.trim() } })
       }}
     >
-      <h1 className="font-hand text-4xl">Put the clock on a TV</h1>
+      <h1 className="font-title text-3xl">Put the clock on a TV</h1>
       <p className="text-muted-foreground">
         Open this page on the TV and type the screen code. The organizer finds
         it at the top of the run screen.

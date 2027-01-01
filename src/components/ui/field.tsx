@@ -3,7 +3,7 @@ import type * as React from 'react'
 import { cn } from '#/lib/utils'
 
 export const inputClass =
-  'drawn h-11 w-full min-w-0 bg-card px-3 text-base placeholder:text-muted-foreground aria-invalid:border-danger disabled:opacity-60'
+  'h-11 w-full min-w-0 rounded-[10px] border border-outline bg-card px-3 text-base placeholder:text-muted-foreground aria-invalid:border-danger disabled:opacity-60'
 
 type Common = { label: string; hint?: string; error?: string }
 

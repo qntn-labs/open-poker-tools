@@ -1,5 +1,5 @@
 import { Link, getRouteApi, useLocation } from '@tanstack/react-router'
-import { Check, MapPin, Pencil, Play, Tv, X } from 'lucide-react'
+import { Check, Pencil, Play, Tv, X } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { useViewer } from '#/components/layout/app-shell'
@@ -13,7 +13,11 @@ import { useAction } from '#/hooks/use-action'
 import { useClock } from '#/hooks/use-clock'
 import { usePolling } from '#/hooks/use-polling'
 import { formatChips, formatMoney, ordinal, plural } from '#/lib/format'
-import { formatClock } from '#/lib/tournaments/clock'
+import {
+  formatClock,
+  nextStartTimes,
+  startTimes,
+} from '#/lib/tournaments/clock'
 import { levelNumber } from '#/lib/tournaments/levels'
 import {
   addOrganizer,
@@ -46,8 +50,19 @@ export function TournamentPage() {
     <div className="grid grid-cols-1 gap-9 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div className="grid grid-cols-1 gap-9">
         <header>
-          <div className="mb-2 flex flex-wrap items-center gap-2 text-muted-foreground empty:hidden">
+          <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground empty:hidden">
             <StatusBadge status={tournament.status} />
+            {(tournament.status === 'scheduled' ||
+              (live && page.lateRegOpen)) && (
+              <span className="text-sm font-medium text-primary">
+                {tournament.maxPlayers !== null &&
+                counts.registered >= tournament.maxPlayers
+                  ? 'Full, with a waiting list'
+                  : live
+                    ? 'Late sign-up is open'
+                    : 'Open for sign-up'}
+              </span>
+            )}
             {page.series && (
               <Link
                 to="/series/$id"
@@ -58,21 +73,18 @@ export function TournamentPage() {
               </Link>
             )}
           </div>
-          <h1 className="font-hand text-4xl break-words sm:text-5xl">
+          <h1 className="font-title text-3xl break-words sm:text-4xl">
             {tournament.name}
           </h1>
-          <p className="mt-3 text-xl font-semibold">
+          <p className="mt-2 text-muted-foreground">
             <LocalTime date={tournament.startsAt} format="full" />
           </p>
           {page.location && (
-            <p className="mt-1 flex items-start gap-1.5 text-lg text-muted-foreground">
-              <MapPin className="mt-1 size-5 shrink-0" />
-              <span>
-                {page.location.name}
-                {page.location.address
-                  ? `, ${page.location.address}`
-                  : page.location.city && `, ${page.location.city}`}
-              </span>
+            <p className="text-muted-foreground">
+              {page.location.name}
+              {page.location.address
+                ? `, ${page.location.address}`
+                : page.location.city && `, ${page.location.city}`}
             </p>
           )}
           {tournament.description && (
@@ -86,9 +98,8 @@ export function TournamentPage() {
           <SidePanel page={page} />
         </div>
 
-        {live && <LiveStrip page={page} />}
-
-        <Facts page={page} />
+        {tournament.status === 'scheduled' && <Planned page={page} />}
+        {live && <Live page={page} />}
 
         <Section
           title={tournament.status === 'finished' ? 'Results' : 'Players'}
@@ -107,6 +118,10 @@ export function TournamentPage() {
               <TableMap players={page.players} />
             </Section>
           )}
+
+        <Section title="The rules">
+          <Facts page={page} />
+        </Section>
 
         <Section
           title="Payouts"
@@ -129,15 +144,6 @@ export function TournamentPage() {
             </Empty>
           )}
         </Section>
-
-        <details>
-          <summary className="font-hand w-fit rounded-md text-xl">
-            Blind levels
-          </summary>
-          <div className="mt-3">
-            <LevelTable levels={tournament.levels} />
-          </div>
-        </details>
       </div>
 
       <aside className="grid gap-6 max-lg:hidden">
@@ -164,21 +170,40 @@ function SidePanel({ page }: { page: Page }) {
 
   return (
     <>
-      <div className="drawn grid gap-4 bg-card p-5">
-        <p>
-          <span className="font-hand block text-4xl">
-            {tournament.buyInCents
-              ? formatMoney(tournament.buyInCents, tournament.currency)
-              : 'Free'}
-          </span>
-          <span className="text-muted-foreground">
-            {tournament.bountyCents > 0
-              ? `Buy-in, with a ${formatMoney(tournament.bountyCents, tournament.currency)} ${tournament.bountyType === 'progressive' ? 'progressive ' : ''}bounty`
-              : tournament.buyInCents > 0
-                ? 'Buy-in, paid at the table'
-                : 'No buy-in'}
-          </span>
-        </p>
+      <div className="grid gap-4">
+        <div className="flex items-center justify-between gap-4">
+          <p>
+            <span className="font-title block text-2xl">
+              {tournament.buyInCents
+                ? formatMoney(tournament.buyInCents, tournament.currency)
+                : 'Free'}
+            </span>
+            <span className="text-sm text-muted-foreground">
+              {tournament.bountyCents > 0
+                ? `Buy-in, with a ${formatMoney(tournament.bountyCents, tournament.currency)} ${tournament.bountyType === 'progressive' ? 'progressive ' : ''}bounty`
+                : tournament.buyInCents > 0
+                  ? 'Buy-in, paid at the table'
+                  : 'No buy-in'}
+            </span>
+          </p>
+          {can.register && (
+            <Button
+              variant={can.manage ? 'outline' : 'primary'}
+              size="lg"
+              disabled={pending}
+              onClick={() => void run(() => register({ data: id }))}
+            >
+              Join this game
+            </Button>
+          )}
+          {!viewer && tournament.status !== 'finished' && (
+            <Button asChild size="lg">
+              <Link to="/sign-in" search={{ redirect: href }}>
+                Sign in to join
+              </Link>
+            </Button>
+          )}
+        </div>
 
         {me && (
           <p className="flex items-center gap-2 font-semibold">
@@ -189,31 +214,15 @@ function SidePanel({ page }: { page: Page }) {
                 ? `You finished ${ordinal(me.place)}`
                 : me.state === 'playing'
                   ? 'You are in the game'
-                  : 'You are registered'}
+                  : 'You are signed up'}
           </p>
         )}
         {me?.table && tournament.status !== 'finished' && (
-          <p className="font-hand rounded-lg bg-primary-soft px-4 py-3 text-2xl">
+          <p className="font-title rounded-[10px] bg-primary-soft px-4 py-3 text-xl">
             {seatText(me)}
           </p>
         )}
 
-        {can.register && (
-          <Button
-            size="lg"
-            disabled={pending}
-            onClick={() => void run(() => register({ data: id }))}
-          >
-            Register
-          </Button>
-        )}
-        {!viewer && tournament.status !== 'finished' && (
-          <Button asChild size="lg">
-            <Link to="/sign-in" search={{ redirect: href }}>
-              Sign in to register
-            </Link>
-          </Button>
-        )}
         {page.invited && viewer && (
           <Button
             variant="ghost"
@@ -233,20 +242,17 @@ function SidePanel({ page }: { page: Page }) {
             variant="outline"
             disabled={pending}
             onClick={() =>
-              void run(
-                () => unregister({ data: id }),
-                'You are no longer registered',
-              )
+              void run(() => unregister({ data: id }), 'You left the game')
             }
           >
-            Unregister
+            Leave this game
           </Button>
         )}
       </div>
 
       {can.manage && (
         <div className="grid grid-cols-2 gap-2">
-          <Button asChild variant="live" size="lg" className="col-span-2">
+          <Button asChild size="lg" className="col-span-2">
             <Link to="/tournaments/$id/run" params={id}>
               <Play />
               {tournament.status === 'finished'
@@ -270,23 +276,54 @@ function SidePanel({ page }: { page: Page }) {
   )
 }
 
-function LiveStrip({ page }: { page: Page }) {
-  const { tournament, counts } = page
-  const reading = useClock(tournament.levels, page.clock, page.serverNow)
-  const level = tournament.levels[reading.level]
+function Planned({ page: { tournament } }: { page: Page }) {
+  const { levels, startsAt, startingStack } = tournament
   return (
-    <div className="drawn flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-live px-5 py-4 text-live-foreground">
-      <span className="font-hand text-3xl tabular-nums">
-        {formatClock(reading.remainingMs)}
-      </span>
-      <span className="text-lg font-semibold">
-        {level?.kind === 'blinds'
-          ? `Level ${levelNumber(tournament.levels, reading.level)}: ${formatChips(level.smallBlind)} / ${formatChips(level.bigBlind)}`
-          : 'Break'}
-        {!reading.running && ', paused'}
-      </span>
-      <span className="text-lg">{counts.playing} players left</span>
-    </div>
+    <Section title="Blinds" aside={`${formatChips(startingStack)} chips each`}>
+      <LevelTable levels={levels} starts={startTimes(levels, 0, startsAt)} />
+    </Section>
+  )
+}
+
+function Live({ page }: { page: Page }) {
+  const { tournament, counts } = page
+  const { levels } = tournament
+  const reading = useClock(levels, page.clock, page.serverNow)
+  const level = levels[reading.level]
+  return (
+    <>
+      <div className="flex items-end justify-between gap-4 border-y border-rule py-4">
+        <p>
+          <span className="block text-sm text-muted-foreground">
+            {level?.kind === 'break'
+              ? 'Break'
+              : `Level ${levelNumber(levels, reading.level)}`}
+            {!reading.running && ', paused'}
+          </span>
+          <span className="font-title text-2xl">
+            {level?.kind === 'blinds'
+              ? `${formatChips(level.smallBlind)} / ${formatChips(level.bigBlind)}`
+              : 'Back soon'}
+          </span>
+          <span className="block text-sm text-muted-foreground">
+            {counts.playing} players left
+          </span>
+        </p>
+        <p
+          role="timer"
+          className="font-title text-5xl leading-none tracking-tighter"
+        >
+          {formatClock(reading.remainingMs)}
+        </p>
+      </div>
+      <Section title="Blinds">
+        <LevelTable
+          levels={levels}
+          current={reading.level}
+          starts={nextStartTimes(levels, reading, reading.now)}
+        />
+      </Section>
+    </>
   )
 }
 
@@ -296,7 +333,7 @@ function Facts({ page: { tournament, lateRegOpen } }: { page: Page }) {
     ['Stack', `${formatChips(tournament.startingStack)} chips`],
     ['Pace', describeLevels(tournament.levels)],
     [
-      'Late registration',
+      'Late sign-up',
       lateRegLevels === 0
         ? 'Closes at the start'
         : tournament.status === 'running' && !lateRegOpen
@@ -311,7 +348,7 @@ function Facts({ page: { tournament, lateRegOpen } }: { page: Page }) {
     ],
   ]
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-rule py-5 sm:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-rule py-4 sm:grid-cols-4">
       {facts.map(([term, detail]) => (
         <div key={term}>
           <dt className="text-sm text-muted-foreground">{term}</dt>
@@ -328,7 +365,7 @@ function Players({ page }: { page: Page }) {
     return <Empty>Sign in to see who is playing.</Empty>
   }
   if (players.length === 0) {
-    return <Empty>Nobody has registered yet.</Empty>
+    return <Empty>Nobody has signed up yet.</Empty>
   }
   // Players still in come first, then places from best to worst.
   const rank = (player: (typeof players)[number]) =>
@@ -338,11 +375,11 @@ function Players({ page }: { page: Page }) {
         ? 2000
         : (player.place ?? 0)
   return (
-    <ol className="drawn divide-y divide-rule bg-card">
+    <ol className="rows">
       {players
         .toSorted((a, b) => rank(a) - rank(b))
         .map((player) => (
-          <li key={player.id} className="flex items-center gap-3 px-4 py-2.5">
+          <li key={player.id} className="flex items-center gap-3 py-2.5">
             <Avatar name={player.name} image={player.image} />
             <span
               className={cn(

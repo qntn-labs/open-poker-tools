@@ -30,12 +30,12 @@ export function HandTable({
         </div>
         <p className="text-right">
           <span className="block text-sm text-muted-foreground">Pot</span>
-          <span className="font-hand text-2xl tabular-nums">
+          <span className="font-title text-2xl tabular-nums">
             {formatChips(table.pot)}
           </span>
         </p>
       </div>
-      <ol className="drawn divide-y divide-rule bg-card" aria-label="Players">
+      <ol className="rows" aria-label="Players">
         {hand.players.map((player, index) => {
           const bet = table.bets[index] ?? 0
           const prize = won?.[index] ?? 0
@@ -47,7 +47,7 @@ export function HandTable({
               key={seats[index]}
               aria-current={turn === index ? 'step' : undefined}
               className={cn(
-                'flex min-h-14 items-center gap-3 px-3 py-1.5 first:rounded-t-[inherit] last:rounded-b-[inherit]',
+                'flex min-h-14 items-center gap-3 px-3 py-1.5',
                 turn === index && 'bg-primary-soft',
                 out && 'text-muted-foreground',
               )}
@@ -70,13 +70,13 @@ export function HandTable({
                 </span>
               </span>
               {prize > 0 ? (
-                <span className="font-hand text-lg text-primary tabular-nums">
+                <span className="font-title text-lg text-primary tabular-nums">
                   +{formatChips(prize)}
                 </span>
               ) : (
                 bet > 0 &&
                 !won && (
-                  <span className="font-hand text-lg tabular-nums">
+                  <span className="font-title text-lg tabular-nums">
                     <span className="sr-only">Bet </span>
                     {formatChips(bet)}
                   </span>
@@ -103,7 +103,7 @@ function CardPlace({ card }: { card: Card | undefined }) {
   return card === undefined ? (
     <span
       aria-hidden
-      className="aspect-[280/401] w-11 rounded-md border-2 border-dashed border-rule sm:w-14"
+      className="aspect-[5/7] w-11 rounded-md border border-dashed border-rule sm:w-14"
     />
   ) : (
     <PlayingCard card={card} className="w-11 sm:w-14" />

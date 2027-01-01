@@ -25,14 +25,18 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
     host.getByRole('heading', { name: 'Friday night poker' }),
   ).toBeVisible()
   const link = host.url()
+  await expect(host.getByRole('cell', { name: 'Break' }).first()).toBeVisible()
+  await shot(host, 'planned')
 
   // A friend follows the link, creates an account and registers.
   const friend = await newPerson(browser)
   const friendName = await signUp(friend, 'friend')
   await friend.goto(link)
   await ready(friend)
-  await friend.getByRole('button', { name: 'Register' }).click()
-  await expect(friend.getByRole('button', { name: 'Unregister' })).toBeVisible()
+  await friend.getByRole('button', { name: 'Join this game' }).click()
+  await expect(
+    friend.getByRole('button', { name: 'Leave this game' }),
+  ).toBeVisible()
   await expect(friend.getByRole('link', { name: 'Run the game' })).toBeHidden()
 
   await host.getByRole('link', { name: 'Run the game' }).click()
@@ -63,14 +67,16 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
   await ready(tv)
   await tv.getByRole('textbox').fill(code.trim())
   await tv.keyboard.press('Enter')
-  await expect(tv.getByText('25 / 50', { exact: true })).toBeVisible()
+  await expect(tv.getByText('25 / 50').first()).toBeVisible()
   await expect(tv.getByText('5 of 5')).toBeVisible()
   await expect(tv.getByRole('timer')).toHaveText(/^19:/)
   await shot(tv, 'tv')
   await expectNoSidewaysScroll(tv)
 
   const knockOut = async (name: string, by: string) => {
-    await host.getByRole('button', { name: `${name} is out` }).click()
+    await host
+      .getByRole('button', { name: `${name} is out`, exact: true })
+      .click()
     await host.getByRole('dialog').getByRole('button', { name: by }).click()
     await expect(host.getByRole('dialog')).toBeHidden()
   }
@@ -80,17 +86,34 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
   await expect(tv.getByText('4 of 5')).toBeVisible()
 
   // A mistake is one tap to undo, and the TV follows.
-  await host.getByRole('button', { name: 'Undo the last player out' }).click()
+  await host.getByRole('button', { name: 'Undo: Bruno is out' }).click()
   await expect(tv.getByText('5 of 5')).toBeVisible()
 
   await knockOut('Bruno', 'Ana')
   await host.getByRole('button', { name: 'Bruno re-enters' }).click()
   await expect(tv.getByText('5 of 6')).toBeVisible()
   await host.getByRole('button', { name: 'Next level' }).click()
-  await expect(tv.getByText('50 / 100', { exact: true })).toBeVisible()
+  await expect(tv.getByText('Level 2').first()).toBeVisible()
 
+  // Seats are drawn at random. One player out at each table leaves two tables
+  // with three players, whatever the draw was.
+  const tableOf = async (name: string) =>
+    (
+      await host
+        .getByRole('listitem')
+        .filter({ has: host.getByText(name, { exact: true }) })
+        .innerText()
+    ).match(/Table (\d)/)?.[1]
+  const brunosTable = await tableOf('Bruno')
+  const others = [friendName, 'Chloe', 'Dries']
+  const tables = await Promise.all(others.map(tableOf))
+  const [second = ''] = others.filter((_, i) => tables[i] !== brunosTable)
+  const [third = '', fourth = ''] = others.filter((name) => name !== second)
   await knockOut('Bruno', 'Ana')
-  await knockOut('Chloe', friendName)
+  await knockOut(second, 'Ana')
+  await friend.reload()
+  await expect(friend.getByRole('cell', { name: 'Now' })).toBeVisible()
+  await shot(friend, 'live')
   await shot(host, 'run')
   await expectNoSidewaysScroll(host)
   // Three players fit on one table, so the other one is broken up.
@@ -101,11 +124,11 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
   await host.getByText('Tables', { exact: true }).click()
   await host.getByRole('button', { name: /^Move Ana/ }).click()
   await shot(host, 'move')
-  await host.getByRole('button', { name: 'Swap with Dries' }).click()
+  await host.getByRole('button', { name: `Swap with ${third}` }).click()
   await expect(host.getByRole('dialog')).toBeHidden()
 
-  await knockOut('Dries', 'Ana')
-  await knockOut(friendName, 'Ana')
+  await knockOut(third, 'Ana')
+  await knockOut(fourth, 'Ana')
 
   await expect(host.getByText('Ana wins')).toBeVisible()
   await shot(host, 'winner')

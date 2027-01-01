@@ -37,7 +37,7 @@ function SavedRow({
   deleteNote: string
 }) {
   return (
-    <li className="flex items-center gap-2 px-4 py-3">
+    <li className="flex items-center gap-2 py-3">
       <span className="min-w-0 flex-1">
         <span className="block truncate text-lg font-semibold">{name}</span>
         <span className="block truncate text-muted-foreground">{detail}</span>
@@ -104,7 +104,7 @@ export function PlacesPage() {
         <TextField
           name="address"
           label="Address"
-          hint="Only shown to people who registered, or whom you invited."
+          hint="Only shown to people who signed up, or whom you invited."
           required
           defaultValue={place?.address}
           className="sm:col-span-2"
@@ -130,7 +130,7 @@ export function PlacesPage() {
   return (
     <div className="grid max-w-2xl gap-4">
       {places.length > 0 ? (
-        <ul className="drawn divide-y divide-rule bg-card">
+        <ul className="rows">
           {places.map((place) => (
             <SavedRow
               key={place.id}
@@ -200,7 +200,7 @@ export function StructuresPage() {
   return (
     <div className="grid max-w-2xl gap-4">
       {structures.length > 0 ? (
-        <ul className="drawn divide-y divide-rule bg-card">
+        <ul className="rows">
           {structures.map((structure) => (
             <SavedRow
               key={structure.id}

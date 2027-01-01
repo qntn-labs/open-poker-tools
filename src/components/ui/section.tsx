@@ -12,7 +12,7 @@ export function Section({
   return (
     <section>
       <div className="mb-2.5 flex items-baseline justify-between gap-4">
-        <h2 className="font-hand text-xl">{title}</h2>
+        <h2 className="font-title text-lg">{title}</h2>
         {aside && <div className="text-muted-foreground">{aside}</div>}
       </div>
       {children}
@@ -22,7 +22,7 @@ export function Section({
 
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-xl border-2 border-dashed border-rule px-5 py-8 text-center text-muted-foreground">
+    <div className="border-y border-rule py-5 text-muted-foreground">
       {children}
     </div>
   )

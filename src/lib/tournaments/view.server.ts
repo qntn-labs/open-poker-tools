@@ -191,6 +191,9 @@ export async function getTournamentPage(
   const seePlayers = canSeePlayers(tournament.visibility, relation)
   const now = new Date()
   const open = lateRegOpen(tournament, now)
+  const lastOut = field.entryRows.find(
+    (entry) => entry.id === field.lastElimination?.entryId,
+  )
   // A home address is only for the people who are coming.
   const seeAddress =
     manage || relation.registered || relation.invited || relation.seriesMember
@@ -228,6 +231,9 @@ export async function getTournamentPage(
         ? adviseSeating(field.seated, tournament.seatsPerTable)
         : null,
     lastEliminationId: manage ? (field.lastElimination?.id ?? null) : null,
+    lastOutName: manage
+      ? (field.players.find((p) => p.id === lastOut?.playerId)?.name ?? null)
+      : null,
     counts: field.counts,
     payouts: field.payouts,
     poolCents: field.poolCents,

@@ -33,7 +33,7 @@ export function ThemeToggle() {
   }, [mode])
 
   return (
-    <fieldset className="drawn inline-flex overflow-hidden bg-card">
+    <fieldset className="panel inline-flex overflow-hidden bg-card">
       <legend className="sr-only">Theme</legend>
       {MODES.map(({ mode: option, label, Icon }) => (
         <label

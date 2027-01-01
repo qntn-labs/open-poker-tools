@@ -32,8 +32,8 @@ export function TableMap({
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {groupByTable(players.filter(isSeated)).map((group) => (
-        <section key={group.table} className="drawn self-start bg-card">
-          <h3 className="font-hand flex items-baseline justify-between border-b border-rule px-4 py-2 text-lg">
+        <section key={group.table} className="panel self-start bg-card">
+          <h3 className="font-title flex items-baseline justify-between border-b border-rule px-4 py-2 text-lg">
             Table {group.table}
             <span className="font-sans text-sm text-muted-foreground">
               {plural(group.players.length, 'player')}
@@ -110,8 +110,8 @@ export function SeatingControls({ page }: { page: TournamentPage }) {
   return (
     <div className="grid grid-cols-1 gap-4">
       {advice?.type === 'break' && (
-        <div className="drawn grid gap-3 bg-primary-soft p-4">
-          <p className="font-hand text-xl">Break table {advice.table}</p>
+        <div className="panel grid gap-3 bg-primary-soft p-4">
+          <p className="font-title text-xl">Break table {advice.table}</p>
           <ul className="grid gap-1">
             {advice.moves.map((seat) => (
               <li key={seat.playerId} className="flex justify-between gap-4">
@@ -139,9 +139,9 @@ export function SeatingControls({ page }: { page: TournamentPage }) {
         </div>
       )}
       {advice?.type === 'balance' && (
-        <div className="drawn grid gap-3 bg-primary-soft p-4">
+        <div className="panel grid gap-3 bg-primary-soft p-4">
           <p>
-            <span className="font-hand block text-xl">
+            <span className="font-title block text-xl">
               Move a player to table {advice.to.table}
             </span>
             Table {advice.from} has at least two players more. Usually the
@@ -154,7 +154,9 @@ export function SeatingControls({ page }: { page: TournamentPage }) {
       )}
 
       <details>
-        <summary className="font-hand w-fit rounded-md text-xl">Tables</summary>
+        <summary className="font-title w-fit rounded-md text-lg">
+          Tables
+        </summary>
         <div className="mt-3 grid grid-cols-1 gap-4">
           <TableMap players={players} onPick={setMoving} />
           <ConfirmButton

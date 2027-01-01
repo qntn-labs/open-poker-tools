@@ -248,7 +248,7 @@ function Actions({
       className="thumb-bar grid gap-3 lg:static lg:mx-0 lg:border-0 lg:p-0"
     >
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-hand truncate text-xl">
+        <h2 className="font-title truncate text-xl">
           {playerName(hand, player)}?
         </h2>
         <output className="truncate text-sm text-muted-foreground">
@@ -331,7 +331,7 @@ function PickCards({
       }}
     >
       <div className="flex min-h-12 items-center gap-2">
-        <h2 className="font-hand min-w-0 flex-1 text-xl">{label}</h2>
+        <h2 className="font-title min-w-0 flex-1 text-xl">{label}</h2>
         {picked.map((card) => (
           <button
             key={card}
@@ -375,7 +375,7 @@ function SaveForm({
         }, 'Hand saved')
       }}
     >
-      <h2 className="font-hand text-xl">
+      <h2 className="font-title text-xl">
         {won
           .flatMap((chips, player) =>
             chips > 0

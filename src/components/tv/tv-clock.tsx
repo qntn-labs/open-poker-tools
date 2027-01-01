@@ -9,6 +9,8 @@ import { formatChips, formatMoney, ordinal } from '#/lib/format'
 import {
   formatClock,
   isLateRegOpen,
+  nextStartTimes,
+  startTimes,
   timeToBreak,
 } from '#/lib/tournaments/clock'
 import { levelNumber } from '#/lib/tournaments/levels'
@@ -16,8 +18,9 @@ import type { Level } from '#/lib/tournaments/levels'
 import { cn } from '#/lib/utils'
 
 const route = getRouteApi('/tv/$code')
-/** As many places as fit in the side column. */
-const SHOWN_PAYOUTS = 6
+/** What fits next to the clock, and in the row below it. */
+const SHOWN_LEVELS = 5
+const SHOWN_PAYOUTS = 3
 
 const blinds = (level: Extract<Level, { kind: 'blinds' }>) =>
   `${formatChips(level.smallBlind)} / ${formatChips(level.bigBlind)}`
@@ -33,36 +36,49 @@ export function TvClock() {
   useWakeLock()
   const reading = useClock(levels, display.clock, display.serverNow)
   const bell = useLevelBell(reading.level)
+  const running = status === 'running'
   const level = levels[reading.level]
-  const next = levels[reading.level + 1]
   const isBreak = level?.kind === 'break'
   const untilBreak = timeToBreak(levels, reading)
   const lateReg = isLateRegOpen(levels, reading.level, display.lateRegLevels)
   const average = Math.round(
     (counts.entries * display.startingStack) / Math.max(1, counts.playing),
   )
-  const bigBlind = level?.kind === 'blinds' ? level.bigBlind : 0
 
   const facts: Array<[string, string]> = [
-    ['Players left', `${counts.playing} of ${counts.entries}`],
-    [
-      'Average stack',
-      bigBlind
-        ? `${formatChips(average)} (${Math.round(average / bigBlind)} BB)`
-        : formatChips(average),
-    ],
-    ...(untilBreak
-      ? [['Next break', formatClock(untilBreak)] as [string, string]]
+    ...((running
+      ? [
+          ['Players', `${counts.playing} of ${counts.entries}`],
+          ['Average stack', formatChips(average)],
+          ...(untilBreak ? [['Next break', formatClock(untilBreak)]] : []),
+        ]
+      : []) as Array<[string, string]>),
+    ...(payouts.length > 0
+      ? [
+          ['Prize pool', formatMoney(display.poolCents, currency)] as [
+            string,
+            string,
+          ],
+          ...payouts
+            .slice(0, SHOWN_PAYOUTS)
+            .map((prize, index): [string, string] => [
+              ordinal(index + 1),
+              formatMoney(prize, currency),
+            ]),
+        ]
       : []),
   ]
 
   return (
-    <main className="dark grid min-h-svh grid-rows-[auto_1fr_auto] gap-[2vmin] bg-background p-[3vmin] text-foreground">
-      <header className="flex items-center justify-between gap-6">
-        <h1 className="font-hand truncate text-[max(1.25rem,4.5vmin)]">
-          {display.name}
-        </h1>
-        <div className="flex shrink-0 gap-2 opacity-60 focus-within:opacity-100 hover:opacity-100">
+    <main className="dark flex min-h-svh flex-col justify-between gap-[4vmin] bg-background px-[4.4vw] py-[5vmin] text-foreground">
+      <header className="flex items-center justify-between gap-6 text-[max(1rem,3.4vmin)]">
+        <h1 className="truncate font-medium">{display.name}</h1>
+        <div className="flex shrink-0 items-center gap-2 text-muted-foreground">
+          {lateReg && status !== 'finished' && (
+            <p className="mr-2 max-sm:hidden">
+              Sign up until level {display.lateRegLevels} ends
+            </p>
+          )}
           <button
             type="button"
             className="rounded-lg p-2.5 hover:bg-muted"
@@ -87,124 +103,148 @@ export function TvClock() {
         </div>
       </header>
 
-      <div className="grid gap-[3vmin] landscape:grid-cols-[minmax(0,1fr)_minmax(15rem,24vw)]">
-        <section
-          className={cn(
-            'drawn flex flex-col items-center justify-center gap-[1.5vmin] bg-card p-[2vmin] text-center',
-            isBreak && 'border-live bg-live text-live-foreground',
-          )}
-        >
-          {status === 'scheduled' ? (
-            <>
-              <p className="text-[4vmin]">Starts</p>
-              <p className="font-hand text-[10vmin] leading-tight">
-                <LocalTime date={display.startsAt} />
-              </p>
-              <p className="text-[4vmin] text-muted-foreground">
-                {counts.playing} checked in
-              </p>
-            </>
-          ) : status === 'finished' ? (
-            <p className="font-hand text-[14vmin]">Game over</p>
-          ) : (
-            <>
-              <p className="text-[4.5vmin] font-semibold">
+      {status === 'finished' ? (
+        <p className="font-title text-[16vmin]">Game over</p>
+      ) : (
+        <div className="my-auto grid items-center gap-[4.4vw] landscape:grid-cols-[minmax(0,1fr)_32vw]">
+          {running ? (
+            <section>
+              <p
+                className={cn(
+                  'text-[max(1.1rem,4vmin)]',
+                  isBreak
+                    ? 'font-semibold text-primary'
+                    : 'text-muted-foreground',
+                )}
+              >
                 {isBreak
                   ? 'Break'
                   : `Level ${levelNumber(levels, reading.level)}`}
-                {!reading.running && ' · Paused'}
+                {level?.kind === 'blinds' &&
+                  level.ante > 0 &&
+                  `, ante ${formatChips(level.ante)}`}
+                {!reading.running && ', paused'}
               </p>
               <p
                 role="timer"
                 className={cn(
-                  'font-hand text-[min(34vmin,24vw)] leading-[0.9] tabular-nums',
-                  !reading.running && 'opacity-45',
-                  !isBreak && reading.remainingMs <= 60_000 && 'text-live',
+                  'mt-[2vmin] text-[26vw] leading-[0.85] font-semibold tracking-[-0.04em] landscape:text-[min(40vmin,20.5vw)]',
+                  !reading.running && 'opacity-50',
+                  reading.remainingMs <= 60_000 && 'text-primary',
                 )}
               >
                 {formatClock(reading.remainingMs)}
               </p>
               {level?.kind === 'blinds' && (
-                <p className="font-hand text-[min(15vmin,11vw)] leading-none">
+                <p
+                  className={cn(
+                    'font-title mt-[4vmin] leading-none whitespace-nowrap',
+                    // Six figures on each side still have to fit.
+                    level.bigBlind < 10_000
+                      ? 'text-[min(13.5vmin,10vw)]'
+                      : 'text-[min(9.5vmin,7vw)]',
+                  )}
+                >
                   {blinds(level)}
                 </p>
               )}
-              {level?.kind === 'blinds' && level.ante > 0 && (
-                <p className="text-[5vmin] font-semibold">
-                  Ante {formatChips(level.ante)}
-                </p>
-              )}
-              {next && (
-                <p
-                  className={cn(
-                    'text-[4vmin]',
-                    !isBreak && 'text-muted-foreground',
-                  )}
-                >
-                  Next:{' '}
-                  {next.kind === 'break'
-                    ? `${next.minutes} minute break`
-                    : `${blinds(next)}${next.ante ? `, ante ${formatChips(next.ante)}` : ''}`}
-                </p>
-              )}
-            </>
-          )}
-        </section>
-
-        {payouts.length > 0 && (
-          <section className="flex flex-col justify-center">
-            <h2 className="text-[max(1rem,3vmin)] text-muted-foreground">
-              Prize pool
-            </h2>
-            <p className="font-hand text-[max(1.5rem,6.5vmin)] leading-tight">
-              {formatMoney(display.poolCents, currency)}
-            </p>
-            <ol className="mt-[2vmin] divide-y divide-rule border-t border-rule text-[max(1rem,3.6vmin)]">
-              {payouts.slice(0, SHOWN_PAYOUTS).map((prize, index) => (
-                <li
-                  // oxlint-disable-next-line react/no-array-index-key -- the place is the identity
-                  key={index}
-                  className="flex justify-between gap-4 py-[1.1vmin]"
-                >
-                  <span className="text-muted-foreground">
-                    {ordinal(index + 1)}
-                  </span>
-                  <span className="font-bold">
-                    {formatMoney(prize, currency)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-            {payouts.length > SHOWN_PAYOUTS && (
-              <p className="pt-[1vmin] text-[max(0.9rem,2.6vmin)] text-muted-foreground">
-                {payouts.length} places paid
+            </section>
+          ) : (
+            <section>
+              <p className="text-[max(1.1rem,4vmin)] text-muted-foreground">
+                Starts
               </p>
-            )}
-          </section>
-        )}
-      </div>
-
-      {status === 'running' && (
-        <footer className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
-          <dl className="flex flex-wrap gap-x-[6vmin] gap-y-3">
-            {facts.map(([term, value]) => (
-              <div key={term}>
-                <dt className="text-[max(0.9rem,2.6vmin)] text-muted-foreground">
-                  {term}
-                </dt>
-                <dd className="text-[max(1.2rem,4.6vmin)] leading-tight font-bold tabular-nums">
-                  {value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          {lateReg && (
-            <p className="text-[max(1rem,3vmin)] text-muted-foreground">
-              Late registration is open through level {display.lateRegLevels}
-            </p>
+              <p className="font-title mt-[1vmin] text-[min(12vmin,8vw)] leading-tight">
+                <LocalTime date={display.startsAt} />
+              </p>
+              <p className="mt-[2vmin] text-[max(1.1rem,4vmin)] text-muted-foreground">
+                {counts.playing} checked in
+              </p>
+            </section>
           )}
-        </footer>
+          <Timetable
+            levels={levels}
+            first={running ? reading.level : 0}
+            current={running ? reading.level : null}
+            starts={
+              running
+                ? nextStartTimes(levels, reading, reading.now)
+                : startTimes(levels, 0, display.startsAt)
+            }
+          />
+        </div>
+      )}
+
+      {facts.length > 0 && (
+        <dl className="flex flex-wrap justify-between gap-x-[4vmin] gap-y-3 border-t border-rule pt-[3.5vmin]">
+          {facts.map(([term, value]) => (
+            <div key={term}>
+              <dt className="text-[max(0.9rem,3vmin)] text-muted-foreground">
+                {term}
+              </dt>
+              <dd className="text-[max(1.2rem,5.2vmin)] leading-tight font-semibold">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
       )}
     </main>
+  )
+}
+
+function Timetable({
+  levels,
+  first,
+  current,
+  starts,
+}: {
+  levels: Level[]
+  first: number
+  current: number | null
+  starts: Array<Date | null>
+}) {
+  return (
+    <table
+      aria-label="Blinds"
+      className="w-full text-left text-[max(1rem,min(3.6vmin,2.1vw))]"
+    >
+      <tbody className="divide-y divide-rule">
+        {levels.slice(first, first + SHOWN_LEVELS).map((level, offset) => {
+          const index = first + offset
+          const now = index === current
+          const start = starts[index]
+          return (
+            <tr
+              key={index}
+              aria-current={now ? 'step' : undefined}
+              className={cn(
+                '*:px-[1.2vw] *:py-[2.2vmin]',
+                level.kind === 'break' && 'text-primary',
+                now && 'bg-foreground text-background',
+              )}
+            >
+              <td className="font-semibold">
+                {now ? (
+                  'Now'
+                ) : start ? (
+                  <LocalTime date={start} format="time" />
+                ) : null}
+              </td>
+              <td className="whitespace-nowrap">
+                {level.kind === 'break'
+                  ? 'Break'
+                  : `Level ${levelNumber(levels, index)}`}
+              </td>
+              <td className="text-right font-semibold whitespace-nowrap">
+                {level.kind === 'break'
+                  ? `${level.minutes} min`
+                  : blinds(level)}
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
   )
 }

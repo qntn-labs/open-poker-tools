@@ -112,6 +112,33 @@ export function timeToBreak(levels: Level[], reading: ClockReading) {
     .reduce((total, level) => total + durationMs(level), reading.remainingMs)
 }
 
+/**
+ * When each level starts if nobody touches the clock from here on, given that
+ * level `first` starts at `at`. Null for the levels before it.
+ */
+export function startTimes(levels: Level[], first: number, at: Date) {
+  let start = at.getTime()
+  return levels.map((level, index) => {
+    if (index < first) return null
+    const starts = new Date(start)
+    start += durationMs(level)
+    return starts
+  })
+}
+
+/** The start times of what is still to come, while a game runs. */
+export function nextStartTimes(
+  levels: Level[],
+  reading: ClockReading,
+  now: Date,
+) {
+  return startTimes(
+    levels,
+    reading.level + 1,
+    new Date(now.getTime() + reading.remainingMs),
+  )
+}
+
 export function formatClock(ms: number) {
   const seconds = Math.ceil(ms / 1000)
   const h = Math.floor(seconds / 3600)

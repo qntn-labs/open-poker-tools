@@ -24,7 +24,7 @@ function NumberCell({
       onChange={(event) =>
         onChange(Math.max(0, event.target.valueAsNumber || 0))
       }
-      className="h-10 w-full min-w-0 rounded-lg border-2 border-rule bg-card px-1 text-center tabular-nums focus-visible:border-primary"
+      className="h-10 w-full min-w-0 rounded-lg border border-outline bg-card px-1 text-center tabular-nums focus-visible:border-primary"
     />
   )
 }
@@ -71,7 +71,7 @@ export function LevelEditor({
                 {level.kind === 'break' ? '' : number}
               </span>
               {level.kind === 'break' ? (
-                <span className="col-span-3 flex h-10 items-center justify-center gap-2 rounded-lg bg-live font-semibold text-live-foreground">
+                <span className="col-span-3 flex h-10 items-center justify-center gap-2 rounded-lg bg-primary-soft font-semibold text-primary">
                   <Coffee className="size-4" /> Break
                 </span>
               ) : (

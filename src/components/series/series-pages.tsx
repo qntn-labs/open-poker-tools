@@ -67,13 +67,13 @@ function SeriesList({
   rows: Array<{ id: string; name: string; description: string | null }>
 }) {
   return (
-    <ul className="drawn divide-y divide-rule overflow-hidden bg-card">
+    <ul className="rows">
       {rows.map((row) => (
         <li key={row.id}>
           <Link
             to="/series/$id"
             params={{ id: row.id }}
-            className="block px-4 py-3.5 -outline-offset-4 hover:bg-muted"
+            className="-mx-3 block rounded-[10px] px-3 py-3.5 hover:bg-muted"
           >
             <span className="block text-lg font-semibold">{row.name}</span>
             {row.description && (
@@ -199,15 +199,12 @@ function Members({
   const viewer = useViewer()
   const { run, pending } = useAction()
   return (
-    <ul className="drawn divide-y divide-rule bg-card">
+    <ul className="rows">
       {members.map((member) => {
         const organizer = member.role === 'organizer'
         const target = { id: series.id, userId: member.userId }
         return (
-          <li
-            key={member.userId}
-            className="flex items-center gap-3 px-4 py-2.5"
-          >
+          <li key={member.userId} className="flex items-center gap-3 py-2.5">
             <Avatar name={member.name} image={member.image} />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{member.name}</span>

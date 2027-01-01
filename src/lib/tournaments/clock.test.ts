@@ -3,7 +3,9 @@ import {
   applyClockAction,
   formatClock,
   isLateRegOpen,
+  nextStartTimes,
   readClock,
+  startTimes,
   timeToBreak,
 } from './clock'
 import type { Level } from './levels'
@@ -126,4 +128,30 @@ it('formats time, rounding up so a level ends at 00:00', () => {
   expect(formatClock(1)).toBe('00:01')
   expect(formatClock(min(9) + 59_000)).toBe('09:59')
   expect(formatClock(min(65))).toBe('1:05:00')
+})
+
+describe('start times', () => {
+  it('plans the evening from its start', () => {
+    expect(startTimes(levels, 0, at(0))).toEqual([
+      at(0),
+      at(10),
+      at(20),
+      at(25),
+    ])
+  })
+
+  it('moves with the clock, and forgets what was played', () => {
+    // Four minutes into level 2, and paused: it still has six to go.
+    const reading = readClock(
+      levels,
+      { level: 1, elapsedMs: min(4), runningSince: null },
+      at(100),
+    )
+    expect(nextStartTimes(levels, reading, at(100))).toEqual([
+      null,
+      null,
+      at(106),
+      at(111),
+    ])
+  })
 })

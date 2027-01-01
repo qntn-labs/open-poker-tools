@@ -22,7 +22,7 @@ function Message({
         <PlayingCard card={SEVEN_OF_DIAMONDS} className="w-20 -rotate-6" />
         <PlayingCard card={TWO_OF_CLUBS} className="-ml-6 w-20 rotate-6" />
       </div>
-      <h1 className="font-hand text-3xl">{title}</h1>
+      <h1 className="font-title text-3xl">{title}</h1>
       <p className="text-muted-foreground">{text}</p>
       <div className="flex flex-wrap justify-center gap-2">{children}</div>
     </main>

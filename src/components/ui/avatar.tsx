@@ -17,7 +17,7 @@ export function Avatar({
       aria-hidden
       className={cn(
         shape,
-        'inline-flex items-center justify-center border-2 border-outline bg-primary-soft text-sm font-bold uppercase',
+        'inline-flex items-center justify-center bg-muted text-sm font-semibold uppercase',
       )}
     >
       {name.slice(0, 1)}

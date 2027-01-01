@@ -12,14 +12,14 @@ export function useViewer() {
 }
 
 const NAV = [
-  { to: '/tournaments', label: 'Tournaments', Icon: Trophy },
+  { to: '/tournaments', label: 'Games', Icon: Trophy },
   { to: '/series', label: 'Series', Icon: Layers },
   { to: '/hands', label: 'Hands', Icon: Spade },
   { to: '/equity', label: 'Equity', Icon: Percent },
 ] as const
 
 const tab =
-  'flex flex-1 flex-col items-center gap-0.5 py-2 text-[0.6875rem] font-medium text-muted-foreground aria-[current=page]:text-primary'
+  'flex flex-1 flex-col items-center gap-1 py-2 text-[0.8125rem] font-medium text-muted-foreground aria-[current=page]:text-primary'
 
 export function AppShell({ children }: { children: ReactNode }) {
   const viewer = useViewer()
@@ -31,18 +31,17 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <header className="border-b-2 border-outline bg-card">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4">
+      <header className="bg-background md:border-b md:border-rule">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-5">
           <Link to="/" className="flex min-w-0 items-center gap-2.5">
-            <img src="/logo.webp" alt="" width={36} height={36} />
-            <span className="font-hand truncate text-lg">Open Poker Tools</span>
+            <span className="truncate font-semibold">Open Poker Tools</span>
           </Link>
           <nav aria-label="Main" className="hidden gap-1 md:flex">
             {NAV.map(({ to, label }) => (
               <Link
                 key={to}
                 to={to}
-                className="rounded-lg px-3 py-2 font-medium text-muted-foreground hover:text-foreground aria-[current=page]:bg-primary-soft aria-[current=page]:text-foreground"
+                className="rounded-lg px-3 py-2 font-medium text-muted-foreground hover:text-foreground aria-[current=page]:text-primary"
               >
                 {label}
               </Link>
@@ -70,13 +69,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
       <main
         id="content"
-        className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 md:pb-16"
+        className="mx-auto w-full max-w-6xl flex-1 px-5 pt-4 pb-28 md:pt-8 md:pb-16"
       >
         {children}
       </main>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t-2 border-outline bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-rule bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {NAV.map(({ to, label, Icon }) => (
           <Link key={to} to={to} className={tab}>
@@ -105,7 +104,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
-        <h1 className="font-hand text-3xl break-words sm:text-4xl">{title}</h1>
+        <h1 className="font-title text-3xl break-words">{title}</h1>
         {intro && (
           <div className="mt-1.5 max-w-2xl text-muted-foreground">{intro}</div>
         )}

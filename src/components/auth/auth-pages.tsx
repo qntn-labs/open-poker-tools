@@ -20,9 +20,9 @@ function AuthPage({
 }) {
   return (
     <div className="mx-auto max-w-md py-4 sm:py-10">
-      <h1 className="font-hand text-3xl">{title}</h1>
+      <h1 className="font-title text-3xl">{title}</h1>
       {intro && <p className="mt-2 text-muted-foreground">{intro}</p>}
-      <div className="drawn mt-6 bg-card p-5 sm:p-6">{children}</div>
+      <div className="mt-6">{children}</div>
     </div>
   )
 }

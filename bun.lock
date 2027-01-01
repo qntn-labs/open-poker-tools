@@ -5,7 +5,7 @@
     "": {
       "name": "open-poker-tools",
       "dependencies": {
-        "@fontsource-variable/recursive": "6.0.2",
+        "@fontsource-variable/archivo": "6.0.2",
         "@t3-oss/env-core": "0.13.11",
         "@tailwindcss/vite": "4.3.5",
         "@tanstack/react-form": "1.33.6",
@@ -125,7 +125,7 @@
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.13", "", {}, "sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg=="],
 
-    "@fontsource-variable/recursive": ["@fontsource-variable/recursive@6.0.2", "", {}, "sha512-e2bv4fEmwgB8xftWElxGypwrOmA31ciOAkBDoT2dJu2PBq4tmscu4VlfcHZuxaqcGzyci4Z0gONfLi+lgGenMw=="],
+    "@fontsource-variable/archivo": ["@fontsource-variable/archivo@6.0.2", "", {}, "sha512-9ymd9HLT2cNlayqv0/VfrdcAm943BlGDPW+q3HAcTBGJBHjN0GckrPo26cmkagYN80E7ltbel0FI0KQsQaoUpA=="],
 
     "@graphql-typed-document-node/core": ["@graphql-typed-document-node/core@3.3.0", "", { "peerDependencies": { "graphql": "^0.8.0 || ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0" } }, "sha512-crK4T0JUWj6LdSnXeSRgjXk3oJ36YfeTkJSDDjCv/K7n6gW9Nb+hzfzMaaJLuR3rQNduQQY8LywKILaK0UmWVQ=="],
 

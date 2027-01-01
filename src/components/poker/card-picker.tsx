@@ -40,9 +40,9 @@ export function CardPicker({
             aria-pressed={index === suit}
             onClick={() => setSuit(index)}
             className={cn(
-              'rounded-lg border-2 border-transparent py-1 text-2xl leading-none',
+              'rounded-lg border border-transparent py-1 text-2xl leading-none',
               index === 1 || index === 2 ? 'text-danger' : 'text-foreground',
-              index === suit && 'border-outline bg-card',
+              index === suit && 'border-primary bg-primary-soft',
             )}
           >
             {symbol}

@@ -11,7 +11,7 @@ export function AccountLayout() {
   const viewer = useViewer()
   return (
     <>
-      <h1 className="font-hand mb-4 text-3xl sm:text-4xl">Your account</h1>
+      <h1 className="font-title mb-4 text-3xl sm:text-4xl">Your account</h1>
       <nav
         aria-label="Account"
         className="mb-7 flex gap-1 overflow-x-auto border-b-2 border-rule"

@@ -1,43 +1,50 @@
 # Design system
 
-The look comes from the hand-drawn court cards in `public/cards`: ink outlines,
-flat colors, slightly uneven shapes. Tokens live in `src/styles.css`.
+White, black and one blue. The blinds are a timetable with real start times,
+and the rest of the app is as plain as a good timetable: type, hairlines and
+space instead of boxes. Tokens live in `src/styles.css`.
 
 ## Who it is for
 
 Someone holding a drink in one hand and a phone in the other. The next action
-is the biggest thing on the screen, reachable by thumb, and a wrong tap can be
-undone. The TV is read from across a room.
+is easy to find, reachable by thumb, and a wrong tap can be undone. The TV is
+read from across a room.
 
 ## Color
 
-| Token     | Use                                                       |
-| --------- | --------------------------------------------------------- |
-| `primary` | Blue. The one next step, the current page, links          |
-| `live`    | Yellow. Only what is happening now: a running game, break |
-| `danger`  | Red. Knocking someone out, deleting, errors               |
-| `outline` | Ink. The border of anything you can touch or read as one  |
-| `rule`    | Quiet lines inside a card or between sections             |
+| Token     | Use                                                           |
+| --------- | ------------------------------------------------------------- |
+| `primary` | Blue. The one next step, the current page, links, breaks      |
+| `danger`  | Red, on `danger-soft`. Knocking someone out, deleting, errors |
+| `rule`    | Hairlines between rows and around buttons                     |
+| `outline` | The darker border of a field, so an empty one is easy to see  |
+| `muted`   | Hover and avatars. `muted-foreground` is for secondary text   |
 
-Use tokens, never raw colors, so dark mode follows. The TV is always dark.
+What happens now is the page inverted: `bg-foreground text-background`, as in
+the current row of the timetable. Use tokens, never raw colors, so dark mode
+follows. Only playing cards keep fixed colors. The TV is always dark.
 
 ## Type
 
-One family, Recursive. `font-hand` (its casual cut) is for titles, amounts and
-the clock. Everything else uses the plain cut. Numbers that change get
-`tabular-nums`.
+One family, Archivo. `font-title` is for titles, amounts and the clock. Digits
+all have the same width, so columns line up and the clock does not wobble.
+Nothing is smaller than 13 px.
 
 ## Shape
 
-`drawn` gives the 2px ink outline with uneven corners. Put it on buttons,
-fields and lists, not on a box inside such a box. Lists are one `drawn` box
-with `divide-y divide-rule` rows. No drop shadows, except on what floats over
-the page.
+- `rows`: a list, with hairlines and no box. The text of a row lines up with the
+  title above it. A row that is a link gets `-mx-3 px-3`, for its hover color.
+- `panel`: one thing that stands apart, such as advice or a dialog. Never inside
+  another panel.
+- `thumb-bar`: what the thumb needs next, above the phone's tabs.
+- Corners are 10 px. No shadows.
 
 ## Components
 
 - `Button`: one `primary` per screen. Touch targets are at least 44 px; `sm` is
   for secondary actions in a row.
+- `LevelTable`: the blinds. Give it `starts`, from `startTimes` before a game and
+  `nextStartTimes` while it runs.
 - `ConfirmButton`: for what cannot be undone. Anything else offers undo instead.
 - `TextField`, `SelectField`, `TextAreaField`: label above, hint or error below.
 - `Section`, `Empty`: an empty list says what to do next.
@@ -45,8 +52,8 @@ the page.
 
 ## Words
 
-Say what happens: "Undo the last player out", not "Revert". Buttons are verbs.
-Money and chips go through `src/lib/format.ts`.
+Say what happens: "Undo: Bruno is out", not "Revert". Buttons are verbs. Money
+and chips go through `src/lib/format.ts`.
 
 ## Layout
 

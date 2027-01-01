@@ -1,47 +1,40 @@
-@import '@fontsource-variable/recursive/casl.css';
+@import '@fontsource-variable/archivo';
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'sileo/styles.css';
 
 @custom-variant dark (&:is(.dark *));
 
-/* The palette comes from the hand-drawn court cards: ink, white and the blue,
-   red and yellow of the kings and queens. See docs/design-system.md. */
+/* White, black and one blue. See docs/design-system.md. */
 :root {
-  --background: #f1f2f7;
+  --background: #ffffff;
   --card: #ffffff;
-  --foreground: #15161c;
-  --muted: #e6e8f0;
-  --muted-foreground: #575a69;
-  --outline: #15161c;
-  --rule: #d6d8e2;
+  --foreground: #17181b;
+  --muted: #eff0f3;
+  --muted-foreground: #5d616a;
+  --outline: #8b909b;
+  --rule: #e3e5e9;
   --primary: #2438d4;
   --primary-foreground: #ffffff;
-  --primary-soft: #e2e6ff;
-  --live: #ffd21f;
-  --live-foreground: #15161c;
-  --danger: #c9142a;
-  --danger-foreground: #ffffff;
-  --danger-soft: #ffe3e4;
+  --primary-soft: #eceefd;
+  --danger: #a81020;
+  --danger-soft: #fdecec;
   color-scheme: light;
 }
 
 .dark {
-  --background: #111219;
-  --card: #1a1c26;
-  --foreground: #f3f4f8;
-  --muted: #272a37;
-  --muted-foreground: #a8acbc;
-  --outline: #555a6e;
-  --rule: #303442;
+  --background: #0e0f12;
+  --card: #17191e;
+  --foreground: #f5f6f8;
+  --muted: #23262d;
+  --muted-foreground: #a7abb5;
+  --outline: #6d727e;
+  --rule: #2b2e36;
   --primary: #9aa7ff;
-  --primary-foreground: #111219;
-  --primary-soft: #262c58;
-  --live: #ffd21f;
-  --live-foreground: #15161c;
-  --danger: #ff7a83;
-  --danger-foreground: #1c090b;
-  --danger-soft: #45191f;
+  --primary-foreground: #0e0f12;
+  --primary-soft: #1d2244;
+  --danger: #ff9097;
+  --danger-soft: #3a161b;
   color-scheme: dark;
 }
 
@@ -56,12 +49,9 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-soft: var(--primary-soft);
-  --color-live: var(--live);
-  --color-live-foreground: var(--live-foreground);
   --color-danger: var(--danger);
-  --color-danger-foreground: var(--danger-foreground);
   --color-danger-soft: var(--danger-soft);
-  --font-sans: 'Recursive Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -72,6 +62,7 @@
     background: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
   h1,
@@ -85,28 +76,30 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 3px solid var(--primary);
+    outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
 }
 
-/* Recursive's casual axis: brush-like letters for titles and big numbers. */
-@utility font-hand {
-  font-variation-settings: 'CASL' 1;
-  font-weight: 800;
+/* Titles and amounts. */
+@utility font-title {
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
-/* The uneven corners of the hand-drawn cards. */
-/* What the thumb needs next, always above the phone's tabs. */
-@utility thumb-bar {
-  @apply sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] -mx-4 border-t-2 border-outline bg-background px-4 py-3 md:bottom-0;
+/* A list: hairlines between the rows, and no box around them. */
+@utility rows {
+  @apply divide-y divide-rule border-y border-rule;
 }
 
-@utility drawn {
-  border-width: 2px;
-  border-color: var(--outline);
-  border-radius: 14px 11px 15px 12px / 12px 15px 11px 14px;
+/* Something that stands apart from the page. Never inside another one. */
+@utility panel {
+  @apply rounded-[10px] border border-rule;
+}
+
+/* What the thumb needs next, always above the phone's tabs. */
+@utility thumb-bar {
+  @apply sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] -mx-5 border-t border-rule bg-background px-5 py-3 md:bottom-0;
 }
 
 @media (prefers-reduced-motion: reduce) {

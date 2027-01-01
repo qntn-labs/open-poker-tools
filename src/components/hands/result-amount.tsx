@@ -6,7 +6,7 @@ export function ResultAmount({ chips }: { chips: number }) {
   return (
     <span
       className={cn(
-        'font-hand text-lg tabular-nums',
+        'font-title text-lg tabular-nums',
         chips > 0 ? 'text-primary' : 'text-muted-foreground',
       )}
     >

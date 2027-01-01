@@ -1,14 +1,21 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { PageHeader, useViewer } from '#/components/layout/app-shell'
-import { PlayingCard } from '#/components/poker/playing-card'
 import { TournamentList } from '#/components/tournaments/tournament-list'
 import { Button } from '#/components/ui/button'
 import { Empty, Section } from '#/components/ui/section'
-import { parseCards } from '#/lib/poker/cards'
+import { cn } from '#/lib/utils'
 
 const route = getRouteApi('/_app/')
-const FAN = parseCards('AsKhQdJcTs') ?? []
+/** An evening as the clock plans it, to show what the app does. */
+const EXAMPLE = [
+  ['19:00', '1', '25 / 50'],
+  ['19:20', '2', '50 / 100'],
+  ['19:40', '3', '75 / 150'],
+  ['20:00', '4', '100 / 200'],
+  ['20:20', 'Break', '15 min'],
+  ['20:35', '5', '150 / 300'],
+] as const
 
 export function HomePage() {
   const viewer = useViewer()
@@ -60,7 +67,7 @@ function Welcome() {
     <div className="grid gap-16 py-4 sm:py-10">
       <section className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
         <div>
-          <h1 className="font-hand text-4xl leading-[1.05] sm:text-6xl">
+          <h1 className="font-title text-4xl leading-[1.1] sm:text-5xl">
             Run poker night from your phone
           </h1>
           <p className="mt-5 max-w-lg text-lg text-muted-foreground">
@@ -76,19 +83,36 @@ function Welcome() {
             </Button>
           </div>
         </div>
-        <div aria-hidden className="flex justify-center pb-6">
-          {FAN.map((card, index) => (
-            <PlayingCard
-              key={card}
-              card={card}
-              className="-ml-7 w-20 origin-bottom first:ml-0 sm:-ml-12 sm:w-34 sm:first:ml-0"
-              {...fanStyle(index)}
-            />
-          ))}
+        <div>
+          <h2 className="font-title text-lg">A Friday evening, planned</h2>
+          <table className="mt-3 w-full text-left">
+            <thead className="text-sm text-muted-foreground *:*:pb-1.5 *:*:font-normal">
+              <tr>
+                <th>Starts</th>
+                <th>Level</th>
+                <th className="text-right">Blinds</th>
+              </tr>
+            </thead>
+            <tbody className="rows">
+              {EXAMPLE.map(([time, level, blinds]) => (
+                <tr
+                  key={time}
+                  className={cn(
+                    '*:py-2.5 *:first:font-semibold *:last:text-right *:last:font-semibold',
+                    level === 'Break' && 'font-semibold text-primary',
+                  )}
+                >
+                  <td>{time}</td>
+                  <td>{level}</td>
+                  <td>{blinds}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 
-      <section className="grid gap-8 border-t-2 border-outline pt-8 sm:grid-cols-3">
+      <section className="grid gap-8 border-t border-rule pt-8 sm:grid-cols-3">
         {[
           [
             'A clock for the TV',
@@ -104,7 +128,7 @@ function Welcome() {
           ],
         ].map(([title, text]) => (
           <div key={title}>
-            <h2 className="font-hand text-xl">{title}</h2>
+            <h2 className="font-title text-lg">{title}</h2>
             <p className="mt-2 text-muted-foreground">{text}</p>
           </div>
         ))}
@@ -117,13 +141,4 @@ function Welcome() {
       )}
     </div>
   )
-}
-
-function fanStyle(index: number) {
-  const turn = (index - 2) * 9
-  return {
-    style: {
-      transform: `rotate(${turn}deg) translateY(${Math.abs(index - 2) ** 2 * 5}px)`,
-    },
-  }
 }

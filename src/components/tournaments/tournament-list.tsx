@@ -13,10 +13,8 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        'rounded-md px-2 py-0.5 text-sm font-bold',
-        status === 'running'
-          ? 'bg-live text-live-foreground'
-          : 'bg-muted text-muted-foreground',
+        'text-sm font-medium',
+        status === 'running' ? 'text-primary' : 'text-muted-foreground',
       )}
     >
       {status === 'running' ? 'Playing now' : 'Finished'}
@@ -26,16 +24,16 @@ export function StatusBadge({
 
 export function TournamentList({ rows }: { rows: TournamentSummary[] }) {
   return (
-    <ul className="drawn divide-y divide-rule overflow-hidden bg-card">
+    <ul className="rows">
       {rows.map((row) => (
         <li key={row.id}>
           <Link
             to="/tournaments/$id"
             params={{ id: row.id }}
-            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3.5 -outline-offset-4 hover:bg-muted"
+            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 -mx-3 rounded-[10px] px-3 py-3.5 hover:bg-muted"
           >
             <span className="min-w-0">
-              <span className="flex flex-wrap items-center gap-2 text-lg font-semibold break-words">
+              <span className="flex flex-wrap items-center gap-2 font-semibold break-words">
                 {row.name}
                 <StatusBadge status={row.status} />
               </span>

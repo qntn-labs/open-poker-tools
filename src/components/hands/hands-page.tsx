@@ -30,13 +30,13 @@ export function HandsPage() {
           Nothing here yet. Record a hand to replay it or send it to a friend.
         </Empty>
       ) : (
-        <ul className="drawn divide-y divide-rule bg-card">
+        <ul className="rows">
           {hands.map(({ id, title, hand, shared, createdAt }) => (
             <li key={id}>
               <Link
                 to="/hands/$id"
                 params={{ id }}
-                className="flex min-h-16 items-center gap-3 px-4 py-2.5 hover:bg-muted"
+                className="-mx-3 flex min-h-16 items-center gap-3 rounded-[10px] px-3 py-2.5 hover:bg-muted"
               >
                 <span className="flex w-17 shrink-0 gap-1">
                   {hand.players[hand.hero]?.cards?.map((card) => (

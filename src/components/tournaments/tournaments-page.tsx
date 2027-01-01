@@ -13,7 +13,7 @@ export function TournamentsPage() {
   const past = mine.filter((row) => row.status === 'finished')
   return (
     <>
-      <PageHeader title="Tournaments">
+      <PageHeader title="Games">
         <Button asChild>
           <Link to="/tournaments/new">
             <Plus /> New tournament

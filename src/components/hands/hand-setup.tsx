@@ -99,7 +99,7 @@ export function HandSetup({
                 }}
                 className={
                   card === undefined
-                    ? 'aspect-[280/401] w-14 rounded-lg border-2 border-dashed border-outline/50'
+                    ? 'aspect-[5/7] w-14 rounded-lg border border-dashed border-outline'
                     : 'w-14'
                 }
               >

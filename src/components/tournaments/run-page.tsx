@@ -75,7 +75,6 @@ export function RunPage() {
     status === 'running' && playing.length === 1 && out.length > 0
       ? playing[0]
       : undefined
-  const lastOut = out[0]
 
   // Who did it only matters for the money when there are bounties.
   function knockOut(player: FieldPlayer) {
@@ -109,8 +108,8 @@ export function RunPage() {
       )}
 
       {winner && (
-        <div className="drawn sticky top-2 z-20 grid gap-3 bg-live p-5 text-live-foreground">
-          <p className="font-hand flex items-center gap-2 text-2xl">
+        <div className="sticky top-0 z-20 -mx-5 grid gap-4 border-y border-rule bg-background px-5 py-4">
+          <p className="font-title flex items-center gap-2 text-2xl">
             <Trophy /> {winner.name} wins
           </p>
           <Button
@@ -125,8 +124,8 @@ export function RunPage() {
         </div>
       )}
       {status === 'finished' && (
-        <div className="drawn flex flex-wrap items-center justify-between gap-3 bg-card p-5">
-          <p className="font-hand text-2xl">This game is finished</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-y border-rule py-4">
+          <p className="font-title text-xl">This game is finished</p>
           <ConfirmButton
             variant="outline"
             title="Reopen this game?"
@@ -229,9 +228,7 @@ export function RunPage() {
                 onSubmit={(name) => run(() => addGuest({ data: { id, name } }))}
               />
             ) : (
-              <p className="text-muted-foreground">
-                Late registration is closed.
-              </p>
+              <p className="text-muted-foreground">Late sign-up is closed.</p>
             )}
           </div>
         </Section>
@@ -281,12 +278,12 @@ export function RunPage() {
         </Section>
       )}
 
-      {status === 'running' && lastOut && page.lastEliminationId !== null && (
-        <div className="sticky bottom-20 z-20 md:bottom-4">
+      {status === 'running' && page.lastEliminationId !== null && (
+        <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 -mx-5 bg-background px-5 py-3 md:bottom-0">
           <Button
             variant="outline"
             size="lg"
-            className="w-full shadow-lg"
+            className="w-full"
             disabled={pending}
             onClick={() =>
               void run(() =>
@@ -297,7 +294,7 @@ export function RunPage() {
             }
           >
             <Undo2 />
-            <span className="truncate">Undo the last player out</span>
+            <span className="truncate">Undo: {page.lastOutName} is out</span>
           </Button>
         </div>
       )}
@@ -360,29 +357,27 @@ function ClockPanel({
   const started = tournament.status === 'running'
 
   return (
-    <div
-      className={cn(
-        'drawn sticky top-2 z-20 grid gap-3 bg-card p-4 shadow-lg shadow-black/10',
-        isBreak && 'bg-live text-live-foreground',
-      )}
-    >
-      <div className="flex items-start justify-between gap-3">
+    <div className="sticky top-0 z-20 -mx-5 grid gap-4 border-b border-rule bg-background px-5 pt-2 pb-4">
+      <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-semibold">
+          <p
+            className={cn(
+              'text-sm',
+              isBreak ? 'font-semibold text-primary' : 'text-muted-foreground',
+            )}
+          >
             {isBreak ? 'Break' : `Level ${levelNumber(levels, reading.level)}`}
           </p>
-          <p className="font-hand text-2xl leading-tight sm:text-3xl">
+          <p className="font-title text-2xl leading-tight">
             {isBreak ? 'Back soon' : levelText(level)}
           </p>
-          <p
-            className={cn('mt-1 text-sm', !isBreak && 'text-muted-foreground')}
-          >
+          <p className="mt-1 text-sm text-muted-foreground">
             Next: {levelText(levels[reading.level + 1])}
           </p>
         </div>
         <p
           role="timer"
-          className="font-hand text-4xl leading-none tabular-nums sm:text-5xl"
+          className="font-title text-[3.25rem] leading-none tracking-tighter sm:text-6xl"
         >
           {formatClock(reading.remainingMs)}
         </p>
@@ -391,7 +386,6 @@ function ClockPanel({
         <Button
           variant="outline"
           size="icon"
-          className="text-foreground"
           aria-label="Previous level"
           disabled={!started || pending || reading.level === 0}
           onClick={() => act({ type: 'goTo', level: reading.level - 1 })}
@@ -400,7 +394,7 @@ function ClockPanel({
         </Button>
         <Button
           variant="outline"
-          className="px-2 text-sm text-foreground"
+          className="px-3 text-sm"
           aria-label="Take one minute off"
           disabled={!started || pending}
           onClick={() => act({ type: 'addTime', ms: -60_000 })}
@@ -408,8 +402,6 @@ function ClockPanel({
           −1
         </Button>
         <Button
-          variant={reading.running ? 'outline' : 'primary'}
-          className={cn(reading.running && 'text-foreground')}
           disabled={pending || (!started && page.counts.playing < 2)}
           onClick={() => act({ type: reading.running ? 'pause' : 'start' })}
         >
@@ -418,7 +410,7 @@ function ClockPanel({
         </Button>
         <Button
           variant="outline"
-          className="px-2 text-sm text-foreground"
+          className="px-3 text-sm"
           aria-label="Add one minute"
           disabled={!started || pending}
           onClick={() => act({ type: 'addTime', ms: 60_000 })}
@@ -428,7 +420,6 @@ function ClockPanel({
         <Button
           variant="outline"
           size="icon"
-          className="text-foreground"
           aria-label="Next level"
           disabled={!started || pending || reading.level === levels.length - 1}
           onClick={() => act({ type: 'goTo', level: reading.level + 1 })}
@@ -461,11 +452,11 @@ function Totals({ page }: { page: TournamentPage }) {
     ],
   ]
   return (
-    <dl className="grid grid-cols-3 gap-4 border-y border-rule py-4">
+    <dl className="grid grid-cols-3 gap-4 border-b border-rule pb-4">
       {items.map(([term, value]) => (
         <div key={term}>
           <dt className="text-sm text-muted-foreground">{term}</dt>
-          <dd className="text-lg font-bold">{value}</dd>
+          <dd className="font-semibold">{value}</dd>
         </div>
       ))}
     </dl>
@@ -482,7 +473,7 @@ function PlayerRows({
   children: (player: FieldPlayer) => ReactNode
 }) {
   return (
-    <ul className="drawn divide-y divide-rule bg-card">
+    <ul className="rows">
       {players.map((player) => {
         const won = player.prizeCents + player.bountyCents
         const notes = [
@@ -493,14 +484,9 @@ function PlayerRows({
           player.knockouts > 0 && plural(player.knockouts, 'knockout'),
         ].filter(Boolean)
         return (
-          <li
-            key={player.id}
-            className="flex min-h-16 items-center gap-2 px-4 py-2"
-          >
+          <li key={player.id} className="flex min-h-16 items-center gap-2 py-2">
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-lg font-semibold">
-                {player.name}
-              </span>
+              <span className="block truncate font-medium">{player.name}</span>
               {notes.length > 0 && (
                 <span className="block truncate text-sm text-muted-foreground">
                   {notes.join(' · ')}
