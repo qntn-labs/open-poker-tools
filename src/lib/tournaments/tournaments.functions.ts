@@ -46,7 +46,7 @@ function tellSeated(
 const personSchema = z.object({ id: z.uuid(), userId: z.string().min(1) })
 
 export const getTournaments = createServerFn({ method: 'GET' })
-  .middleware([withViewer])
+  .middleware([requireViewer])
   .handler(({ context }) => manage.listTournaments(db, context.viewer))
 
 export const getTournamentPage = createServerFn({ method: 'GET' })

@@ -29,7 +29,7 @@ import {
 import { canManage } from './permissions'
 
 /** The games a viewer organizes, themselves or through the series. */
-function organizedBy(db: Db | Tx, viewer: Viewer) {
+export function organizedBy(db: Db | Tx, viewer: Viewer) {
   return or(
     exists(
       db

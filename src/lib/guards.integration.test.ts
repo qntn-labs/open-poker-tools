@@ -18,7 +18,7 @@ import { createGame, createUser, tournamentValues } from '#/test/fixtures'
 /** Answer visitors too. What they return to whom is tested next to each. */
 const OPEN = {
   getViewer: 'withViewer',
-  getTournaments: 'withViewer',
+  getHome: 'withViewer',
   getTournamentPage: 'withViewer',
   getSeriesPage: 'withViewer',
   getHand: 'withViewer',
@@ -37,6 +37,7 @@ const OWN = [
   'getLocations',
   'getStructures',
   'getSeriesList',
+  'getTournaments',
   'getManagedSeries',
   'subscribePush',
 ]

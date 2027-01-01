@@ -1,5 +1,13 @@
-import { Link, getRouteApi } from '@tanstack/react-router'
-import { CircleUser, Layers, Percent, Spade, Trophy } from 'lucide-react'
+import { Link, getRouteApi, useLocation } from '@tanstack/react-router'
+import {
+  CircleUser,
+  House,
+  Layers,
+  Percent,
+  Spade,
+  Trophy,
+  Tv,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '#/components/ui/button'
 import { Avatar } from '#/components/ui/avatar'
@@ -11,11 +19,17 @@ export function useViewer() {
   return rootApi.useLoaderData()
 }
 
-const NAV = [
+const MEMBER_NAV = [
+  { to: '/', label: 'Home', Icon: House },
   { to: '/tournaments', label: 'Games', Icon: Trophy },
   { to: '/series', label: 'Series', Icon: Layers },
   { to: '/hands', label: 'Hands', Icon: Spade },
+] as const
+/** What works without an account. */
+const VISITOR_NAV = [
+  { to: '/', label: 'Home', Icon: House },
   { to: '/equity', label: 'Equity', Icon: Percent },
+  { to: '/tv', label: 'TV clock', Icon: Tv },
 ] as const
 
 const tab =
@@ -23,6 +37,12 @@ const tab =
 
 export function AppShell({ children }: { children: ReactNode }) {
   const viewer = useViewer()
+  const nav = viewer ? MEMBER_NAV : VISITOR_NAV
+  const onEquity = useLocation({
+    select: ({ pathname }) => pathname === '/equity',
+  })
+  const current = (to: string) =>
+    onEquity && to === '/hands' ? { 'aria-current': 'page' as const } : {}
   return (
     <div className="flex min-h-svh flex-col">
       <a
@@ -37,10 +57,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="truncate font-semibold">Open Poker Tools</span>
           </Link>
           <nav aria-label="Main" className="hidden gap-1 md:flex">
-            {NAV.map(({ to, label }) => (
+            {nav.map(({ to, label }) => (
               <Link
                 key={to}
                 to={to}
+                activeOptions={{ exact: to === '/' }}
+                {...current(to)}
                 className="rounded-lg px-3 py-2 font-medium text-muted-foreground hover:text-foreground aria-[current=page]:text-primary"
               >
                 {label}
@@ -77,8 +99,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-30 flex border-t border-rule bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        {NAV.map(({ to, label, Icon }) => (
-          <Link key={to} to={to} className={tab}>
+        {nav.map(({ to, label, Icon }) => (
+          <Link
+            key={to}
+            to={to}
+            activeOptions={{ exact: to === '/' }}
+            {...current(to)}
+            className={tab}
+          >
             <Icon className="size-5" />
             {label}
           </Link>
@@ -89,6 +117,27 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
       </nav>
     </div>
+  )
+}
+
+/** The two card tools share a place in the navigation. */
+export function CardTools() {
+  const viewer = useViewer()
+  if (!viewer) return null
+  const link =
+    'flex-1 rounded-[8px] px-4 py-2 text-center font-medium text-muted-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground'
+  return (
+    <nav
+      aria-label="Hands"
+      className="mb-6 flex max-w-sm rounded-[10px] bg-muted p-1"
+    >
+      <Link to="/hands" className={link}>
+        Your hands
+      </Link>
+      <Link to="/equity" className={link}>
+        Equity
+      </Link>
+    </nav>
   )
 }
 
