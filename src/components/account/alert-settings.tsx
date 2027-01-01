@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useAction } from '#/hooks/use-action'
 import type { Alert } from '#/lib/notifications/alerts'
 import { setAlert } from '#/lib/notifications/notifications.functions'
@@ -36,6 +37,8 @@ export function AlertSettings({
   push: boolean
 }) {
   const { run, pending } = useAction()
+  // Shown at once, while the server saves it.
+  const [saving, setSaving] = useState<{ alert: Alert; on: boolean }>()
   return (
     <ul className="rows">
       {[...(push ? CHOICES : []), ...EMAIL].map(({ alert, label, hint }) => (
@@ -51,11 +54,16 @@ export function AlertSettings({
               type="checkbox"
               aria-label={label}
               className="size-6 accent-primary"
-              checked={!muted.includes(alert)}
+              checked={
+                saving?.alert === alert ? saving.on : !muted.includes(alert)
+              }
               disabled={pending}
               onChange={(event) => {
                 const on = event.target.checked
-                void run(() => setAlert({ data: { alert, on } }))
+                setSaving({ alert, on })
+                void run(() => setAlert({ data: { alert, on } })).finally(() =>
+                  setSaving(undefined),
+                )
               }}
             />
           </label>

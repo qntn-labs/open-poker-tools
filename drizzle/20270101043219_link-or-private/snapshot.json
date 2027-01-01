@@ -1,0 +1,71 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "30aeba62-2e58-48fd-ac0b-26d4936da90c",
+  "prevIds": [
+    "cf9eb0c5-3aaa-4f43-9d99-aa114cf9b6b1",
+    "bfe613a1-f596-47ae-ad6d-3791bdb6791f"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tournaments",
+        "tournaments_public_idx"
+      ],
+      "writes": [
+        "s|idx|public.tournaments_public_idx",
+        "n|idx|public.tournaments_public_idx",
+        "e|idx|public.tournaments_public_idx",
+        "n|rel|public.tournaments_public_idx"
+      ],
+      "reads": [
+        "e|tbl|public.tournaments",
+        "n|sch|public",
+        "e|col|public.tournaments.visibility",
+        "e|col|public.tournaments.starts_at"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": ["enum", "public", "visibility"],
+      "writes": [
+        "s|enum|public.visibility",
+        "n|enum|public.visibility",
+        "e|enum|public.visibility",
+        "n|type|public.visibility",
+        "s|colprop|public.series.visibility.type",
+        "s|colprop|public.series.visibility.default",
+        "s|colprop|public.tournaments.visibility.type",
+        "s|colprop|public.tournaments.visibility.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.series",
+        "n|sch|public",
+        "n|col|public.series.visibility",
+        "n|tbl|public.tournaments",
+        "n|sch|public",
+        "n|col|public.tournaments.visibility"
+      ],
+      "sqlHash": "fdc8805ce8d07eac"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"tournaments_public_idx\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"visibility\"]",
+      "set": {
+        "values": ["unlisted", "private"]
+      }
+    }
+  ]
+}

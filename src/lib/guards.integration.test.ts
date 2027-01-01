@@ -19,7 +19,6 @@ const OPEN = {
   getViewer: 'withViewer',
   getTournaments: 'withViewer',
   getTournamentPage: 'withViewer',
-  getSeriesList: 'withViewer',
   getSeriesPage: 'withViewer',
   getHand: 'withViewer',
   // The screen code is the key.
@@ -36,6 +35,7 @@ const OWN = [
   'saveHand',
   'getLocations',
   'getStructures',
+  'getSeriesList',
   'getManagedSeries',
   'subscribePush',
   'getMutedAlerts',

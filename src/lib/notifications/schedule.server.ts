@@ -15,4 +15,6 @@ export function startAlerts() {
       logger.error({ err: error }, 'Could not look for alerts'),
     )
   }, EVERY_MS)
+  // Otherwise the server cannot stop when a new release takes over.
+  running.alertTimer.unref()
 }

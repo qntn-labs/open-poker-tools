@@ -87,7 +87,8 @@
   },
   "knip": {
     "entry": [
-      "public/sw.js"
+      "public/sw.js",
+      "src/wake.ts"
     ]
   }
 }

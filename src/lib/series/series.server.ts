@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, or } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm'
 import type { Db, Tx } from '#/db'
 import {
   locations,
@@ -14,7 +14,7 @@ import type { Viewer } from '#/lib/auth/viewer'
 import { AppError } from '#/lib/errors'
 import {
   findUser,
-  openToMember,
+  openTo,
   withPlayerCounts,
 } from '#/lib/tournaments/manage.server'
 import { calculateLeaderboard } from './leaderboard'
@@ -105,8 +105,8 @@ async function loadLeaderboard(
 }
 
 /**
- * Visitors see what is listed publicly. Anyone can join an open series, so its
- * private games stay hidden from members who were not invited to them.
+ * Anyone with the link can join an open series, so its private games stay hidden
+ * from everyone who was not invited to them, members included.
  */
 function gamesFor(
   db: Db,
@@ -114,8 +114,7 @@ function gamesFor(
   { series: found, role, manage }: Awaited<ReturnType<typeof loadVisible>>,
 ) {
   if (manage || (role && found.visibility === 'private')) return undefined
-  if (viewer && role) return openToMember(db, viewer)
-  return eq(tournaments.visibility, 'public')
+  return viewer ? openTo(db, viewer) : ne(tournaments.visibility, 'private')
 }
 
 export async function getSeriesPage(db: Db, viewer: Viewer | null, id: string) {
@@ -184,35 +183,23 @@ export async function getSeriesPage(db: Db, viewer: Viewer | null, id: string) {
 
 export type SeriesPage = Awaited<ReturnType<typeof getSeriesPage>>
 
-export async function listSeries(db: Db, viewer: Viewer | null) {
-  const rows = await db
+/** The series the viewer is in. There is no list of all series. */
+export function listSeries(db: Db, viewer: Viewer) {
+  return db
     .select({
       id: series.id,
       name: series.name,
       description: series.description,
-      visibility: series.visibility,
-      role: seriesMembers.role,
     })
     .from(series)
-    .leftJoin(
+    .innerJoin(
       seriesMembers,
       and(
         eq(seriesMembers.seriesId, series.id),
-        eq(seriesMembers.userId, viewer?.id ?? ''),
-      ),
-    )
-    .where(
-      or(
-        eq(series.visibility, 'public'),
-        eq(seriesMembers.userId, viewer?.id ?? ''),
+        eq(seriesMembers.userId, viewer.id),
       ),
     )
     .orderBy(asc(series.name))
-    .limit(200)
-  return {
-    mine: rows.filter((row) => row.role !== null),
-    open: rows.filter((row) => row.role === null),
-  }
 }
 
 /** Series the viewer may add a tournament to. */

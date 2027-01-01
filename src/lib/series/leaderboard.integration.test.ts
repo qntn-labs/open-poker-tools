@@ -5,7 +5,12 @@ import * as live from '#/lib/tournaments/live.server'
 import * as manage from '#/lib/tournaments/manage.server'
 import type { Visibility } from '#/lib/tournaments/permissions'
 import { createGame, createUser } from '#/test/fixtures'
-import { createSeries, getSeriesPage, joinSeries } from './series.server'
+import {
+  createSeries,
+  getSeriesPage,
+  joinSeries,
+  listSeries,
+} from './series.server'
 
 /** Everyone buys in, and goes out from last to first. */
 async function play(
@@ -32,11 +37,11 @@ it('counts the games a viewer may see, and matches guests by name', async () => 
   const { id } = await createSeries(db, host, {
     name: 'League',
     description: null,
-    visibility: 'public',
+    visibility: 'unlisted',
     locationId: null,
     discordWebhookUrl: null,
   })
-  await play(host, id, 'public', ['Ana', 'Bo'])
+  await play(host, id, 'unlisted', ['Ana', 'Bo'])
   await play(host, id, 'private', ['bo', 'Secret'])
 
   const board = async (viewer: Viewer | null) =>
@@ -54,7 +59,7 @@ it('counts the games a viewer may see, and matches guests by name', async () => 
   expect(await board(null)).toBeNull()
 })
 
-it('lists the unlisted games of a series for its members only', async () => {
+it('lists a series and its games for its members only', async () => {
   const host = await createUser('host')
   const { id } = await createSeries(db, host, {
     name: 'League',
@@ -63,13 +68,25 @@ it('lists the unlisted games of a series for its members only', async () => {
     locationId: null,
     discordWebhookUrl: null,
   })
-  const game = await createGame(host, { seriesId: id, visibility: 'unlisted' })
+  const game = await createGame(host, { seriesId: id })
   const member = await createUser('member')
   await joinSeries(db, member, id)
+  expect((await manage.listTournaments(db, member)).series).toMatchObject([
+    { id: game },
+  ])
+  expect(await listSeries(db, member)).toMatchObject([{ id }])
 
-  const lists = await manage.listTournaments(db, member)
-  expect(lists.series.map((row) => row.id)).toEqual([game])
-  const stranger = await manage.listTournaments(db, await createUser('other'))
-  expect(stranger.series).toEqual([])
-  expect(stranger.open.map((row) => row.id)).not.toContain(game)
+  const stranger = await createUser('stranger')
+  expect(await manage.listTournaments(db, stranger)).toEqual({
+    mine: [],
+    invited: [],
+    series: [],
+  })
+  expect(await listSeries(db, stranger)).toEqual([])
+  // With the link, anyone can see what there is to join, but no private game.
+  await createGame(host, { seriesId: id, visibility: 'private' })
+  for (const viewer of [stranger, null]) {
+    const page = await getSeriesPage(db, viewer, id)
+    expect(page.tournaments.map((row) => row.id)).toEqual([game])
+  }
 })

@@ -530,8 +530,8 @@ function takesPart(db: Db, viewer: Viewer) {
   )
 }
 
-/** The games a member of an open series sees: not the private ones of others. */
-export function openToMember(db: Db, viewer: Viewer) {
+/** The games of an open series a viewer sees: not the private ones of others. */
+export function openTo(db: Db, viewer: Viewer) {
   return or(
     ne(tournaments.visibility, 'private'),
     takesPart(db, viewer),
@@ -595,7 +595,9 @@ export async function withPlayerCounts<T extends { id: string }>(
   return rows.map((row) => ({ ...row, players: byId.get(row.id) ?? 0 }))
 }
 
+/** The games that are the viewer's business. There is no list of all games. */
 export async function listTournaments(db: Db, viewer: Viewer | null) {
+  if (!viewer) return { mine: [], invited: [], series: [] }
   const from = () =>
     db
       .select(summary)
@@ -604,25 +606,6 @@ export async function listTournaments(db: Db, viewer: Viewer | null) {
 
   // Yesterday's games stay listed until they are finished.
   const recent = new Date(Date.now() - 24 * 3_600_000)
-  const open = await from()
-    .where(
-      and(
-        eq(tournaments.visibility, 'public'),
-        inArray(tournaments.status, ['scheduled', 'running']),
-        gte(tournaments.startsAt, recent),
-      ),
-    )
-    .orderBy(asc(tournaments.startsAt))
-    .limit(50)
-  if (!viewer) {
-    return {
-      mine: [],
-      invited: [],
-      series: [],
-      open: await withPlayerCounts(db, open),
-    }
-  }
-
   const mine = await from()
     .where(takesPart(db, viewer))
     .orderBy(desc(tournaments.startsAt))
@@ -654,7 +637,7 @@ export async function listTournaments(db: Db, viewer: Viewer | null) {
         or(
           eq(series.visibility, 'private'),
           eq(seriesMembers.role, 'organizer'),
-          openToMember(db, viewer),
+          openTo(db, viewer),
         ),
       ),
     )
@@ -663,19 +646,16 @@ export async function listTournaments(db: Db, viewer: Viewer | null) {
 
   // Each game is listed once, where it means most to the viewer.
   const own = new Set([...mine, ...invited].map((row) => row.id))
-  const ofSeries = inSeries.filter((row) => !own.has(row.id))
-  const seen = new Set([...own, ...ofSeries.map((row) => row.id)])
   return {
     mine: await withPlayerCounts(db, mine),
     invited: await withPlayerCounts(db, invited),
-    series: await withPlayerCounts(db, ofSeries),
-    open: await withPlayerCounts(
+    series: await withPlayerCounts(
       db,
-      open.filter((row) => !seen.has(row.id)),
+      inSeries.filter((row) => !own.has(row.id)),
     ),
   }
 }
 
 export type TournamentSummary = Awaited<
   ReturnType<typeof listTournaments>
->['open'][number]
+>['mine'][number]

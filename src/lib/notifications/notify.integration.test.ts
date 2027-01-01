@@ -48,7 +48,7 @@ it('tells the members of a series, and Discord unless the game is private', asyn
   const { id: seriesId } = await createSeries(db, host, {
     name: 'League',
     description: null,
-    visibility: 'public',
+    visibility: 'unlisted',
     locationId: null,
     discordWebhookUrl: webhook,
   })

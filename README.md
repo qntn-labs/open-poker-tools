@@ -5,16 +5,17 @@ TV, knockouts, bounties and payouts. Plus an equity calculator.
 
 ## Features
 
-- **Tournaments**: public, unlisted or private, with a waiting list, late
-  registration, re-entries, rebuys, an add-on, fixed or progressive bounties,
-  and guests who have no account.
+- **Tournaments**: for anyone with the link, or private, with a waiting list,
+  late registration, re-entries, rebuys, an add-on, fixed or progressive
+  bounties, and guests who have no account.
 - **Clock**: runs on the server, so every phone and TV shows the same time. Open
   `/tv` on any screen and type the tournament's code. No account needed.
 - **Payouts**: follow the number of entries, or your own percentages. The last
   players can make a deal, and split the prizes by chips or evenly.
 - **Series**, saved places and saved blind structures.
 - **Seating**: draws seats, and says when to balance or break a table.
-- **Leaderboards** per series, and **notifications** on phones and in Discord.
+- **Leaderboards** per series, and **notifications** on phones, by email and in
+  Discord: new games, reminders, changes and sign-ups.
 - **Hand tracker**: record a hand with its bets and side pots, replay it, share it.
 - **Equity calculator**: up to eight hands, exact when every hand is known.
 

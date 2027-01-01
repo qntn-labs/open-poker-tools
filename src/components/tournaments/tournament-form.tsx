@@ -23,9 +23,8 @@ import { cn } from '#/lib/utils'
 import { LevelEditor } from './level-editor'
 
 export const VISIBILITY_LABELS: Record<Visibility, string> = {
-  public: 'Public: listed for everyone',
-  unlisted: 'Unlisted: anyone with the link',
-  private: 'Private: only people you invite',
+  unlisted: 'Anyone with the link',
+  private: 'Private, only people you invite',
 }
 
 type Choices = {
