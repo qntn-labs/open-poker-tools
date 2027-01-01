@@ -19,19 +19,21 @@ import {
 } from '#/lib/tournaments/tournaments.functions'
 import type { FieldPlayer } from '#/lib/tournaments/view.server'
 
+type LoadPeople = (input: { data: { id: string } }) => Promise<KnownPerson[]>
+
 /** People the organizer played with before. Without them, typing still works. */
-function useKnownPeople(id: string) {
+function useKnownPeople(id: string, load: LoadPeople) {
   const [people, setPeople] = useState<KnownPerson[]>([])
   useEffect(() => {
     let current = true
-    getKnownPeople({ data: { id } }).then(
+    load({ data: { id } }).then(
       (found) => current && setPeople(found),
       () => {},
     )
     return () => {
       current = false
     }
-  }, [id])
+  }, [id, load])
   return people
 }
 
@@ -84,13 +86,20 @@ function Suggestions({
 export function AddPlayer({
   id,
   players,
+  load = getKnownPeople,
+  onAdd = (person) =>
+    person.userId
+      ? addKnownPlayer({ data: { id, userId: person.userId } })
+      : addGuest({ data: { id, name: person.name } }),
 }: {
   id: string
-  players: FieldPlayer[]
+  players: Array<{ name: string }>
+  load?: LoadPeople
+  onAdd?: (person: { userId: string | null; name: string }) => Promise<unknown>
 }) {
   const [value, setValue] = useState('')
   const { run, pending } = useAction()
-  const known = useKnownPeople(id)
+  const known = useKnownPeople(id, load)
   const here = new Set(players.map((player) => usernameKey(player.name)))
   const others = known.filter((person) => !here.has(usernameKey(person.name)))
   const name = value.trim()
@@ -99,13 +108,11 @@ export function AddPlayer({
     (person) => person.userId && usernameKey(person.name) === key,
   )
 
-  async function add(person: { userId: string | null; name: string }) {
-    const { userId } = person
-    const done = await run(() =>
-      userId
-        ? addKnownPlayer({ data: { id, userId } })
-        : addGuest({ data: { id, name: person.name } }),
-    )
+  async function add({
+    userId,
+    name: called,
+  }: Pick<KnownPerson, 'userId' | 'name'>) {
+    const done = await run(() => onAdd({ userId, name: called }))
     if (done) setValue('')
   }
   function submit(event: FormEvent) {
@@ -256,7 +263,9 @@ function LinkForm({
     [],
   )
   const { run, pending } = useAction()
-  const known = useKnownPeople(id).filter((person) => person.userId)
+  const known = useKnownPeople(id, getKnownPeople).filter(
+    (person) => person.userId,
+  )
   useEffect(() => {
     let current = true
     getGuestGames({ data: { playerId: player.id } }).then(

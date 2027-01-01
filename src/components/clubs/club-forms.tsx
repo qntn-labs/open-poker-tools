@@ -219,7 +219,7 @@ export function EditClubPage() {
           variant="outline"
           className="text-danger"
           title={`Delete ${club.name}?`}
-          description="Its members, seasons and rankings are gone for good. The games stay, without a club."
+          description="Its members, seasons, rankings and cash games are gone for good. The other games stay, without a club."
           confirm="Delete club"
           onConfirm={() =>
             run(async () => {

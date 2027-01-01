@@ -3,6 +3,7 @@ import { and, eq, ne, notExists, notInArray } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import type { Db } from '#/db'
 import {
+  cashPlayers,
   clubMembers,
   clubs,
   tournamentOrganizers,
@@ -70,6 +71,10 @@ export function leaveEverything(db: Db, userId: string) {
       .update(tournamentPlayers)
       .set({ userId: null, guestName: DELETED_PLAYER })
       .where(eq(tournamentPlayers.userId, userId))
+    await tx
+      .update(cashPlayers)
+      .set({ userId: null, guestName: DELETED_PLAYER })
+      .where(eq(cashPlayers.userId, userId))
   })
 }
 

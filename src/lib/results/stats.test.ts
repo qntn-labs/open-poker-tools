@@ -9,6 +9,7 @@ const game = (
   wonCents: number,
   currency = 'EUR',
 ): PlayedGame => ({
+  kind: 'tournament',
   id: `game-${day}`,
   name: 'Friday game',
   startsAt: new Date(2027, 0, day),
@@ -29,6 +30,7 @@ const games = [
 
 it('adds up results, and keeps currencies apart', () => {
   expect(summarize(games)).toEqual({
+    cashGames: 0,
     games: 3,
     wins: 2,
     paid: 2,
@@ -50,6 +52,13 @@ it('adds up results, and keeps currencies apart', () => {
       },
     ],
   })
+})
+
+it('counts the money of a cash game, which has no place', () => {
+  const { place: _place, ...evening } = game(4, 1, 5000, 1500)
+  const summary = summarize([{ ...evening, kind: 'cash' }, ...games])
+  expect(summary).toMatchObject({ games: 3, wins: 2, cashGames: 1 })
+  expect(summary.money[0]).toMatchObject({ currency: 'EUR', netCents: -500 })
 })
 
 it('follows the money from the first game on', () => {

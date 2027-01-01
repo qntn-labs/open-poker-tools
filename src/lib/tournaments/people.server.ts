@@ -71,7 +71,7 @@ const account = {
  * Who an organizer may mean when they type a name: everyone who was in one of
  * their games, the last ones first, and the people of this club.
  */
-async function loadKnown(
+export async function loadKnown(
   db: Db | Tx,
   viewer: Viewer,
   tournament: Pick<Tournament, 'id' | 'clubId'>,

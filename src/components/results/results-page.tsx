@@ -5,7 +5,7 @@ import { LocalTime } from '#/components/ui/local-time'
 import { Empty, Section } from '#/components/ui/section'
 import { formatMoney, ordinal } from '#/lib/format'
 import { runningTotal, summarize } from '#/lib/results/stats'
-import type { PlayedGame } from '#/lib/results/stats'
+import type { Result } from '#/lib/results/stats'
 import { Figures } from './figures'
 import { MoneyChart, signed } from './money-chart'
 
@@ -60,14 +60,16 @@ export function ResultsPage() {
               ))}
             </nav>
           )}
-          <Figures
-            rows={[
-              ['Games', totals.games],
-              ['Wins', totals.wins],
-              ['In the money', totals.paid],
-              ['Knockouts', totals.knockouts],
-            ]}
-          />
+          {totals.games > 0 && (
+            <Figures
+              rows={[
+                ['Games', totals.games],
+                ['Wins', totals.wins],
+                ['In the money', totals.paid],
+                ['Knockouts', totals.knockouts],
+              ]}
+            />
+          )}
           {money.map(({ currency, spentCents, wonCents }) =>
             spentCents + wonCents > 0 ? (
               <Section
@@ -99,12 +101,12 @@ export function ResultsPage() {
   )
 }
 
-function GameRow({ game }: { game: PlayedGame }) {
+function GameRow({ game }: { game: Result }) {
   const net = game.wonCents - game.spentCents
   return (
     <li>
       <Link
-        to="/tournaments/$id"
+        to={game.kind === 'cash' ? '/cash/$id' : '/tournaments/$id'}
         params={{ id: game.id }}
         className="-mx-3 flex items-center justify-between gap-4 rounded-[10px] px-3 py-3 hover:bg-muted"
       >
@@ -117,7 +119,9 @@ function GameRow({ game }: { game: PlayedGame }) {
         </span>
         <span className="shrink-0 text-right leading-tight">
           <span className="block font-semibold">
-            {ordinal(game.place)} of {game.players}
+            {game.kind === 'cash'
+              ? 'Cash game'
+              : `${ordinal(game.place)} of ${game.players}`}
           </span>
           {game.spentCents + game.wonCents > 0 && (
             <span className="text-sm text-muted-foreground">

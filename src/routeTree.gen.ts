@@ -25,6 +25,7 @@ import { Route as AppAccountIndexRouteImport } from './routes/_app/account/index
 import { Route as AppAccountPlacesRouteImport } from './routes/_app/account/places'
 import { Route as AppAccountStructuresRouteImport } from './routes/_app/account/structures'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
+import { Route as AppCashIdRouteImport } from './routes/_app/cash/$id'
 import { Route as AppClubsIndexRouteImport } from './routes/_app/clubs/index'
 import { Route as AppClubsNewRouteImport } from './routes/_app/clubs/new'
 import { Route as AppHandsIndexRouteImport } from './routes/_app/hands/index'
@@ -120,6 +121,11 @@ const AppAccountStructuresRoute = AppAccountStructuresRouteImport.update({
 const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
   id: '/admin/users',
   path: '/admin/users',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppCashIdRoute = AppCashIdRouteImport.update({
+  id: '/cash/$id',
+  path: '/cash/$id',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppClubsIndexRoute = AppClubsIndexRouteImport.update({
@@ -223,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/account/places': typeof AppAccountPlacesRoute
   '/account/structures': typeof AppAccountStructuresRoute
   '/admin/users': typeof AppAdminUsersRoute
+  '/cash/$id': typeof AppCashIdRoute
   '/clubs/new': typeof AppClubsNewRoute
   '/hands/$id': typeof AppHandsIdRoute
   '/hands/new': typeof AppHandsNewRoute
@@ -256,6 +263,7 @@ export interface FileRoutesByTo {
   '/account/places': typeof AppAccountPlacesRoute
   '/account/structures': typeof AppAccountStructuresRoute
   '/admin/users': typeof AppAdminUsersRoute
+  '/cash/$id': typeof AppCashIdRoute
   '/clubs/new': typeof AppClubsNewRoute
   '/hands/$id': typeof AppHandsIdRoute
   '/hands/new': typeof AppHandsNewRoute
@@ -292,6 +300,7 @@ export interface FileRoutesById {
   '/_app/account/places': typeof AppAccountPlacesRoute
   '/_app/account/structures': typeof AppAccountStructuresRoute
   '/_app/admin/users': typeof AppAdminUsersRoute
+  '/_app/cash/$id': typeof AppCashIdRoute
   '/_app/clubs/new': typeof AppClubsNewRoute
   '/_app/hands/$id': typeof AppHandsIdRoute
   '/_app/hands/new': typeof AppHandsNewRoute
@@ -328,6 +337,7 @@ export interface FileRouteTypes {
     | '/account/places'
     | '/account/structures'
     | '/admin/users'
+    | '/cash/$id'
     | '/clubs/new'
     | '/hands/$id'
     | '/hands/new'
@@ -361,6 +371,7 @@ export interface FileRouteTypes {
     | '/account/places'
     | '/account/structures'
     | '/admin/users'
+    | '/cash/$id'
     | '/clubs/new'
     | '/hands/$id'
     | '/hands/new'
@@ -396,6 +407,7 @@ export interface FileRouteTypes {
     | '/_app/account/places'
     | '/_app/account/structures'
     | '/_app/admin/users'
+    | '/_app/cash/$id'
     | '/_app/clubs/new'
     | '/_app/hands/$id'
     | '/_app/hands/new'
@@ -537,6 +549,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/users'
       fullPath: '/admin/users'
       preLoaderRoute: typeof AppAdminUsersRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/cash/$id': {
+      id: '/_app/cash/$id'
+      path: '/cash/$id'
+      fullPath: '/cash/$id'
+      preLoaderRoute: typeof AppCashIdRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/clubs/': {
@@ -688,6 +707,7 @@ interface AppRouteRouteChildren {
   AppTvRoute: typeof AppTvRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAdminUsersRoute: typeof AppAdminUsersRoute
+  AppCashIdRoute: typeof AppCashIdRoute
   AppClubsNewRoute: typeof AppClubsNewRoute
   AppHandsIdRoute: typeof AppHandsIdRoute
   AppHandsNewRoute: typeof AppHandsNewRoute
@@ -715,6 +735,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppTvRoute: AppTvRoute,
   AppIndexRoute: AppIndexRoute,
   AppAdminUsersRoute: AppAdminUsersRoute,
+  AppCashIdRoute: AppCashIdRoute,
   AppClubsNewRoute: AppClubsNewRoute,
   AppHandsIdRoute: AppHandsIdRoute,
   AppHandsNewRoute: AppHandsNewRoute,

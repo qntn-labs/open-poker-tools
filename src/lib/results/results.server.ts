@@ -1,6 +1,9 @@
-import { and, count, desc, eq, inArray, sum } from 'drizzle-orm'
+import { and, count, desc, eq, inArray, isNotNull, sql, sum } from 'drizzle-orm'
 import type { Db } from '#/db'
 import {
+  cashGames,
+  cashMoves,
+  cashPlayers,
   chipPurchases,
   clubMembers,
   clubs,
@@ -10,10 +13,58 @@ import {
   tournaments,
 } from '#/db/schema'
 import type { Viewer } from '#/lib/auth/viewer'
-import type { PlayedGame } from './stats'
+import type { MoveKind } from '#/lib/cash/cash'
+import type { CashResult, PlayedGame, Result } from './stats'
 
-/** Every finished game the viewer played, newest first. For their eyes only. */
-export async function listMyResults(
+/** Everything the viewer played, newest first. For their eyes only. */
+export async function listMyResults(db: Db, viewer: Viewer): Promise<Result[]> {
+  const all = await Promise.all([
+    listTournamentResults(db, viewer),
+    listCashResults(db, viewer),
+  ])
+  return all
+    .flat()
+    .toSorted((a, b) => b.startsAt.getTime() - a.startsAt.getTime())
+}
+
+/** Only ended games, where the money adds up. */
+async function listCashResults(db: Db, viewer: Viewer): Promise<CashResult[]> {
+  const total = (kind: MoveKind) =>
+    sql`coalesce(sum(${cashMoves.cents}) filter (where ${cashMoves.kind} = ${kind}), 0)`.mapWith(
+      Number,
+    )
+  const rows = await db
+    .select({
+      id: cashGames.id,
+      name: cashGames.name,
+      startsAt: cashGames.startsAt,
+      currency: cashGames.currency,
+      spentCents: total('buyIn'),
+      wonCents: total('cashOut'),
+      clubId: clubs.id,
+      clubName: clubs.name,
+    })
+    .from(cashPlayers)
+    .innerJoin(cashGames, eq(cashGames.id, cashPlayers.cashGameId))
+    .innerJoin(cashMoves, eq(cashMoves.playerId, cashPlayers.id))
+    .leftJoin(
+      clubMembers,
+      and(
+        eq(clubMembers.clubId, cashGames.clubId),
+        eq(clubMembers.userId, viewer.id),
+      ),
+    )
+    .leftJoin(clubs, eq(clubs.id, clubMembers.clubId))
+    .where(and(eq(cashPlayers.userId, viewer.id), isNotNull(cashGames.endedAt)))
+    .groupBy(cashGames.id, clubs.id)
+  return rows.map(({ clubId, clubName, ...row }) => ({
+    ...row,
+    kind: 'cash',
+    club: clubId && clubName ? { id: clubId, name: clubName } : null,
+  }))
+}
+
+async function listTournamentResults(
   db: Db,
   viewer: Viewer,
 ): Promise<PlayedGame[]> {
@@ -76,6 +127,7 @@ export async function listMyResults(
     bought.map((row) => [row.playerId, Number(row.cents)]),
   )
   return rows.map((row) => ({
+    kind: 'tournament',
     id: row.id,
     name: row.name,
     startsAt: row.startsAt,
