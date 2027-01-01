@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto'
 import { and, asc, count, desc, eq, inArray, ne } from 'drizzle-orm'
 import type { Db, Tx } from '#/db'
 import {
+  cashGames,
+  cashPlayers,
   clubGuests,
   clubMembers,
   clubRequests,
@@ -24,6 +26,7 @@ import {
   withPlayerCounts,
 } from '#/lib/tournaments/manage.server'
 import { linkGuests } from '#/lib/tournaments/people.server'
+import { loadVisible, lockClub, missing } from './access.server'
 import { calculateLeaderboard } from './leaderboard'
 import { isInPeriod, listPeriods, pickPeriod } from './periods'
 import { DEFAULT_SCORING, describeScoring } from './scoring'
@@ -31,55 +34,7 @@ import type { Scoring } from './scoring'
 import type { ClubRole } from './roles'
 import type { ClubValues } from './schemas'
 
-const missing = () => new AppError('Club not found', 'missing')
 const createInviteCode = () => randomBytes(12).toString('base64url')
-
-/** A private club opens for its members, and for whoever has the invite link. */
-async function loadVisible(
-  db: Db | Tx,
-  viewer: Viewer | null,
-  id: string,
-  invite?: string,
-) {
-  const [club] = await db.select().from(clubs).where(eq(clubs.id, id))
-  if (!club) throw missing()
-  const [[member], [request]] = viewer
-    ? await Promise.all([
-        db
-          .select({ role: clubMembers.role })
-          .from(clubMembers)
-          .where(
-            and(eq(clubMembers.clubId, id), eq(clubMembers.userId, viewer.id)),
-          ),
-        db
-          .select({ blocked: clubRequests.blocked })
-          .from(clubRequests)
-          .where(
-            and(
-              eq(clubRequests.clubId, id),
-              eq(clubRequests.userId, viewer.id),
-            ),
-          ),
-      ])
-    : [[], []]
-  const role: ClubRole | null = member?.role ?? null
-  const manage = role === 'organizer' || (viewer?.isAdmin ?? false)
-  const blocked = request?.blocked ?? false
-  const waiting = request?.blocked === false
-  const invited = waiting || (invite === club.inviteCode && !blocked)
-  if (club.visibility === 'private' && !role && !manage && !invited) {
-    throw missing()
-  }
-  return { club, role, manage, blocked, waiting }
-}
-
-async function lockClub(tx: Tx, id: string) {
-  await tx
-    .select({ id: clubs.id })
-    .from(clubs)
-    .where(eq(clubs.id, id))
-    .for('update')
-}
 
 async function lockManaged(tx: Tx, viewer: Viewer, id: string) {
   await lockClub(tx, id)
@@ -165,7 +120,7 @@ export async function getClubPage(
   const found = await loadVisible(db, viewer, id, options.invite)
   const { club, role, manage, blocked, waiting } = found
   const inside = role !== null || manage
-  const [members, requests, guests, allSeasons, games, [place], [total]] =
+  const [members, requests, guests, allSeasons, games, [place], [total], cash] =
     await Promise.all([
       // Names are for the people in the club.
       inside
@@ -235,6 +190,13 @@ export async function getClubPage(
         .select({ members: count() })
         .from(clubMembers)
         .where(eq(clubMembers.clubId, id)),
+      inside
+        ? db
+            .select()
+            .from(cashGames)
+            .where(eq(cashGames.clubId, id))
+            .orderBy(desc(cashGames.startsAt))
+        : [],
     ])
   const { discordWebhookUrl, inviteCode, ...details } = club
   const finished = games.filter((game) => game.status === 'finished')
@@ -263,13 +225,18 @@ export async function getClubPage(
     location: place ?? null,
     role,
     waiting,
-    can: { manage, join: !role && !waiting && !blocked },
+    can: {
+      manage,
+      run: manage || role === 'floor',
+      join: !role && !waiting && !blocked,
+    },
     memberCount: total?.members ?? 0,
     members: inside ? members.map((row) => named(row)) : null,
     requests: requests.filter((row) => !row.blocked).map((row) => named(row)),
     blocked: requests.filter((row) => row.blocked).map((row) => named(row)),
     guests,
     seasons: allSeasons,
+    cash,
     periods,
     period,
     leaderboard: inside ? boardOf(period.key) : null,
@@ -658,6 +625,41 @@ export function removeClubGuest(db: Db, viewer: Viewer, guestId: string) {
   })
 }
 
+/** The same for the cash games of the club. */
+async function linkCashGuest(
+  tx: Tx,
+  guest: { clubId: string; key: string },
+  userId: string,
+) {
+  const games = await tx
+    .select({ id: cashGames.id })
+    .from(cashGames)
+    .where(eq(cashGames.clubId, guest.clubId))
+    .orderBy(asc(cashGames.id))
+    .for('update')
+  if (games.length === 0) return
+  const players = await tx
+    .select()
+    .from(cashPlayers)
+    .where(
+      inArray(
+        cashPlayers.cashGameId,
+        games.map((game) => game.id),
+      ),
+    )
+  for (const { id, cashGameId, guestName } of players) {
+    const here = players.some(
+      (player) => player.cashGameId === cashGameId && player.userId === userId,
+    )
+    if (guestName && usernameKey(guestName) === guest.key && !here) {
+      await tx
+        .update(cashPlayers)
+        .set({ userId, guestName: null })
+        .where(eq(cashPlayers.id, id))
+    }
+  }
+}
+
 /**
  * The guest has an account now: it becomes a member, and gets the results of
  * every game of this club that they played under that name.
@@ -687,6 +689,7 @@ export function linkClubGuest(
       ),
       userId,
     )
+    await linkCashGuest(tx, guest, userId)
     await addMember(tx, guest.clubId, userId)
     await tx.delete(clubGuests).where(eq(clubGuests.id, guestId))
     return { userId, games }

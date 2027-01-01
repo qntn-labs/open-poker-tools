@@ -7,6 +7,7 @@ import type { Viewer } from '#/lib/auth/viewer'
 import * as hands from '#/lib/hands/hands.server'
 import * as library from '#/lib/library/library.server'
 import * as push from '#/lib/notifications/push.server'
+import * as cash from '#/lib/cash/cash.server'
 import * as clubs from '#/lib/clubs/clubs.server'
 import { DEFAULT_SCORING } from '#/lib/clubs/scoring'
 import * as live from '#/lib/tournaments/live.server'
@@ -62,6 +63,13 @@ const league = {
   locationId: null,
   discordWebhookUrl: null,
 }
+const evening = {
+  name: 'Cash game',
+  stakes: '1/2',
+  startsAt: new Date(),
+  currency: 'EUR' as const,
+  buyInCents: 5000,
+}
 const endpoint = (viewer: Viewer) => `https://fcm.googleapis.com/${viewer.id}`
 
 /** An account with one of everything, and a game being played. */
@@ -88,6 +96,14 @@ async function createWorld(name: string) {
   const [regular] = (await clubs.getClubPage(db, host, clubId)).guests
   const otherClub = await clubs.createClub(db, host, league)
   await clubs.addClubMember(db, host, otherClub.id, member.username)
+  const { id: cashId } = await cash.saveCashGame(db, host, { clubId }, evening)
+  const { id: cashPlayerId } = await cash.addCashPlayer(db, host, cashId, {
+    userId: null,
+    name: 'Cash guest',
+  })
+  const buyIn = { playerId: cashPlayerId, kind: 'buyIn' as const, cents: 5000 }
+  await cash.moveCash(db, host, buyIn)
+  const cashPage = await cash.getCashGame(db, host, cashId)
   const id = await createGame(host, {
     visibility: 'members',
     clubId,
@@ -139,6 +155,9 @@ async function createWorld(name: string) {
     locationId: location.id,
     structureId: structure.id,
     clubId,
+    cashId,
+    cashPlayerId,
+    cashMoveId: cashPage.players[0]?.moves[0]?.id ?? 0,
     otherClubId: otherClub.id,
     asking,
     seasonId: season.id,
@@ -177,6 +196,9 @@ const everything = () =>
       schema.clubGuests,
       schema.seasons,
       schema.tournamentDeclines,
+      schema.cashGames,
+      schema.cashPlayers,
+      schema.cashMoves,
       schema.locations,
       schema.structures,
       schema.hands,
@@ -239,6 +261,20 @@ const organizerOnly = (by: Viewer, to: World) => ({
     clubs.addClubMember(db, by, to.clubId, to.invitee.username),
   setClubRole: () =>
     clubs.setClubRole(db, by, to.clubId, to.member.id, 'organizer'),
+  saveCashGame: () => cash.saveCashGame(db, by, { id: to.cashId }, evening),
+  deleteCashGame: () => cash.deleteCashGame(db, by, to.cashId),
+  getCashPeople: () => cash.listCashPeople(db, by, to.cashId),
+  addCashPlayer: () =>
+    cash.addCashPlayer(db, by, to.cashId, { userId: null, name: 'Guest' }),
+  removeCashPlayer: () => cash.removeCashPlayer(db, by, to.cashPlayerId),
+  moveCash: () =>
+    cash.moveCash(db, by, {
+      playerId: to.cashPlayerId,
+      kind: 'buyIn',
+      cents: 100,
+    }),
+  undoCashMove: () => cash.undoCashMove(db, by, to.cashPlayerId, to.cashMoveId),
+  endCashGame: () => cash.endCashGame(db, by, to.cashId, true),
   resetInvite: () => clubs.resetInvite(db, by, to.clubId),
   answerRequest: () =>
     clubs.answerRequest(db, by, to.clubId, to.asking.id, 'accept'),
@@ -263,6 +299,7 @@ const ownerOnly = (by: Viewer, to: World) => ({
   register: () => manage.register(db, by, to.id),
   declineGame: () => manage.decline(db, by, to.id),
   unregister: () => manage.unregister(db, by, to.id),
+  getCashGame: () => cash.getCashGame(db, by, to.cashId),
   getClubPlayer: () => clubs.getClubPlayer(db, by, to.clubId, to.host.id),
   joinClub: () => clubs.joinClub(db, by, to.clubId),
   saveLocation: () => library.saveLocation(db, by, to.locationId, place),
@@ -377,6 +414,13 @@ describe('an id that belongs to someone else', () => {
       'drawSeats',
       'movePlayer',
       'breakTable',
+      'saveCashGame',
+      'getCashPeople',
+      'addCashPlayer',
+      'removeCashPlayer',
+      'moveCash',
+      'undoCashMove',
+      'endCashGame',
     ]
     const before = await everything()
     for (const [name, attempt] of Object.entries(organizerOnly(floor, world)))
@@ -422,6 +466,15 @@ describe('an id that belongs to someone else', () => {
           ...league,
           locationId: theirs.locationId,
         }),
+      cashGame: () =>
+        cash.saveCashGame(db, by, { clubId: theirs.clubId }, evening),
+      cashPlayer: () =>
+        cash.addCashPlayer(db, by, mine.cashId, {
+          userId: theirs.host.id,
+          name: 'Them',
+        }),
+      cashMove: () =>
+        cash.undoCashMove(db, by, mine.cashPlayerId, theirs.cashMoveId),
       knockout: () => live.eliminate(db, by, mine.first, theirs.first),
       elimination: () =>
         live.undoElimination(db, by, mine.id, theirs.eliminationId),
@@ -450,7 +503,7 @@ describe('an id that belongs to someone else', () => {
     }
     for (const [name, attempt] of Object.entries(attempts))
       await expect(attempt(), name).rejects.toThrow(
-        /own locations|organizer of the club|season of this club|not found|still in|in the meantime/,
+        /own locations|organizer of the club|season of this club|not found|join the club first|still in|in the meantime/,
       )
     // These only look inside your own game or club.
     await manage.removeInvitation(db, by, mine.id, theirs.invitee.id)

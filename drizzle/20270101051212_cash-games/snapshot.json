@@ -1,0 +1,793 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8589f1a5-4685-4bb9-89ad-7a58b5272087",
+  "prevIds": ["7d827c5b-3ca2-42bb-8000-ad364cba4454"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "cash_move"],
+      "writes": [
+        "s|enum|public.cash_move",
+        "n|enum|public.cash_move",
+        "e|enum|public.cash_move",
+        "n|type|public.cash_move"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "cash_games"],
+      "writes": [
+        "s|tbl|public.cash_games",
+        "n|tbl|public.cash_games",
+        "e|tbl|public.cash_games",
+        "n|rel|public.cash_games",
+        "n|type|public.cash_games",
+        "n|rel|public.cash_games_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "cash_moves"],
+      "writes": [
+        "s|tbl|public.cash_moves",
+        "n|tbl|public.cash_moves",
+        "e|tbl|public.cash_moves",
+        "n|rel|public.cash_moves",
+        "n|type|public.cash_moves",
+        "n|rel|public.cash_moves_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.cash_move"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "cash_players"],
+      "writes": [
+        "s|tbl|public.cash_players",
+        "n|tbl|public.cash_players",
+        "e|tbl|public.cash_players",
+        "n|rel|public.cash_players",
+        "n|type|public.cash_players",
+        "n|rel|public.cash_players_pkey",
+        "n|rel|public.cash_players_user_unique"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "cash_games",
+        "cash_games_club_idx"
+      ],
+      "writes": [
+        "s|idx|public.cash_games_club_idx",
+        "n|idx|public.cash_games_club_idx",
+        "e|idx|public.cash_games_club_idx",
+        "n|rel|public.cash_games_club_idx"
+      ],
+      "reads": [
+        "n|tbl|public.cash_games",
+        "n|sch|public",
+        "n|col|public.cash_games.club_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "cash_moves",
+        "cash_moves_player_idx"
+      ],
+      "writes": [
+        "s|idx|public.cash_moves_player_idx",
+        "n|idx|public.cash_moves_player_idx",
+        "e|idx|public.cash_moves_player_idx",
+        "n|rel|public.cash_moves_player_idx"
+      ],
+      "reads": [
+        "n|tbl|public.cash_moves",
+        "n|sch|public",
+        "n|col|public.cash_moves.player_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "cash_players",
+        "cash_players_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.cash_players_user_idx",
+        "n|idx|public.cash_players_user_idx",
+        "e|idx|public.cash_players_user_idx",
+        "n|rel|public.cash_players_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.cash_players",
+        "n|sch|public",
+        "n|col|public.cash_players.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "cash_games"],
+      "writes": [
+        "s|fk|public.cash_games.cash_games_club_id_clubs_id_fkey",
+        "n|fk|public.cash_games.cash_games_club_id_clubs_id_fkey",
+        "e|fk|public.cash_games.cash_games_club_id_clubs_id_fkey",
+        "n|con|public.cash_games.cash_games_club_id_clubs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cash_games",
+        "n|sch|public",
+        "n|tbl|public.clubs",
+        "n|sch|public",
+        "n|col|public.cash_games.club_id",
+        "n|col|public.clubs.id",
+        "e|uniqueness|public.clubs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "cash_moves"],
+      "writes": [
+        "s|fk|public.cash_moves.cash_moves_player_id_cash_players_id_fkey",
+        "n|fk|public.cash_moves.cash_moves_player_id_cash_players_id_fkey",
+        "e|fk|public.cash_moves.cash_moves_player_id_cash_players_id_fkey",
+        "n|con|public.cash_moves.cash_moves_player_id_cash_players_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cash_moves",
+        "n|sch|public",
+        "n|tbl|public.cash_players",
+        "n|sch|public",
+        "n|col|public.cash_moves.player_id",
+        "n|col|public.cash_players.id",
+        "e|uniqueness|public.cash_players.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "cash_players"],
+      "writes": [
+        "s|fk|public.cash_players.cash_players_cash_game_id_cash_games_id_fkey",
+        "n|fk|public.cash_players.cash_players_cash_game_id_cash_games_id_fkey",
+        "e|fk|public.cash_players.cash_players_cash_game_id_cash_games_id_fkey",
+        "n|con|public.cash_players.cash_players_cash_game_id_cash_games_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cash_players",
+        "n|sch|public",
+        "n|tbl|public.cash_games",
+        "n|sch|public",
+        "n|col|public.cash_players.cash_game_id",
+        "n|col|public.cash_games.id",
+        "e|uniqueness|public.cash_games.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "cash_players"],
+      "writes": [
+        "s|fk|public.cash_players.cash_players_user_id_user_id_fkey",
+        "n|fk|public.cash_players.cash_players_user_id_user_id_fkey",
+        "e|fk|public.cash_players.cash_players_user_id_user_id_fkey",
+        "n|con|public.cash_players.cash_players_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cash_players",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.cash_players.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "cash_games",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "cash_moves",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "cash_players",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "cash_move",
+        "values": ["buyIn", "cashOut"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_games",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_games",
+        "name": "club_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_games",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_games",
+        "name": "stakes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_games",
+        "name": "starts_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_games",
+        "name": "currency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_games",
+        "name": "buy_in_cents",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_games",
+        "name": "ended_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_games",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_games",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_moves",
+        "name": "id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "cash_moves_id_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "2147483647",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_moves",
+        "name": "player_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_moves",
+        "name": "kind",
+        "type": "cash_move",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_moves",
+        "name": "cents",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_moves",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_moves",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_players",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_players",
+        "name": "cash_game_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_players",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_players",
+        "name": "guest_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_players",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_players",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_games",
+        "name": "cash_games_club_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "club_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_moves",
+        "name": "cash_moves_player_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "player_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_players",
+        "name": "cash_players_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_games",
+        "name": "cash_games_club_id_clubs_id_fkey",
+        "nameExplicit": false,
+        "columns": ["club_id"],
+        "schemaTo": "public",
+        "tableTo": "clubs",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_moves",
+        "name": "cash_moves_player_id_cash_players_id_fkey",
+        "nameExplicit": false,
+        "columns": ["player_id"],
+        "schemaTo": "public",
+        "tableTo": "cash_players",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_players",
+        "name": "cash_players_cash_game_id_cash_games_id_fkey",
+        "nameExplicit": false,
+        "columns": ["cash_game_id"],
+        "schemaTo": "public",
+        "tableTo": "cash_games",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_players",
+        "name": "cash_players_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_games",
+        "name": "cash_games_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_moves",
+        "name": "cash_moves_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_players",
+        "name": "cash_players_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_players",
+        "name": "cash_players_user_unique",
+        "nameExplicit": true,
+        "columns": ["cash_game_id", "user_id"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_moves",
+        "name": "cash_moves_not_negative",
+        "value": "\"cents\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cash_players",
+        "name": "cash_players_user_or_guest",
+        "value": "num_nonnulls(\"user_id\", \"guest_name\") = 1",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

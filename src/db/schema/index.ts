@@ -1,5 +1,6 @@
 export * from './auth'
 export * from './avatars'
+export * from './cash'
 export * from './email'
 export * from './hands'
 export * from './push'

@@ -211,6 +211,48 @@ test('clubs, places and structures can be saved and reused', async ({
     .getAttribute('href')
   await page.getByRole('link', { name: 'All time' }).click()
   await expect(page).toHaveURL(/period=all/)
+  // A cash game: one tap buys in, and the page works out who pays whom.
+  await page.getByRole('button', { name: 'New cash game' }).click()
+  await page.getByLabel('Blinds').fill('1/2')
+  await shot(page, 'cash-form')
+  await page.getByRole('button', { name: 'Start cash game' }).click()
+  await expect(page.getByText('Nobody is here yet')).toBeVisible()
+  for (const name of ['Ana', 'Carla']) {
+    await page.getByPlaceholder('Add a player by name').fill(name)
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    await page.getByRole('button', { name: `${name} buys in for €50` }).click()
+  }
+  const cashOut = async (name: string, amount: string) => {
+    await page.getByRole('button', { name: `Cash out ${name}` }).click()
+    await page.getByLabel('Chips they leave with').fill(amount)
+    await shot(page, 'cash-out')
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Cash out', exact: true })
+      .click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+  }
+  await expect(page.getByText('€100')).toHaveCount(2)
+  await expectNoSidewaysScroll(page)
+  await shot(page, 'cash-playing')
+  await cashOut('Ana', '82.50')
+  await cashOut('Carla', '20')
+  await expect(page.getByText('€2.50 too much was cashed out')).toBeVisible()
+  await page.getByRole('button', { name: 'Change Carla' }).click()
+  await page.getByRole('button', { name: 'Undo cash-out of €20' }).click()
+  await page.getByLabel('Chips they leave with').fill('17.50')
+  await page.getByRole('button', { name: 'Cash out', exact: true }).click()
+  await page.getByRole('button', { name: 'End the game' }).click()
+  await expect(
+    page.getByRole('button', { name: 'Open again to correct' }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('listitem').filter({ has: page.getByLabel('pays') }),
+  ).toHaveText(/Carla.*Ana.*€32.50/)
+  await expectNoSidewaysScroll(page)
+  await shot(page, 'cash-settled')
+  await page.getByRole('link', { name: 'Thursday club' }).click()
+  await page.getByRole('link', { name: 'All time' }).click()
   // A name in the ranking opens what that person did in the club.
   await page.getByRole('link', { name: 'Ana 1 game' }).click()
   await expect(page.getByRole('heading', { name: 'Ana' })).toBeVisible()

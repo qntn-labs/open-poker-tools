@@ -13,6 +13,7 @@ import {
 } from '#/lib/clubs/clubs.functions'
 import type { ClubPage as Page } from '#/lib/clubs/clubs.server'
 import { plural } from '#/lib/format'
+import { CashGames } from './cash-games'
 import { InviteButton } from './invite'
 import { Leaderboard } from './leaderboard'
 import { Guests, Members, Requests } from './members'
@@ -57,6 +58,7 @@ export function ClubPage() {
             )}
           </Section>
           <Ranking page={page} />
+          <CashGames page={page} />
           <Champions page={page} />
           {played.length > 0 && (
             <Section title="Played" aside={played.length}>
