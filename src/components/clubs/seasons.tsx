@@ -1,17 +1,18 @@
+import { SeasonForm } from './season-form'
 import { useEffect, useState } from 'react'
 import { UsernameForm } from '#/components/tournaments/tournament-page'
 import { Button } from '#/components/ui/button'
 import { ConfirmButton } from '#/components/ui/confirm-button'
 import { Dialog } from '#/components/ui/dialog'
-import { SelectField, TextField } from '#/components/ui/field'
+import { SelectField } from '#/components/ui/field'
 import { Section } from '#/components/ui/section'
 import { useAction } from '#/hooks/use-action'
 import {
   createSeason,
   deleteSeason,
+  endSeason,
   getManagedClubs,
   moveSeason,
-  updateSeason,
 } from '#/lib/clubs/clubs.functions'
 import type { ClubPage } from '#/lib/clubs/clubs.server'
 
@@ -35,6 +36,12 @@ export function Seasons({ page: { club, can, seasons } }: { page: ClubPage }) {
               <li key={season.id} className="flex items-center gap-3 py-2.5">
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {season.name}
+                  {season.endedAt && (
+                    <span className="font-normal text-muted-foreground">
+                      {' '}
+                      (ended)
+                    </span>
+                  )}
                 </span>
                 <Button
                   variant="ghost"
@@ -78,7 +85,7 @@ function SeasonDialog({
   onClose: () => void
 }) {
   const { run, pending } = useAction()
-  const [name, setName] = useState(season.name)
+  const ended = season.endedAt !== null
   const close = async (call: () => Promise<unknown>, done?: string) => {
     if (await run(call, done)) onClose()
   }
@@ -89,27 +96,26 @@ function SeasonDialog({
       title={season.name}
     >
       <div className="grid gap-5">
-        <form
-          className="grid gap-3"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void close(() => updateSeason({ data: { id: season.id, name } }))
-          }}
-        >
-          <TextField
-            label="Name"
-            required
-            maxLength={80}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
+        <SeasonForm season={season} pending={pending} close={close} />
+        <div className="grid gap-2 border-t border-rule pt-4">
           <Button
-            type="submit"
-            disabled={pending || !name.trim() || name === season.name}
+            variant="outline"
+            disabled={pending}
+            onClick={() =>
+              void close(
+                () => endSeason({ data: { id: season.id, ended: !ended } }),
+                ended ? `${season.name} goes on` : `${season.name} is over`,
+              )
+            }
           >
-            Save name
+            {ended ? 'Continue this season' : 'End this season'}
           </Button>
-        </form>
+          <p className="text-sm text-muted-foreground">
+            {ended
+              ? 'New games can count for it again, and it has no champion until you end it.'
+              : 'Whoever is first becomes the champion. You can undo this.'}
+          </p>
+        </div>
         <MoveSeason clubId={clubId} season={season} close={close} />
         <ConfirmButton
           variant="ghost"

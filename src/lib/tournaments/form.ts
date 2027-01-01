@@ -189,7 +189,8 @@ export function clubDefaults(
         id: string
         visibility: ClubVisibility
         locationId: string | null
-        seasons: Array<{ id: string }>
+        /** Newest first. */
+        seasons: Array<{ id: string; endedAt: Date | null }>
       }
     | undefined,
   current: Pick<TournamentForm, 'locationId' | 'visibility'>,
@@ -197,7 +198,7 @@ export function clubDefaults(
   const { visibility } = current
   return {
     clubId: club?.id ?? '',
-    seasonId: club?.seasons[0]?.id ?? '',
+    seasonId: club?.seasons.find((season) => !season.endedAt)?.id ?? '',
     locationId: current.locationId || (club?.locationId ?? ''),
     visibility:
       club?.visibility === 'private' && visibility === 'unlisted'

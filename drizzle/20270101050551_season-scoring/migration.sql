@@ -1,0 +1,2 @@
+ALTER TABLE "seasons" ADD COLUMN "scoring" jsonb DEFAULT '{"system":"field","places":[],"playing":0,"knockout":0,"best":null,"tiebreakers":["wins"]}' NOT NULL;--> statement-breakpoint
+ALTER TABLE "seasons" ADD COLUMN "ended_at" timestamp with time zone;

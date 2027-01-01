@@ -32,6 +32,6 @@ export function pickPeriod(periods: readonly Period[], key?: string): Period {
   )
 }
 
-export function isInPeriod(game: Game, { key }: Period) {
+export function isInPeriod(game: Game, { key }: Pick<Period, 'key'>) {
   return key === ALL.key || game.seasonId === key || yearOf(game) === key
 }

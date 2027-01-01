@@ -1,5 +1,5 @@
 import { Link, getRouteApi, useLocation } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { Plus, Trophy } from 'lucide-react'
 import { PageHeader, useViewer } from '#/components/layout/app-shell'
 import { TournamentList } from '#/components/tournaments/tournament-list'
 import { Button } from '#/components/ui/button'
@@ -57,6 +57,7 @@ export function ClubPage() {
             )}
           </Section>
           <Ranking page={page} />
+          <Champions page={page} />
           {played.length > 0 && (
             <Section title="Played" aside={played.length}>
               <TournamentList rows={played} />
@@ -138,6 +139,25 @@ function HeaderActions({ page }: { page: Page }) {
     >
       {club.approval ? 'Ask to join' : 'Join this club'}
     </Button>
+  )
+}
+
+function Champions({ page: { champions } }: { page: Page }) {
+  if (champions.length === 0) return null
+  return (
+    <Section title="Champions">
+      <ul className="rows">
+        {champions.map(({ id, season, names }) => (
+          <li key={id} className="flex items-center gap-3 py-2.5">
+            <Trophy className="size-5 shrink-0 text-primary" />
+            <span className="min-w-0 flex-1 font-semibold break-words">
+              {names.join(' and ')}
+            </span>
+            <span className="text-muted-foreground">{season}</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
   )
 }
 

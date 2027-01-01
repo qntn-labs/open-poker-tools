@@ -1,0 +1,63 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7d827c5b-3ca2-42bb-8000-ad364cba4454",
+  "prevIds": ["8ff17945-60ba-4f18-b709-f47bcbc98c2d"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "seasons", "scoring"],
+      "writes": [
+        "s|col|public.seasons.scoring",
+        "n|col|public.seasons.scoring",
+        "e|col|public.seasons.scoring"
+      ],
+      "reads": ["n|tbl|public.seasons", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "seasons", "ended_at"],
+      "writes": [
+        "s|col|public.seasons.ended_at",
+        "n|col|public.seasons.ended_at",
+        "e|col|public.seasons.ended_at"
+      ],
+      "reads": ["n|tbl|public.seasons", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "seasons",
+        "name": "scoring",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{\"system\":\"field\",\"places\":[],\"playing\":0,\"knockout\":0,\"best\":null,\"tiebreakers\":[\"wins\"]}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "seasons",
+        "name": "ended_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -15,6 +15,8 @@ import {
 } from 'drizzle-orm/pg-core'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { CLUB_ROLES, CLUB_VISIBILITIES } from '#/lib/clubs/roles'
+import { DEFAULT_SCORING } from '#/lib/clubs/scoring'
+import type { Scoring } from '#/lib/clubs/scoring'
 import type { Level } from '#/lib/tournaments/levels'
 import type { PayoutShares } from '#/lib/tournaments/payouts'
 import {
@@ -171,6 +173,12 @@ export const seasons = pgTable(
       .notNull()
       .references(() => clubs.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
+    scoring: jsonb('scoring')
+      .$type<Scoring>()
+      .default(DEFAULT_SCORING)
+      .notNull(),
+    /** From here on there is a champion: whoever is first. */
+    endedAt: instant('ended_at'),
     ...timestamps,
   },
   (table) => [index('seasons_club_idx').on(table.clubId)],
