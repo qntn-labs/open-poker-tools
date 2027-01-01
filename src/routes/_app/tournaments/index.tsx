@@ -4,6 +4,6 @@ import { getTournaments } from '#/lib/tournaments/tournaments.functions'
 
 export const Route = createFileRoute('/_app/tournaments/')({
   loader: () => getTournaments(),
-  head: () => ({ meta: [{ title: 'Tournaments · Open Poker Tools' }] }),
+  head: () => ({ meta: [{ title: 'Games · Open Poker Tools' }] }),
   component: TournamentsPage,
 })

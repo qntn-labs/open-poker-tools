@@ -16,6 +16,6 @@ export const Route = createFileRoute('/_app/tournaments/$id/edit')({
     if (!page.can.manage) throw redirect({ to: '/tournaments/$id', params })
     return { page, choices }
   },
-  head: () => ({ meta: [{ title: 'Edit tournament · Open Poker Tools' }] }),
+  head: () => ({ meta: [{ title: 'Edit game · Open Poker Tools' }] }),
   component: EditTournamentPage,
 })

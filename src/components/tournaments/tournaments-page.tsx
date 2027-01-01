@@ -16,7 +16,7 @@ export function TournamentsPage() {
       <PageHeader title="Games">
         <Button asChild>
           <Link to="/tournaments/new">
-            <Plus /> New tournament
+            <Plus /> New game
           </Link>
         </Button>
       </PageHeader>
@@ -44,7 +44,7 @@ export function TournamentsPage() {
           {open.length > 0 ? (
             <TournamentList rows={open} />
           ) : (
-            <Empty>No public tournaments are coming up.</Empty>
+            <Empty>No public games are coming up.</Empty>
           )}
         </Section>
         {past.length > 0 && (

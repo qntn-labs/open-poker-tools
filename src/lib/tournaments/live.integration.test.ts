@@ -119,16 +119,16 @@ describe('a full game', () => {
     expect((await game.read()).counts.playing).toBe(3)
   })
 
-  it('closes buy-ins once late registration ends', async () => {
+  it('closes buy-ins once late entry ends', async () => {
     const game = await startGame({ lateRegLevels: 1 })
     await live.eliminate(db, host, game.p('Cy'), null)
     await live.controlClock(db, host, game.id, { type: 'goTo', level: 1 })
     expect((await game.read()).lateRegOpen).toBe(false)
     await expect(live.buyIn(db, host, game.p('Cy'))).rejects.toThrow(
-      'Late registration is closed',
+      'Late entry is closed',
     )
     const late = await createUser('late')
-    await expect(manage.register(db, late, game.id)).rejects.toThrow('closed')
+    await expect(manage.register(db, late, game.id)).rejects.toThrow('too late')
   })
 })
 
@@ -471,4 +471,33 @@ describe('a deal', () => {
     ).rejects.toThrow()
     expect((await game.read()).tournament.status).toBe('running')
   })
+})
+
+it('leaves out who never came, once the game is over', async () => {
+  const game = await startGame({ maxPlayers: 5 })
+  const absent = await createUser('absent')
+  await manage.register(db, absent, game.id)
+  const players = async () =>
+    (await manage.listTournaments(db, host)).mine[0]?.players
+  expect(await players()).toBe(5)
+  for (const name of ['Ann', 'Bo', 'Cy'])
+    await live.eliminate(db, host, game.p(name), null)
+  await live.finish(db, host, game.id)
+  expect(await players()).toBe(4)
+  expect((await game.read()).counts.registered).toBe(4)
+})
+
+it('moves the game to the day it is played, only when asked', async () => {
+  const planned = new Date(Date.now() + 7 * 24 * 3_600_000)
+  const startsAt = async (playedNow: boolean) => {
+    const id = await createGame(host, { startsAt: planned })
+    for (const name of ['Ann', 'Bo']) {
+      const player = await manage.addGuest(db, host, id, name)
+      await live.buyIn(db, host, player.id)
+    }
+    await live.controlClock(db, host, id, { type: 'start', playedNow })
+    return (await getTournamentPage(db, host, id)).tournament.startsAt
+  }
+  expect(await startsAt(false)).toEqual(planned)
+  expect((await startsAt(true)).getTime()).toBeLessThanOrEqual(Date.now())
 })

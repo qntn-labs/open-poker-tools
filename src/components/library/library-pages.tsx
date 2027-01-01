@@ -104,7 +104,7 @@ export function PlacesPage() {
         <TextField
           name="address"
           label="Address"
-          hint="Only shown to people who signed up, or whom you invited."
+          hint="Only shown to people who joined, or whom you invited."
           required
           defaultValue={place?.address}
           className="sm:col-span-2"
@@ -138,7 +138,7 @@ export function PlacesPage() {
               detail={[place.address, place.postcode, place.city]
                 .filter(Boolean)
                 .join(', ')}
-              deleteNote="Tournaments held there keep running, without a place."
+              deleteNote="Games held there keep running, without a place."
               onEdit={() => setEditing(place)}
               onDelete={() =>
                 run(() => deleteLocation({ data: { id: place.id } }))
@@ -148,8 +148,7 @@ export function PlacesPage() {
         </ul>
       ) : (
         <Empty>
-          Save the places you play at, and choose them when you create a
-          tournament.
+          Save the places you play at, and choose them when you create a game.
         </Empty>
       )}
       <Button className="w-fit" onClick={() => setEditing('new')}>
@@ -206,7 +205,7 @@ export function StructuresPage() {
               key={structure.id}
               name={structure.name}
               detail={describeLevels(structure.levels)}
-              deleteNote="Tournaments that use it keep their own copy."
+              deleteNote="Games that use it keep their own copy."
               onEdit={() => setDraft(structure)}
               onDelete={() =>
                 run(() => deleteStructure({ data: { id: structure.id } }))

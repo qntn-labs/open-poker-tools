@@ -1,6 +1,6 @@
 import { useForm, useStore } from '@tanstack/react-form'
 import { useRouter } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { sileo } from 'sileo'
 import { Button } from '#/components/ui/button'
 import { SelectField, TextAreaField, TextField } from '#/components/ui/field'
@@ -8,7 +8,12 @@ import { errorMessage } from '#/lib/errors'
 import { currencySymbol } from '#/lib/format'
 import { FIELD_OF, toInput } from '#/lib/tournaments/form'
 import type { TournamentForm as Values } from '#/lib/tournaments/form'
-import { isSameLevel, levelNumber, PRESETS } from '#/lib/tournaments/levels'
+import {
+  isSameLevel,
+  levelNumber,
+  longestHours,
+  PRESETS,
+} from '#/lib/tournaments/levels'
 import type { Level } from '#/lib/tournaments/levels'
 import type { Visibility } from '#/lib/tournaments/permissions'
 import { CURRENCIES, tournamentSchema } from '#/lib/tournaments/schemas'
@@ -40,9 +45,8 @@ type TextName = {
 }[keyof Values]
 
 export function describeLevels(levels: Level[]) {
-  const minutes = levels.reduce((sum, level) => sum + level.minutes, 0)
   const count = levelNumber(levels, levels.length - 1)
-  return `${count} levels, up to ${Math.round(minutes / 6) / 10} hours`
+  return `${count} levels, ${longestHours(levels)}`
 }
 
 export function TournamentForm({
@@ -58,6 +62,17 @@ export function TournamentForm({
 }) {
   const router = useRouter()
   const [advanced, setAdvanced] = useState(id !== null)
+  const [refused, setRefused] = useState(0)
+  const formRef = useRef<HTMLFormElement>(null)
+  // The button is at the end of a long form, and the error can be far above it.
+  useEffect(() => {
+    if (refused === 0) return
+    const wrong = formRef.current?.querySelector<HTMLElement>(
+      '[aria-invalid="true"], [role="alert"]:not(:empty)',
+    )
+    wrong?.focus({ preventScroll: true })
+    wrong?.scrollIntoView({ block: 'center' })
+  }, [refused])
   const form = useForm({
     defaultValues: initial,
     validators: {
@@ -77,6 +92,7 @@ export function TournamentForm({
         return { fields }
       },
     },
+    onSubmitInvalid: () => setRefused((count) => count + 1),
     onSubmit: async ({ value }) => {
       try {
         const saved = await saveTournament({
@@ -131,7 +147,10 @@ export function TournamentForm({
   )
 
   const structureOptions = [
-    ...PRESETS,
+    ...PRESETS.map((preset) => ({
+      ...preset,
+      summary: `${preset.levels[0]?.minutes} minute levels, ${longestHours(preset.levels)}`,
+    })),
     ...choices.structures.map((structure) => ({
       ...structure,
       summary: describeLevels(structure.levels),
@@ -145,6 +164,7 @@ export function TournamentForm({
 
   return (
     <form
+      ref={formRef}
       noValidate
       className="grid max-w-3xl gap-8"
       onSubmit={(event) => {
@@ -261,17 +281,17 @@ export function TournamentForm({
               placeholder: 'No limit',
               hint: 'Later players join a waiting list.',
             })}
-            {text('lateRegLevels', 'Late sign-up, in levels', {
+            {text('lateRegLevels', 'Late entry, in levels', {
               inputMode: 'numeric',
-              hint: '0 closes sign-up when play starts.',
+              hint: '0 means nobody can join once play starts.',
             })}
             {text('maxReentries', 'Re-entries per player', {
               inputMode: 'numeric',
-              hint: 'Allowed while late sign-up is open.',
+              hint: 'Allowed while late entry is open.',
             })}
             {text('maxRebuys', 'Rebuys per player', {
               inputMode: 'numeric',
-              hint: 'More chips without going out, while late sign-up is open. 0 for none.',
+              hint: 'More chips without going out, while late entry is open. 0 for none.',
             })}
             {values.maxRebuys.trim() !== '0' && (
               <>
@@ -299,7 +319,7 @@ export function TournamentForm({
                   event.target.value as Values['addOn'],
                 )
               }
-              hint="Extra chips, until one level after late sign-up closes."
+              hint="Extra chips, until one level after late entry closes."
             >
               <option value="none">No add-on</option>
               <option value="once">One per player</option>
@@ -402,6 +422,7 @@ export function TournamentForm({
             />
             <p
               role="alert"
+              tabIndex={-1}
               className="mt-2 font-medium text-danger empty:hidden"
             >
               {levelsError?.toString()}
@@ -418,7 +439,7 @@ export function TournamentForm({
             className="w-full sm:w-fit"
             disabled={submitting}
           >
-            {id ? 'Save changes' : 'Create tournament'}
+            {id ? 'Save changes' : 'Create game'}
           </Button>
         )}
       </form.Subscribe>

@@ -5,7 +5,25 @@ export const usernameSchema = z
   .trim()
   .min(3, 'Use at least 3 characters')
   .max(32, 'Use at most 32 characters')
-  .regex(/^[a-zA-Z0-9_-]+$/, 'Use letters, numbers, - and _ only')
+  .normalize()
+  .regex(
+    /^[\w\u00c0-\u017f-]+(?: [\w\u00c0-\u017f-]+)*$/,
+    'Use letters, numbers, - and _, with single spaces',
+  )
+  .refine((name) => !/[×÷]/.test(name), 'Use letters, numbers, - and _ only')
+
+/**
+ * What makes a username unique: "Anaïs" and "anais" are the same person, so
+ * nobody can pass for someone else with an accent.
+ */
+export function usernameKey(name: string) {
+  return name
+    .trim()
+    .normalize('NFKD')
+    .replace(/\p{Mark}/gu, '')
+    .toLowerCase()
+    .replaceAll('ı', 'i')
+}
 
 export const passwordSchema = z
   .string()
@@ -19,7 +37,7 @@ export const signUpSchema = z.object({
 })
 
 export const signInSchema = z.object({
-  login: z.string().trim().min(1, 'Enter your email or username'),
+  login: z.string().trim().normalize().min(1, 'Enter your email or username'),
   password: z.string().min(1, 'Enter your password'),
 })
 

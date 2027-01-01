@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   applyClockAction,
   formatClock,
+  isAnotherDay,
   isLateRegOpen,
   nextStartTimes,
   readClock,
@@ -154,4 +155,12 @@ describe('start times', () => {
       at(111),
     ])
   })
+})
+
+it('asks about the day only when the plan is not about this evening', () => {
+  const planned = new Date('2027-01-08T19:00:00Z')
+  expect(isAnotherDay(planned, new Date('2027-01-08T14:00:00Z'))).toBe(false)
+  expect(isAnotherDay(planned, new Date('2027-01-09T00:30:00Z'))).toBe(false)
+  expect(isAnotherDay(planned, new Date('2027-01-01T19:00:00Z'))).toBe(true)
+  expect(isAnotherDay(planned, new Date('2027-01-15T19:00:00Z'))).toBe(true)
 })

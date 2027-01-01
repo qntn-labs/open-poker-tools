@@ -5,6 +5,7 @@ import {
   ready,
   shot,
   signUp,
+  startClock,
 } from './helpers'
 
 test('equity calculator deals cards and shows exact odds', async ({
@@ -71,14 +72,20 @@ test('series, places and structures can be saved and reused', async ({
   await page.getByLabel('Name', { exact: true }).fill('First night')
   await page.getByText('More settings').click()
   await page.getByLabel('Series').selectOption({ label: 'Winter league' })
-  await page.getByRole('button', { name: 'Create tournament' }).click()
+  // The button is far below the mistake, so the page goes back up to it.
+  await page.getByLabel('Player limit').fill('1')
+  await page.getByRole('button', { name: 'Create game' }).click()
+  await expect(page.getByText('Allow at least 2 players')).toBeInViewport()
+  await expect(page.getByLabel('Player limit')).toBeFocused()
+  await page.getByLabel('Player limit').fill('')
+  await page.getByRole('button', { name: 'Create game' }).click()
   await page.getByRole('link', { name: 'Run the game' }).click()
   for (const guest of ['Ana', 'Bruno']) {
     await page.getByPlaceholder('Add a guest by name').fill(guest)
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     await page.getByRole('button', { name: `${guest} buys in` }).click()
   }
-  await page.getByRole('button', { name: 'Start' }).click()
+  await startClock(page)
   await page.getByRole('button', { name: 'Bruno is out' }).click()
   await page.getByRole('button', { name: 'Finish and save' }).click()
   await expect(page.getByText('This game is finished')).toBeVisible()

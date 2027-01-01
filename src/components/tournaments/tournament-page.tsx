@@ -68,12 +68,11 @@ export function TournamentPage() {
             {(tournament.status === 'scheduled' ||
               (live && page.lateRegOpen)) && (
               <span className="text-sm font-medium text-primary">
-                {tournament.maxPlayers !== null &&
-                counts.registered >= tournament.maxPlayers
+                {page.full
                   ? 'Full, with a waiting list'
                   : live
-                    ? 'Late sign-up is open'
-                    : 'Open for sign-up'}
+                    ? 'Late entry is open'
+                    : 'Open to join'}
               </span>
             )}
             {page.series && (
@@ -213,7 +212,7 @@ function SidePanel({ page }: { page: Page }) {
               disabled={pending}
               onClick={() => void run(() => register({ data: id }))}
             >
-              Join this game
+              {page.full ? 'Join the waiting list' : 'Join this game'}
             </Button>
           )}
           {!viewer && tournament.status !== 'finished' && (
@@ -230,11 +229,13 @@ function SidePanel({ page }: { page: Page }) {
             <Check className="size-5 text-primary" />
             {me.status === 'waitlisted'
               ? 'You are on the waiting list'
-              : me.place
-                ? `You finished ${ordinal(me.place)}`
-                : me.state === 'playing'
-                  ? 'You are in the game'
-                  : 'You are signed up'}
+              : tournament.status === 'finished' && !me.place
+                ? 'You did not play'
+                : me.place
+                  ? `You finished ${ordinal(me.place)}`
+                  : me.state === 'playing'
+                    ? 'You are in the game'
+                    : 'You joined this game'}
           </p>
         )}
         {me?.table && tournament.status !== 'finished' && (
@@ -353,7 +354,7 @@ function Facts({ page: { tournament, lateRegOpen } }: { page: Page }) {
     ['Stack', `${formatChips(tournament.startingStack)} chips`],
     ['Pace', describeLevels(tournament.levels)],
     [
-      'Late sign-up',
+      'Late entry',
       lateRegLevels === 0
         ? 'Closes at the start'
         : tournament.status === 'running' && !lateRegOpen
@@ -389,12 +390,14 @@ function Facts({ page: { tournament, lateRegOpen } }: { page: Page }) {
 }
 
 function Players({ page }: { page: Page }) {
-  const { players, tournament } = page
+  const { tournament } = page
+  const finished = tournament.status === 'finished'
+  const players = page.players?.filter((player) => !finished || player.place)
   if (!players) {
     return <Empty>Sign in to see who is playing.</Empty>
   }
   if (players.length === 0) {
-    return <Empty>Nobody has signed up yet.</Empty>
+    return <Empty>Nobody has joined yet.</Empty>
   }
   // Players still in come first, then places from best to worst.
   const rank = (player: (typeof players)[number]) =>
@@ -459,8 +462,8 @@ function OrganizerPanel({ page }: { page: Page }) {
             <CopyLinkButton path={`/tournaments/${id}`} />
             {tournament.visibility === 'private' && (
               <p className="text-sm text-muted-foreground">
-                This tournament is private: the link only works for people you
-                invite here.
+                This game is private: the link only works for people you invite
+                here.
               </p>
             )}
             <UsernameForm
@@ -506,7 +509,7 @@ function OrganizerPanel({ page }: { page: Page }) {
             onSubmit={(username) =>
               run(
                 () => addOrganizer({ data: { id, username } }),
-                `${username} can now run this tournament`,
+                `${username} can now run this game`,
               )
             }
           />

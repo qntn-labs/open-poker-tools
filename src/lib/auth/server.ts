@@ -14,7 +14,7 @@ import { env } from '#/env'
 import { leaveEverything } from '#/lib/account/delete-account.server'
 import { sendAccountEmail } from '#/lib/email/account-emails.server'
 import { AppError } from '#/lib/errors'
-import { usernameSchema } from './schemas'
+import { usernameKey, usernameSchema } from './schemas'
 
 async function confirmPassword(
   ctx: Parameters<Parameters<typeof createAuthMiddleware>[0]>[0],
@@ -132,6 +132,7 @@ export const auth = betterAuth({
     username({
       minUsernameLength: 3,
       maxUsernameLength: 32,
+      usernameNormalization: usernameKey,
       // Compared, because the schema would trim a space and this cannot.
       usernameValidator: (value) =>
         usernameSchema.safeParse(value).data === value,

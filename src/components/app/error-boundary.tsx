@@ -1,6 +1,7 @@
 import { Link, useRouter } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { useEffect } from 'react'
+import { useViewer } from '#/components/layout/app-shell'
 import { PlayingCard } from '#/components/poker/playing-card'
 import { Button } from '#/components/ui/button'
 import { errorMessage } from '#/lib/errors'
@@ -51,17 +52,24 @@ export function ErrorBoundary({ error }: ErrorComponentProps) {
 }
 
 export function NotFound() {
+  const viewer = useViewer()
   return (
     <Message
       title="Nothing here"
-      text="The link may be wrong, or the page may be private. If someone invited you, sign in with the account they invited."
+      text={
+        viewer
+          ? `The link may be wrong, or the page may be private. You are signed in as ${viewer.username}: ask the organizer to invite that name.`
+          : 'The link may be wrong, or the page may be private. If someone invited you, sign in with the account they invited.'
+      }
     >
       <Button asChild>
         <Link to="/">Go home</Link>
       </Button>
-      <Button asChild variant="outline">
-        <Link to="/sign-in">Sign in</Link>
-      </Button>
+      {!viewer && (
+        <Button asChild variant="outline">
+          <Link to="/sign-in">Sign in</Link>
+        </Button>
+      )}
     </Message>
   )
 }

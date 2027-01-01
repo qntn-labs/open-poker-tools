@@ -100,7 +100,7 @@ export const tournamentSchema = z
     },
   )
   .refine((value) => value.maxRebuys === 0 || value.lateRegLevels > 0, {
-    message: 'Rebuys need late sign-up of at least 1 level',
+    message: 'Rebuys need late entry of at least 1 level',
     path: ['maxRebuys'],
   })
   .refine((value) => value.maxRebuys === 0 || value.rebuyChips > 0, {
@@ -172,7 +172,11 @@ export const guestSchema = z.object({
 export const clockActionSchema = z.object({
   id: z.uuid(),
   action: z.discriminatedUnion('type', [
-    z.object({ type: z.literal('start') }),
+    z.object({
+      type: z.literal('start'),
+      /** The game is played now, not on the day it was planned for. */
+      playedNow: z.boolean().optional(),
+    }),
     z.object({ type: z.literal('pause') }),
     z.object({ type: z.literal('goTo'), level: z.number().int().min(0) }),
     z.object({

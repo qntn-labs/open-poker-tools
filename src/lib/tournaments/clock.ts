@@ -50,7 +50,7 @@ export function readClock(
 }
 
 export type ClockAction =
-  | { type: 'start' }
+  | { type: 'start'; playedNow?: boolean }
   | { type: 'pause' }
   | { type: 'goTo'; level: number }
   | { type: 'addTime'; ms: number }
@@ -91,7 +91,12 @@ export function applyClockAction(
   }
 }
 
-/** Late registration covers the break that follows its last level. */
+/** Too far from the plan to be the same evening, also around midnight. */
+export function isAnotherDay(startsAt: Date, now: Date) {
+  return Math.abs(now.getTime() - startsAt.getTime()) > 12 * 3_600_000
+}
+
+/** Late entry covers the break that follows its last level. */
 export function isLateRegOpen(
   levels: Level[],
   clockLevel: number,

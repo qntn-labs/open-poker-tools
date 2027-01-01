@@ -23,6 +23,7 @@ import {
   tournaments,
   user,
 } from '#/db/schema'
+import { usernameKey } from '#/lib/auth/schemas'
 import type { Viewer } from '#/lib/auth/viewer'
 import { AppError } from '#/lib/errors'
 import { lockManaged, lockManagedPlayer, lockVisible } from './access.server'
@@ -251,7 +252,7 @@ async function addPlayer(
     })
     .onConflictDoNothing()
     .returning()
-  if (!player) throw new AppError('This player is already in the tournament')
+  if (!player) throw new AppError('This player is already in the game')
   if ('userId' in who) {
     await tx
       .delete(tournamentInvitations)
@@ -288,14 +289,14 @@ async function removePlayer(
 export function register(db: Db, viewer: Viewer, id: string) {
   return db.transaction(async (tx) => {
     const { tournament, relation } = await lockVisible(tx, viewer, id)
-    if (relation.registered) throw new AppError('You are already registered')
+    if (relation.registered) throw new AppError('You already joined this game')
     if (
       !canRegister(
         { ...tournament, lateRegOpen: lateRegOpen(tournament) },
         relation,
       )
     ) {
-      throw new AppError('Registration is closed')
+      throw new AppError('It is too late to join this game')
     }
     const player = await addPlayer(tx, tournament, { userId: viewer.id })
     return { status: player.status }
@@ -314,7 +315,7 @@ export function unregister(db: Db, viewer: Viewer, id: string) {
           eq(tournamentPlayers.userId, viewer.id),
         ),
       )
-    if (!player) throw new AppError('You are not registered')
+    if (!player) throw new AppError('You did not join this game')
     return removePlayer(tx, tournament, player)
   })
 }
@@ -334,14 +335,14 @@ export async function findUser(tx: Db | Tx, username: string) {
   const [found] = await tx
     .select({ id: user.id })
     .from(user)
-    .where(eq(user.username, username.trim().toLowerCase()))
+    .where(eq(user.username, usernameKey(username)))
   if (!found) throw new AppError(`Nobody is called ${username}`)
   return found
 }
 
 function assertNotFinished(tournament: Tournament) {
   if (tournament.status === 'finished') {
-    throw new AppError('This tournament is finished')
+    throw new AppError('This game is finished')
   }
 }
 
@@ -359,7 +360,7 @@ export function invite(db: Db, viewer: Viewer, id: string, username: string) {
           eq(tournamentPlayers.userId, invitee.id),
         ),
       )
-    if (already) throw new AppError(`${username} is already registered`)
+    if (already) throw new AppError(`${username} is already in this game`)
     const added = await tx
       .insert(tournamentInvitations)
       .values({
@@ -435,7 +436,7 @@ export function removeOrganizer(
       .from(tournamentOrganizers)
       .where(eq(tournamentOrganizers.tournamentId, id))
     if (!others.some((organizer) => organizer.userId !== userId)) {
-      throw new AppError('A tournament needs at least one organizer')
+      throw new AppError('A game needs at least one organizer')
     }
     await tx
       .delete(tournamentOrganizers)
@@ -516,6 +517,7 @@ export async function withPlayerCounts<T extends { id: string }>(
   const counts = await db
     .select({ id: tournamentPlayers.tournamentId, total: count() })
     .from(tournamentPlayers)
+    .innerJoin(tournaments, eq(tournaments.id, tournamentPlayers.tournamentId))
     .where(
       and(
         inArray(
@@ -523,6 +525,16 @@ export async function withPlayerCounts<T extends { id: string }>(
           rows.map((row) => row.id),
         ),
         eq(tournamentPlayers.status, 'registered'),
+        // Once a game is over, someone who never came did not play it.
+        or(
+          ne(tournaments.status, 'finished'),
+          exists(
+            db
+              .select({ id: entries.id })
+              .from(entries)
+              .where(eq(entries.playerId, tournamentPlayers.id)),
+          ),
+        ),
       ),
     )
     .groupBy(tournamentPlayers.tournamentId)

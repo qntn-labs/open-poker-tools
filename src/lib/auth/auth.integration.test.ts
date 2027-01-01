@@ -150,6 +150,30 @@ it('shows people under their own username only', async () => {
   expect(padded.response.status).toBe(400)
 })
 
+it('takes accents and spaces, but not someone else’s name with an accent', async () => {
+  const ip = '10.0.0.22'
+  const { response } = await signUp('Anaïs Roy', ip, {
+    email: 'anais@example.com',
+  })
+  expect(response.status).toBe(200)
+  expect(await names('anais@example.com')).toEqual({
+    username: 'anais roy',
+    displayUsername: 'Anaïs Roy',
+    name: 'Anaïs Roy',
+  })
+  const copy = await signUp('Anais Roy', ip, { email: 'copy@example.com' })
+  expect(copy.response.ok).toBe(false)
+  const signIn = await call(
+    '/sign-in/username',
+    { username: 'anaïs roy', password: account.password },
+    ip,
+  )
+  expect(signIn.status).toBe(200)
+  // Cyrillic letters look the same as these, and are not.
+  const lookalike = await signUp('Аnаis', ip, { email: 'look@example.com' })
+  expect(lookalike.response.status).toBe(400)
+})
+
 it('asks for the password before moving or deleting an account', async () => {
   const ip = '10.0.0.21'
   const { cookie } = await signUp('owner', ip)

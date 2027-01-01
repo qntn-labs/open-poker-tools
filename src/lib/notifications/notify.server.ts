@@ -76,7 +76,7 @@ export async function announceTournament(db: Db, viewer: Viewer, id: string) {
       members.map((member) => member.userId),
       {
         title: tournament.name,
-        body: `A new tournament in ${seriesName}. Tap to register.`,
+        body: `A new game in ${seriesName}. Tap to join.`,
         path,
       },
     ),
@@ -109,7 +109,7 @@ export async function notifyInvited(
   const { tournament, path } = await load(db, id)
   await sendPush(db, [userId], {
     title: tournament.name,
-    body: `${viewer.username} invited you. Tap to register.`,
+    body: `${viewer.username} invited you. Tap to join.`,
     path,
   })
 }
@@ -123,7 +123,7 @@ export async function notifyPromoted(
   const { tournament, path } = await load(db, id)
   await sendPush(db, userIds, {
     title: tournament.name,
-    body: 'A place came free. You are off the waiting list and registered.',
+    body: 'A place came free. You are off the waiting list and in the game.',
     path,
   })
 }
