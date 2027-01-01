@@ -147,8 +147,10 @@ export async function getSeriesPage(db: Db, viewer: Viewer | null, id: string) {
           .where(eq(locations.id, found.locationId))
       : [],
   ])
+  const { discordWebhookUrl, ...details } = found
   return {
-    series: found,
+    series: details,
+    discordWebhookUrl: manage ? discordWebhookUrl : null,
     location: place ?? null,
     role,
     can: { manage, join: viewer !== null && role === null },

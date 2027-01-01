@@ -36,6 +36,8 @@ export default defineRailway(() => {
       EMAIL_FROM: preserve(),
       RESEND_API_KEY: preserve(),
       RESEND_WEBHOOK_SECRET: preserve(),
+      VAPID_PUBLIC_KEY: preserve(),
+      VAPID_PRIVATE_KEY: preserve(),
     },
   })
   return project('open-poker-tools', { resources: [database, app] })

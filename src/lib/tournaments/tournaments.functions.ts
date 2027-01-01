@@ -1,6 +1,15 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { db } from '#/db'
+import type { Viewer } from '#/lib/auth/viewer'
+import {
+  announceResults,
+  announceTournament,
+  inBackground,
+  notifyInvited,
+  notifyPromoted,
+  notifySeated,
+} from '#/lib/notifications/notify.server'
 import { requireViewer, withViewer } from '#/lib/auth/viewer.functions'
 import * as live from './live.server'
 import * as seating from './seating.server'
@@ -16,6 +25,17 @@ import {
   usernameInput,
 } from './schemas'
 import * as view from './view.server'
+
+// Both answer nothing: the browser has no use for other people's ids.
+function tellPromoted({ id, promoted }: { id: string; promoted: string[] }) {
+  inBackground(notifyPromoted(db, id, promoted))
+}
+function tellSeated(
+  viewer: Viewer,
+  { id, moved }: { id: string; moved: string[] },
+) {
+  inBackground(notifySeated(db, viewer, id, moved))
+}
 
 const personSchema = z.object({ id: z.uuid(), userId: z.string().min(1) })
 
@@ -38,8 +58,12 @@ export const saveTournament = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
   .validator(z.object({ id: z.uuid().nullable(), values: tournamentSchema }))
   .handler(async ({ context, data: { id, values } }) => {
-    if (!id) return manage.createTournament(db, context.viewer, values)
-    await manage.updateTournament(db, context.viewer, id, values)
+    if (!id) {
+      const created = await manage.createTournament(db, context.viewer, values)
+      inBackground(announceTournament(db, context.viewer, created.id))
+      return created
+    }
+    tellPromoted(await manage.updateTournament(db, context.viewer, id, values))
     return { id }
   })
 
@@ -58,16 +82,22 @@ export const register = createServerFn({ method: 'POST' })
 export const unregister = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
   .validator(idSchema)
-  .handler(({ context, data }) =>
-    manage.unregister(db, context.viewer, data.id),
+  .handler(async ({ context, data }) =>
+    tellPromoted(await manage.unregister(db, context.viewer, data.id)),
   )
 
 export const invite = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
   .validator(usernameInput)
-  .handler(({ context, data }) =>
-    manage.invite(db, context.viewer, data.id, data.username),
-  )
+  .handler(async ({ context, data }) => {
+    const { userId } = await manage.invite(
+      db,
+      context.viewer,
+      data.id,
+      data.username,
+    )
+    inBackground(notifyInvited(db, context.viewer, data.id, userId))
+  })
 
 export const removeInvitation = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
@@ -86,8 +116,10 @@ export const addGuest = createServerFn({ method: 'POST' })
 export const removePlayer = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
   .validator(playerSchema)
-  .handler(({ context, data }) =>
-    manage.removePlayerAsOrganizer(db, context.viewer, data.playerId),
+  .handler(async ({ context, data }) =>
+    tellPromoted(
+      await manage.removePlayerAsOrganizer(db, context.viewer, data.playerId),
+    ),
   )
 
 export const addOrganizer = createServerFn({ method: 'POST' })
@@ -107,8 +139,10 @@ export const removeOrganizer = createServerFn({ method: 'POST' })
 export const admitFromWaitlist = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
   .validator(playerSchema)
-  .handler(({ context, data }) =>
-    live.admitFromWaitlist(db, context.viewer, data.playerId),
+  .handler(async ({ context, data }) =>
+    tellPromoted(
+      await live.admitFromWaitlist(db, context.viewer, data.playerId),
+    ),
   )
 
 export const buyIn = createServerFn({ method: 'POST' })
@@ -147,7 +181,10 @@ export const controlClock = createServerFn({ method: 'POST' })
 export const finish = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
   .validator(idSchema)
-  .handler(({ context, data }) => live.finish(db, context.viewer, data.id))
+  .handler(async ({ context, data }) => {
+    await live.finish(db, context.viewer, data.id)
+    inBackground(announceResults(db, data.id))
+  })
 
 export const reopen = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
@@ -157,16 +194,26 @@ export const reopen = createServerFn({ method: 'POST' })
 export const drawSeats = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
   .validator(idSchema)
-  .handler(({ context, data }) => seating.draw(db, context.viewer, data.id))
+  .handler(async ({ context, data }) =>
+    tellSeated(context.viewer, await seating.draw(db, context.viewer, data.id)),
+  )
 
 export const movePlayer = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
   .validator(moveSchema)
-  .handler(({ context, data }) => seating.movePlayer(db, context.viewer, data))
+  .handler(async ({ context, data }) =>
+    tellSeated(
+      context.viewer,
+      await seating.movePlayer(db, context.viewer, data),
+    ),
+  )
 
 export const breakTable = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
   .validator(idSchema.extend({ table: z.number().int() }))
-  .handler(({ context, data }) =>
-    seating.breakTable(db, context.viewer, data.id, data.table),
+  .handler(async ({ context, data }) =>
+    tellSeated(
+      context.viewer,
+      await seating.breakTable(db, context.viewer, data.id, data.table),
+    ),
   )

@@ -34,6 +34,7 @@ it('counts the games a viewer may see, and matches guests by name', async () => 
     description: null,
     visibility: 'public',
     locationId: null,
+    discordWebhookUrl: null,
   })
   await play(host, id, 'public', ['Ana', 'Bo'])
   await play(host, id, 'private', ['bo', 'Secret'])

@@ -71,6 +71,8 @@ export const structures = pgTable(
 
 export const series = pgTable('series', {
   id: uuid('id').defaultRandom().primaryKey(),
+  /** Anyone with this can post in the channel: only organizers may see it. */
+  discordWebhookUrl: text('discord_webhook_url'),
   name: text('name').notNull(),
   description: text('description'),
   visibility: visibilityEnum('visibility').notNull().default('unlisted'),

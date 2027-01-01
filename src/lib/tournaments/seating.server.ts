@@ -38,7 +38,7 @@ async function seatPlayers(tx: Tx, moves: readonly Seated[]) {
   }
 }
 
-/** Draws a new seat for everyone in play. */
+/** Draws a new seat for everyone in play. Returns who got a seat. */
 export function draw(db: Db, viewer: Viewer, id: string) {
   return db.transaction(async (tx) => {
     const tournament = await lockManaged(tx, viewer, id)
@@ -48,13 +48,12 @@ export function draw(db: Db, viewer: Viewer, id: string) {
     if (playing.length < 2) {
       throw new AppError('Check in at least two players first')
     }
-    await seatPlayers(
-      tx,
-      drawSeats(
-        playing.map((player) => player.id),
-        tournament.seatsPerTable,
-      ),
+    const seats = drawSeats(
+      playing.map((player) => player.id),
+      tournament.seatsPerTable,
     )
+    await seatPlayers(tx, seats)
+    return { id, moved: seats.map((seat) => seat.playerId) }
   })
 }
 
@@ -79,10 +78,12 @@ export function movePlayer(
         player.seat === seat &&
         player.playerId !== playerId,
     )
-    await seatPlayers(tx, [
+    const moves = [
       { playerId, table, seat },
       ...(other ? [{ ...from, playerId: other.playerId }] : []),
-    ])
+    ]
+    await seatPlayers(tx, moves)
+    return { id: tournament.id, moved: moves.map((move) => move.playerId) }
   })
 }
 
@@ -97,5 +98,6 @@ export function breakTable(db: Db, viewer: Viewer, id: string, table: number) {
       throw new AppError('The tables changed in the meantime')
     }
     await seatPlayers(tx, advice.moves)
+    return { id, moved: advice.moves.map((move) => move.playerId) }
   })
 }

@@ -23,6 +23,8 @@ TanStack Start app on Bun, PostgreSQL and Drizzle. See README.md for commands.
 - Money is integer cents. Payouts always add up to the prize pool.
 - Throw `AppError` for something the person can fix. Any other error is logged
   and replaced by a general message (`src/start.ts`).
+- Notifications go out after the change is saved, through `inBackground`. They
+  never fail or delay a request, and private games never reach Discord.
 - `src/db/schema/auth.ts` is maintained by hand. Do not run the Better Auth
   generator over it.
 - `sileo` stays on 0.1.5: version 0.1.6 was published without the provenance of

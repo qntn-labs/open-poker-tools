@@ -50,5 +50,3 @@ export function calculateLeaderboard(results: readonly GameResult[]) {
     rank: sorted.findIndex((other) => other.points === row.points) + 1,
   }))
 }
-
-export type LeaderboardRow = ReturnType<typeof calculateLeaderboard>[number]

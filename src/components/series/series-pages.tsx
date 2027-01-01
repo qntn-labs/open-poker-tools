@@ -264,6 +264,7 @@ type SeriesInitial = {
   description: string | null
   visibility: Visibility
   locationId: string | null
+  discordWebhookUrl: string | null
 }
 
 function SeriesForm({
@@ -289,6 +290,7 @@ function SeriesForm({
           description: text('description'),
           visibility: text('visibility') as Visibility,
           locationId: text('locationId') || null,
+          discordWebhookUrl: text('discordWebhookUrl'),
         },
       })
       await router.navigate({ to: '/series/$id', params: { id: saved.id } })
@@ -338,6 +340,14 @@ function SeriesForm({
         maxLength={2000}
         defaultValue={initial.description ?? ''}
       />
+      <TextField
+        name="discordWebhookUrl"
+        label="Discord webhook"
+        placeholder="https://discord.com/api/webhooks/…"
+        hint="Posts new tournaments and results, with names, in a channel. In Discord: Channel settings, Integrations, Webhooks. Private tournaments are never posted."
+        autoComplete="off"
+        defaultValue={initial.discordWebhookUrl ?? ''}
+      />
       <Button type="submit" size="lg" className="sm:w-fit" disabled={pending}>
         {id ? 'Save changes' : 'Create series'}
       </Button>
@@ -357,6 +367,7 @@ export function NewSeriesPage() {
           description: null,
           visibility: 'unlisted',
           locationId: null,
+          discordWebhookUrl: null,
         }}
         locations={locations}
       />
@@ -373,7 +384,10 @@ export function EditSeriesPage() {
       <PageHeader title={`Edit ${page.series.name}`} />
       <SeriesForm
         id={page.series.id}
-        initial={page.series}
+        initial={{
+          ...page.series,
+          discordWebhookUrl: page.discordWebhookUrl,
+        }}
         locations={locations}
       />
       <div className="mt-12 max-w-2xl border-t border-rule pt-6">

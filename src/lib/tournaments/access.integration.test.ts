@@ -43,6 +43,7 @@ describe('a private tournament', () => {
       description: null,
       visibility: 'private',
       locationId: null,
+      discordWebhookUrl: null,
     })
     const id = await createGame(host, { visibility: 'private', seriesId })
     await manage.invite(db, host, id, player.username)
@@ -108,6 +109,7 @@ describe('only an organizer', () => {
       description: null,
       visibility: 'public',
       locationId: null,
+      discordWebhookUrl: null,
     })
     await seriesService.joinSeries(db, player, id)
     await expect(
@@ -131,6 +133,7 @@ it('an organizer can leave a series unless they are the last one', async () => {
     description: null,
     visibility: 'public',
     locationId: null,
+    discordWebhookUrl: null,
   })
   await expect(
     seriesService.removeSeriesMember(db, host, id, host.id),

@@ -273,10 +273,13 @@ export function reopen(db: Db, viewer: Viewer, id: string) {
 /** Moves a waiting player into the field, even past the player limit. */
 export function admitFromWaitlist(db: Db, viewer: Viewer, playerId: string) {
   return db.transaction(async (tx) => {
-    await lockManagedPlayer(tx, viewer, playerId)
+    const { tournament, player } = await lockManagedPlayer(tx, viewer, playerId)
+    if (player.status === 'registered')
+      return { id: tournament.id, promoted: [] }
     await tx
       .update(tournamentPlayers)
       .set({ status: 'registered' })
       .where(eq(tournamentPlayers.id, playerId))
+    return { id: tournament.id, promoted: player.userId ? [player.userId] : [] }
   })
 }

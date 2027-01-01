@@ -20,6 +20,9 @@ export const env = createEnv({
     DEV_EMAIL_OVERRIDE_TO: z.email().optional(),
     RESEND_API_KEY: requiredForResend,
     RESEND_WEBHOOK_SECRET: requiredForResend,
+    /** Both or neither: without them, push notifications are off. */
+    VAPID_PUBLIC_KEY: z.string().min(1).optional(),
+    VAPID_PRIVATE_KEY: z.string().min(1).optional(),
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,

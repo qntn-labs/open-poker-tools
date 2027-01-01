@@ -4,9 +4,11 @@ import type { FormEvent, ReactNode } from 'react'
 import { sileo } from 'sileo'
 import { ThemeToggle } from '#/components/app/theme-toggle'
 import { AvatarForm } from './avatar-form'
+import { PushSettings } from './push-settings'
 import { Button } from '#/components/ui/button'
 import { TextField } from '#/components/ui/field'
 import { Section } from '#/components/ui/section'
+import { turnOffPush } from '#/hooks/use-push'
 import { authClient } from '#/lib/auth/client'
 import { passwordSchema, usernameSchema } from '#/lib/auth/schemas'
 import { formText } from '#/lib/utils'
@@ -70,7 +72,7 @@ async function check(result: Promise<Result>) {
 
 export function ProfilePage() {
   const viewer = route.useRouteContext()
-  const { email } = route.useLoaderData()
+  const { email, pushKey } = route.useLoaderData()
   const router = useRouter()
 
   return (
@@ -158,6 +160,12 @@ export function ProfilePage() {
         </SettingForm>
       </Section>
 
+      {pushKey && (
+        <Section title="Notifications">
+          <PushSettings publicKey={pushKey} />
+        </Section>
+      )}
+
       <Section title="Theme">
         <ThemeToggle />
       </Section>
@@ -166,6 +174,8 @@ export function ProfilePage() {
         variant="outline"
         className="w-fit"
         onClick={async () => {
+          // Signing out matters more than a push service that is down.
+          await turnOffPush().catch(() => undefined)
           await authClient.signOut()
           await router.navigate({ to: '/' })
           await router.invalidate()

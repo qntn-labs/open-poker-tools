@@ -137,7 +137,7 @@ export function updateTournament(
           locationId: values.locationId,
         })
         .where(eq(tournaments.id, id))
-      return
+      return { id, promoted: [] }
     }
 
     // Fix the clock at where it is now, so new level lengths only affect what
@@ -153,7 +153,7 @@ export function updateTournament(
         clockRunningSince: reading.running ? now : null,
       })
       .where(eq(tournaments.id, id))
-    await promoteWaitlist(tx, id, values.maxPlayers)
+    return { id, promoted: await promoteWaitlist(tx, id, values.maxPlayers) }
   })
 }
 
@@ -177,7 +177,10 @@ async function countRegistered(tx: Tx, tournamentId: string) {
   return row?.total ?? 0
 }
 
-/** Gives free places to whoever has waited longest. */
+/**
+ * Gives free places to whoever has waited longest, and returns the accounts
+ * to tell about it.
+ */
 async function promoteWaitlist(
   tx: Tx,
   tournamentId: string,
@@ -186,9 +189,9 @@ async function promoteWaitlist(
   const free = maxPlayers
     ? maxPlayers - (await countRegistered(tx, tournamentId))
     : 1000
-  if (free <= 0) return
+  if (free <= 0) return []
   const next = await tx
-    .select({ id: tournamentPlayers.id })
+    .select({ id: tournamentPlayers.id, userId: tournamentPlayers.userId })
     .from(tournamentPlayers)
     .where(
       and(
@@ -198,7 +201,7 @@ async function promoteWaitlist(
     )
     .orderBy(asc(tournamentPlayers.createdAt))
     .limit(free)
-  if (next.length === 0) return
+  if (next.length === 0) return []
   await tx
     .update(tournamentPlayers)
     .set({ status: 'registered' })
@@ -208,6 +211,7 @@ async function promoteWaitlist(
         next.map((player) => player.id),
       ),
     )
+  return next.flatMap(({ userId }) => userId ?? [])
 }
 
 async function addPlayer(
@@ -255,7 +259,10 @@ async function removePlayer(
     throw new AppError('This player has bought in. Undo the buy-in first')
   }
   await tx.delete(tournamentPlayers).where(eq(tournamentPlayers.id, player.id))
-  await promoteWaitlist(tx, tournament.id, tournament.maxPlayers)
+  return {
+    id: tournament.id,
+    promoted: await promoteWaitlist(tx, tournament.id, tournament.maxPlayers),
+  }
 }
 
 export function register(db: Db, viewer: Viewer, id: string) {
@@ -288,7 +295,7 @@ export function unregister(db: Db, viewer: Viewer, id: string) {
         ),
       )
     if (!player) throw new AppError('You are not registered')
-    await removePlayer(tx, tournament, player)
+    return removePlayer(tx, tournament, player)
   })
 }
 
@@ -299,7 +306,7 @@ export function removePlayerAsOrganizer(
 ) {
   return db.transaction(async (tx) => {
     const { tournament, player } = await lockManagedPlayer(tx, viewer, playerId)
-    await removePlayer(tx, tournament, player)
+    return removePlayer(tx, tournament, player)
   })
 }
 
