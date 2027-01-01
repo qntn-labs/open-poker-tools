@@ -191,7 +191,7 @@ export const makeDeal = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
   .validator(dealSchema)
   .handler(async ({ context, data }) => {
-    await live.makeDeal(db, context.viewer, data.id, data.stacks)
+    await live.makeDeal(db, context.viewer, data)
     inBackground(announceResults(db, data.id))
   })
 

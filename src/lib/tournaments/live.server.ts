@@ -15,7 +15,7 @@ import type { Tournament } from './access.server'
 import { applyClockAction } from './clock'
 import type { ClockAction } from './clock'
 import { splitPrizes } from './payouts'
-import type { Stack } from './schemas'
+import type { Deal } from './schemas'
 import { toColumns } from './seating.server'
 import { findSeat } from './seating'
 import { clockState, lateRegOpen, loadField } from './view.server'
@@ -253,8 +253,7 @@ export function finish(db: Db, viewer: Viewer, id: string) {
 export function makeDeal(
   db: Db,
   viewer: Viewer,
-  id: string,
-  stacks: readonly Stack[],
+  { id, totalCents, stacks }: Deal,
 ) {
   return db.transaction(async (tx) => {
     const tournament = await lockManaged(tx, viewer, id)
@@ -277,8 +276,14 @@ export function makeDeal(
       throw new AppError('There is no prize money to split')
     }
     const agreed = [...counted.values()]
+    const left = payouts.slice(0, agreed.length)
+    if (left.reduce((sum, prize) => sum + prize, 0) !== totalCents) {
+      throw new AppError(
+        'The prizes changed in the meantime. Check the deal again',
+      )
+    }
     const prizes = splitPrizes(
-      payouts.slice(0, agreed.length),
+      left,
       agreed.map((stack) => stack.chips ?? 1),
     )
     await tx.insert(dealShares).values(

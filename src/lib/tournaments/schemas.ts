@@ -102,6 +102,8 @@ export const eliminateSchema = z.object({
 })
 export const dealSchema = z.object({
   id: z.uuid(),
+  /** What the organizer saw being split. */
+  totalCents: z.number().int().min(1),
   /** Everyone who is left. Without chips the split is even. */
   stacks: z
     .array(
@@ -124,7 +126,7 @@ export const dealSchema = z.object({
       { message: 'Count the chips of every player' },
     ),
 })
-export type Stack = z.infer<typeof dealSchema>['stacks'][number]
+export type Deal = z.infer<typeof dealSchema>
 export const moveSchema = z.object({
   playerId: z.uuid(),
   table: z.number().int().min(1).max(100),

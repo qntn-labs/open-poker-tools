@@ -42,6 +42,7 @@ export function DealButton({
         makeDeal({
           data: {
             id: tournament.id,
+            totalCents: total,
             stacks: playing.map(({ id }, index) => ({
               playerId: id,
               chips: byChips ? (stacks[index] ?? 0) : null,

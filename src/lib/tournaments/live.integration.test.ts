@@ -284,7 +284,7 @@ describe('a deal', () => {
       { playerId: game.p('Bo'), chips: 20_000 },
       { playerId: game.p('Cy'), chips: 10_000 },
     ]
-    await live.makeDeal(db, host, game.id, stacks)
+    await live.makeDeal(db, host, { id: game.id, totalCents: 7200, stacks })
 
     // 72 is left: 12 each, and 36 by chips.
     expect(await saved(game.id)).toEqual({
@@ -302,17 +302,21 @@ describe('a deal', () => {
     await live.reopen(db, host, game.id)
     expect(await saved(game.id)).toEqual({})
     expect((await game.read()).deal).toBeNull()
-    await live.makeDeal(db, host, game.id, stacks)
+    await live.makeDeal(db, host, { id: game.id, totalCents: 7200, stacks })
   })
 
   it('evenly shares first place and pays out every bounty', async () => {
     const game = await startGame({ bountyType: 'fixed', bountyCents: 500 })
     await live.eliminate(db, host, game.p('Di'), game.p('Ann'))
     await live.eliminate(db, host, game.p('Cy'), null)
-    await live.makeDeal(db, host, game.id, [
-      { playerId: game.p('Ann'), chips: null },
-      { playerId: game.p('Bo'), chips: null },
-    ])
+    await live.makeDeal(db, host, {
+      id: game.id,
+      totalCents: 6000,
+      stacks: [
+        { playerId: game.p('Ann'), chips: null },
+        { playerId: game.p('Bo'), chips: null },
+      ],
+    })
     // Nobody was credited with Cy, so that bounty is split.
     expect(await saved(game.id)).toMatchObject({
       Ann: { place: 1, prize: 3000, bounty: 1250 },
@@ -321,7 +325,7 @@ describe('a deal', () => {
     })
   })
 
-  it('is refused when it does not name exactly who is left', async () => {
+  it('is refused when the players or prizes are not what was agreed on', async () => {
     const game = await startGame()
     const stacks = ['Ann', 'Bo', 'Cy', 'Di'].map((name) => ({
       playerId: game.p(name),
@@ -329,11 +333,19 @@ describe('a deal', () => {
     }))
     await live.eliminate(db, host, game.p('Di'), null)
     for (const wrong of [stacks, stacks.slice(0, 2), stacks.slice(1)])
-      await expect(live.makeDeal(db, host, game.id, wrong)).rejects.toThrow(
-        'changed in the meantime',
-      )
+      await expect(
+        live.makeDeal(db, host, {
+          id: game.id,
+          totalCents: 8000,
+          stacks: wrong,
+        }),
+      ).rejects.toThrow('changed in the meantime')
+    const deal = { id: game.id, totalCents: 8000, stacks: stacks.slice(0, 3) }
     await expect(
-      live.makeDeal(db, await createUser('guest'), game.id, stacks.slice(0, 3)),
+      live.makeDeal(db, host, { ...deal, totalCents: 6000 }),
+    ).rejects.toThrow('prizes changed')
+    await expect(
+      live.makeDeal(db, await createUser('guest'), deal),
     ).rejects.toThrow()
     expect((await game.read()).tournament.status).toBe('running')
   })
