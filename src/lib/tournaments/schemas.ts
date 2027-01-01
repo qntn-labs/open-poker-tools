@@ -96,6 +96,10 @@ export const tournamentSchema = z
       path: ['bountyCents'],
     },
   )
+  .refine((value) => value.maxRebuys === 0 || value.lateRegLevels > 0, {
+    message: 'Rebuys need late sign-up of at least 1 level',
+    path: ['maxRebuys'],
+  })
   .refine((value) => value.maxRebuys === 0 || value.rebuyChips > 0, {
     message: 'Enter a number of chips',
     path: ['rebuyChips'],

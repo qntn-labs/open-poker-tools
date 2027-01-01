@@ -81,6 +81,11 @@ export function emptyForm(): TournamentForm {
 export function toForm(
   value: Omit<TournamentInput, 'startsAt'> & { startsAt: Date },
 ): TournamentForm {
+  // The same as the buy-in stays empty, so it follows when the buy-in changes.
+  const ownPrice = (cents: number) =>
+    cents === value.buyInCents ? '' : moneyInput(cents)
+  const ownChips = (chips: number) =>
+    chips === value.startingStack ? '' : String(chips)
   return {
     name: value.name,
     description: value.description ?? '',
@@ -97,11 +102,11 @@ export function toForm(
     lateRegLevels: String(value.lateRegLevels),
     maxReentries: String(value.maxReentries),
     maxRebuys: String(value.maxRebuys),
-    rebuyPrice: value.rebuyChips ? moneyInput(value.rebuyCents) : '',
-    rebuyChips: value.rebuyChips ? String(value.rebuyChips) : '',
+    rebuyPrice: value.rebuyChips ? ownPrice(value.rebuyCents) : '',
+    rebuyChips: value.rebuyChips ? ownChips(value.rebuyChips) : '',
     addOn: value.addOnChips ? 'once' : 'none',
-    addOnPrice: value.addOnChips ? moneyInput(value.addOnCents) : '',
-    addOnChips: value.addOnChips ? String(value.addOnChips) : '',
+    addOnPrice: value.addOnChips ? ownPrice(value.addOnCents) : '',
+    addOnChips: value.addOnChips ? ownChips(value.addOnChips) : '',
     maxPlayers: value.maxPlayers ? String(value.maxPlayers) : '',
     seatsPerTable: String(value.seatsPerTable),
     payouts: (value.payoutShares ?? []).map((share) => share / 100).join(', '),

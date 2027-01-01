@@ -17,13 +17,19 @@ it('gives rebuys and the add-on the price and chips of the buy-in', () => {
     addOnCents: 1250,
     addOnChips: 10_000,
   })
-  if (saved.data) {
-    expect(toForm(saved.data)).toMatchObject({
-      rebuyPrice: '20',
-      addOn: 'once',
-      addOnPrice: '12.50',
-    })
-  }
+  if (!saved.data) return
+  // Edited later, only the price that was typed in stays as it was.
+  const edited = toInput({
+    ...toForm(saved.data),
+    buyIn: '30',
+    startingStack: '5000',
+  })
+  expect(edited).toMatchObject({
+    rebuyCents: 3000,
+    rebuyChips: 5000,
+    addOnCents: 1250,
+    addOnChips: 5000,
+  })
 })
 
 it('forgets the prices when they are switched off', () => {
@@ -45,4 +51,12 @@ it('refuses to sell zero chips', () => {
   }).error?.issues.map((issue) => issue.path[0])
   expect(paths).toContain('addOnChips')
   expect(save({ maxRebuys: '1', rebuyChips: '0' }).success).toBe(false)
+})
+
+it('refuses rebuys that could never be used', () => {
+  const { error } = save({ maxRebuys: '1', lateRegLevels: '0' })
+  expect(error?.issues[0]).toMatchObject({
+    path: ['maxRebuys'],
+    message: 'Rebuys need late sign-up of at least 1 level',
+  })
 })

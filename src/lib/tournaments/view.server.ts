@@ -65,6 +65,7 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
       .select({
         id: chipPurchases.id,
         playerId: entries.playerId,
+        entryNumber: entries.number,
         kind: chipPurchases.kind,
         cents: chipPurchases.cents,
         chips: chipPurchases.chips,
@@ -115,7 +116,10 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
     const standing = standings.get(player.id)
     if (!standing) throw new Error('Every player has a standing')
     const bought = purchasesOf.get(player.id) ?? []
-    const last = bought.at(-1)
+    // Of this entry only: once they re-enter, undo takes back the re-entry.
+    const last = bought.findLast(
+      (purchase) => purchase.entryNumber === standing.entries,
+    )
     return {
       id: player.id,
       userId: player.userId,

@@ -338,6 +338,24 @@ describe('rebuys and add-ons', () => {
     expect((await game.read()).poolCents).toBe(8000)
   })
 
+  it('after a re-entry, undo takes back the re-entry and keeps the rebuy', async () => {
+    const game = await startGame(offer)
+    const ann = game.p('Ann')
+    const player = async () =>
+      (await game.read()).players?.find((other) => other.id === ann)
+    await live.buyChips(db, host, ann, 'rebuy', 0)
+    const rebuy = (await player())?.lastPurchase?.id ?? 0
+    await live.eliminate(db, host, ann, null)
+    await live.buyIn(db, host, ann)
+    expect(await player()).toMatchObject({ rebuys: 1, lastPurchase: null })
+    await expect(live.undoBuyChips(db, host, ann, rebuy)).rejects.toThrow(
+      'in the meantime',
+    )
+    await live.undoBuyIn(db, host, ann)
+    expect((await game.read()).poolCents).toBe(9000)
+    expect((await player())?.lastPurchase?.id).toBe(rebuy)
+  })
+
   it('a new price leaves earlier rebuys as they were paid', async () => {
     const game = await startGame(offer)
     await live.buyChips(db, host, game.p('Ann'), 'rebuy', 0)
