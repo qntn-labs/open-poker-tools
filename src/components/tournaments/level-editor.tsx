@@ -1,5 +1,7 @@
-import { Coffee, Plus, Trash2 } from 'lucide-react'
+import { Coffee, Ellipsis, Plus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { Button } from '#/components/ui/button'
+import { Dialog } from '#/components/ui/dialog'
 import type { Level } from '#/lib/tournaments/levels'
 import { levelNumber } from '#/lib/tournaments/levels'
 
@@ -42,6 +44,19 @@ export function LevelEditor({
   const replace = (index: number, level: Level) =>
     onChange(levels.map((old, i) => (i === index ? level : old)))
   const last = levels.findLast((level) => level.kind === 'blinds')
+  const [editing, setEditing] = useState<number | null>(null)
+  const nameOf = (index: number) => {
+    const number = levelNumber(levels, index)
+    return levels[index]?.kind === 'break'
+      ? `break after level ${number}`
+      : `level ${number}`
+  }
+  const change = (next: Level[]) => {
+    setEditing(null)
+    onChange(next)
+  }
+  const insert = (index: number, level: Level) =>
+    change(levels.toSpliced(index, 0, level))
 
   return (
     <div className="grid gap-2">
@@ -59,10 +74,7 @@ export function LevelEditor({
       <ol className="grid gap-1.5">
         {levels.map((level, index) => {
           const number = levelNumber(levels, index)
-          const name =
-            level.kind === 'break'
-              ? `break after level ${number}`
-              : `level ${number}`
+          const name = nameOf(index)
           return (
             // Rows have no identity of their own, only their place in the list.
             // oxlint-disable-next-line react/no-array-index-key
@@ -104,11 +116,11 @@ export function LevelEditor({
               />
               <button
                 type="button"
-                aria-label={`Remove ${name}`}
-                className="grid h-10 place-items-center rounded-lg text-muted-foreground hover:bg-danger-soft hover:text-danger"
-                onClick={() => onChange(levels.filter((_, i) => i !== index))}
+                aria-label={`Add after or remove ${name}`}
+                className="grid h-10 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                onClick={() => setEditing(index)}
               >
-                <Trash2 className="size-4" />
+                <Ellipsis className="size-4" />
               </button>
             </li>
           )
@@ -142,6 +154,46 @@ export function LevelEditor({
           <Plus /> Break
         </Button>
       </div>
+
+      <Dialog
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        title={`After ${editing === null ? '' : nameOf(editing)}`}
+        description="A new level starts as a copy of the one before it."
+      >
+        {editing !== null && (
+          <div className="grid gap-2">
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => {
+                const copy = levels
+                  .slice(0, editing + 1)
+                  .findLast((level) => level.kind === 'blinds')
+                if (copy) insert(editing + 1, { ...copy })
+              }}
+            >
+              <Plus /> Add a level here
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() =>
+                insert(editing + 1, { kind: 'break', minutes: 10 })
+              }
+            >
+              <Coffee /> Add a break here
+            </Button>
+            <Button
+              variant="danger"
+              size="lg"
+              onClick={() => change(levels.toSpliced(editing, 1))}
+            >
+              <Trash2 /> Remove {nameOf(editing)}
+            </Button>
+          </div>
+        )}
+      </Dialog>
     </div>
   )
 }

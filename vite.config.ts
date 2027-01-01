@@ -9,7 +9,21 @@ export default defineConfig({
   plugins: [
     tailwindcss(),
     tanstackStart(),
-    nitro({ compressPublicAssets: { brotli: true, gzip: true } }),
+    nitro({
+      compressPublicAssets: { brotli: true, gzip: true },
+      routeRules: {
+        '/**': {
+          headers: {
+            'content-security-policy':
+              "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+            'referrer-policy': 'strict-origin-when-cross-origin',
+            'strict-transport-security': 'max-age=31536000',
+            'x-content-type-options': 'nosniff',
+            'x-frame-options': 'DENY',
+          },
+        },
+      },
+    }),
     viteReact(),
   ],
 })

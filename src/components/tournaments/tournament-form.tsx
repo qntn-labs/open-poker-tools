@@ -8,7 +8,7 @@ import { errorMessage } from '#/lib/errors'
 import { currencySymbol } from '#/lib/format'
 import { FIELD_OF, toInput } from '#/lib/tournaments/form'
 import type { TournamentForm as Values } from '#/lib/tournaments/form'
-import { levelNumber, PRESETS } from '#/lib/tournaments/levels'
+import { isSameLevel, levelNumber, PRESETS } from '#/lib/tournaments/levels'
 import type { Level } from '#/lib/tournaments/levels'
 import type { Visibility } from '#/lib/tournaments/permissions'
 import { CURRENCIES, tournamentSchema } from '#/lib/tournaments/schemas'
@@ -140,7 +140,8 @@ export function TournamentForm({
     })),
   ]
   const sameLevels = (levels: Level[]) =>
-    JSON.stringify(levels) === JSON.stringify(values.levels)
+    levels.length === values.levels.length &&
+    levels.every((level, index) => isSameLevel(level, values.levels[index]))
 
   return (
     <form

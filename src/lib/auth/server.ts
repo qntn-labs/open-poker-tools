@@ -7,8 +7,9 @@ import { tanstackStartCookies } from 'better-auth/tanstack-start'
 import { db } from '#/db'
 import * as authSchema from '#/db/schema/auth'
 import { env } from '#/env'
-import { leaveGamesAsGuest } from '#/lib/account/delete-account.server'
+import { leaveEverything } from '#/lib/account/delete-account.server'
 import { sendAccountEmail } from '#/lib/email/account-emails.server'
+import { AppError } from '#/lib/errors'
 import { usernameSchema } from './schemas'
 
 export const auth = betterAuth({
@@ -37,7 +38,6 @@ export const auth = betterAuth({
     },
     deleteUser: {
       enabled: true,
-      beforeDelete: ({ id }) => leaveGamesAsGuest(db, id),
     },
   },
   rateLimit: {
@@ -68,6 +68,17 @@ export const auth = betterAuth({
         // Pictures only come from lib/account/avatars: an address of someone's
         // own choosing would let them log everyone who sees it.
         before: async (changes) => ({ data: { ...changes, image: undefined } }),
+      },
+      delete: {
+        // Here and not in deleteUser, so it also covers an admin doing it.
+        before: async ({ id }) => {
+          try {
+            await leaveEverything(db, id)
+          } catch (error) {
+            if (!(error instanceof AppError)) throw error
+            throw new APIError('BAD_REQUEST', { message: error.message })
+          }
+        },
       },
     },
   },

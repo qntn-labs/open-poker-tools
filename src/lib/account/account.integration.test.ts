@@ -1,9 +1,11 @@
 import { eq } from 'drizzle-orm'
 import { expect, it } from 'vitest'
 import { db } from '#/db'
-import { avatars, tournamentPlayers, user } from '#/db/schema'
+import { avatars, series, tournamentPlayers, user } from '#/db/schema'
 import { auth } from '#/lib/auth/server'
+import { createSeries, joinSeries } from '#/lib/series/series.server'
 import { createGame, createUser } from '#/test/fixtures'
+import { leaveEverything } from './delete-account.server'
 import { avatarResponse, removeAvatar, saveAvatar } from './avatars.server'
 
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
@@ -62,4 +64,30 @@ it('ignores a picture address, and keeps the seats of a deleted account', async 
     .from(tournamentPlayers)
     .where(eq(tournamentPlayers.tournamentId, id))
   expect(seats).toMatchObject([{ userId: null, guestName: 'Deleted player' }])
+})
+
+it('keeps an account that is the only organizer of something in use', async () => {
+  const values = {
+    name: 'League',
+    description: null,
+    visibility: 'unlisted' as const,
+    locationId: null,
+    discordWebhookUrl: null,
+  }
+  const host = await createUser('host')
+  const friend = await createUser('friend')
+  const shared = await createSeries(db, host, values)
+  await joinSeries(db, friend, shared.id)
+  await expect(leaveEverything(db, host.id)).rejects.toThrow('only organizer')
+
+  const alone = await createUser('alone')
+  const own = await createSeries(db, alone, values)
+  await leaveEverything(db, alone.id)
+  expect(await db.$count(series, eq(series.id, own.id))).toBe(0)
+
+  const runner = await createUser('runner')
+  await createGame(runner)
+  await expect(leaveEverything(db, runner.id)).rejects.toThrow(
+    'only organizer of Friday game',
+  )
 })

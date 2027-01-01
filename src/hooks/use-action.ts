@@ -1,7 +1,7 @@
 import { useRouter } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { sileo } from 'sileo'
-import { errorMessage } from '#/lib/errors'
+import { errorMessage, isConnectionError } from '#/lib/errors'
 
 /**
  * Runs a server call from a button: ignores a second tap while it is busy,
@@ -16,16 +16,19 @@ export function useAction() {
     if (busy.current) return undefined
     busy.current = true
     setPending(true)
+    let reload = true
     try {
       const result = await call()
       if (done) sileo.success({ title: done })
       return { result }
     } catch (error) {
+      // Without a connection this would swap the page for an error.
+      reload = !isConnectionError(error)
       sileo.error({ title: errorMessage(error) })
       return undefined
     } finally {
       // Also after a failure: it often means someone else changed the page.
-      await router.invalidate()
+      if (reload) await router.invalidate()
       busy.current = false
       setPending(false)
     }

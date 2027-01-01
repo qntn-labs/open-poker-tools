@@ -22,6 +22,17 @@ describe('payouts', () => {
     }
   })
 
+  it('shares out the places that nobody can take', () => {
+    expect(calculatePayouts(4000, [5000, 3000, 2000], 2)).toEqual([2500, 1500])
+  })
+
+  it('gives every paid place something, however small the buy-in', () => {
+    const prizes = calculatePayouts(10_000, defaultPayoutShares(100))
+    expect(prizes).toHaveLength(15)
+    expect(Math.min(...prizes)).toBeGreaterThan(0)
+    expect(sum(prizes)).toBe(10_000)
+  })
+
   it('pays nothing for a free game', () => {
     expect(calculatePayouts(0, defaultPayoutShares(9))).toEqual([])
   })

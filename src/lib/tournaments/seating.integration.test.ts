@@ -50,8 +50,8 @@ it('seats late players, breaks a table and restores a seat on undo', async () =>
   expect((await read()).seatingAdvice).toBeNull()
 
   // The seat of the player who comes back is taken, so they get another.
-  const { lastEliminationId } = await read()
-  await live.undoElimination(db, host, id, lastEliminationId ?? 0)
+  const { lastOut } = await read()
+  await live.undoElimination(db, host, id, lastOut?.eliminationId ?? 0)
   const after = await read()
   expect(after.seats).toHaveLength(7)
 
