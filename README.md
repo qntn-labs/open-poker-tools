@@ -13,6 +13,8 @@ TV, knockouts, bounties and payouts. Plus an equity calculator.
 - **Payouts**: follow the number of entries, or your own percentages. The last
   players can make a deal, and split the prizes by chips or evenly.
 - **Clubs** with members, roles, an invite link, seasons and rankings; saved places and saved blind structures.
+- **Results**: your own games, wins and money over time, and a page for each
+  player in a club.
 - **Seating**: draws seats, and says when to balance or break a table.
 - **Notifications** on phones, by email and in
   Discord: new games, reminders, changes and sign-ups.

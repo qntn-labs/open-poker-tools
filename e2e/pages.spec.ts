@@ -211,6 +211,12 @@ test('clubs, places and structures can be saved and reused', async ({
     .getAttribute('href')
   await page.getByRole('link', { name: 'All time' }).click()
   await expect(page).toHaveURL(/period=all/)
+  // A name in the ranking opens what that person did in the club.
+  await page.getByRole('link', { name: 'Ana 1 game' }).click()
+  await expect(page.getByRole('heading', { name: 'Ana' })).toBeVisible()
+  await expect(page.getByText('1st of 2', { exact: true })).toBeVisible()
+  await expectNoSidewaysScroll(page)
+  await shot(page, 'club-player')
   // An old link to a series opens its season.
   const id = new URL(season ?? '', club).searchParams.get('period')
   await page.goto(`/series/${id}`)

@@ -179,6 +179,10 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
   await friend.reload()
   await expect(friend.getByRole('heading', { name: 'Results' })).toBeVisible()
   await shot(friend, 'results')
+  await friend.goto('/results')
+  await ready(friend)
+  await expect(friend.getByText('paid in')).toBeVisible()
+  await expectNoSidewaysScroll(friend)
   await expectNoSidewaysScroll(friend)
 })
 

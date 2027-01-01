@@ -37,6 +37,13 @@ export const getClubPage = createServerFn({ method: 'GET' })
     service.getClubPage(db, context.viewer, id, options),
   )
 
+export const getClubPlayer = createServerFn({ method: 'GET' })
+  .middleware([requireViewer])
+  .validator(idSchema.extend({ key: z.string().min(1).max(200) }))
+  .handler(({ context, data }) =>
+    service.getClubPlayer(db, context.viewer, data.id, data.key),
+  )
+
 export const getSeasonClub = createServerFn({ method: 'GET' })
   .middleware([withViewer])
   .validator(idSchema)
