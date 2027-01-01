@@ -183,8 +183,10 @@ export function TvClock() {
 
       {facts.length > 0 && (
         <dl className="flex flex-wrap justify-between gap-x-[4vmin] gap-y-3 border-t border-rule pt-[3.5vmin]">
-          {facts.map(([term, value]) => (
-            <div key={term}>
+          {facts.map(([term, value], index) => (
+            // After a deal, several prizes can be for the same place.
+            // oxlint-disable-next-line react/no-array-index-key
+            <div key={index}>
               <dt className="text-[max(0.9rem,3vmin)] text-muted-foreground">
                 {term}
               </dt>

@@ -254,9 +254,33 @@ test('the last players make a deal by chips', async ({ browser }) => {
   await expect(host.getByText('Made a deal')).toBeVisible()
   await shot(host, 'deal-done')
 
+  const code = await host.locator('a[href^="/tv/"]').innerText()
   await host.getByRole('link', { name: 'Late night' }).click()
   await expect(host.getByText('made a deal and split')).toBeVisible()
   await host.getByText('made a deal and split').scrollIntoViewIfNeeded()
   await expectNoSidewaysScroll(host)
   await shot(host, 'deal-page')
+
+  // An even deal shares first place, and the TV forgets it on reopening.
+  await host.goBack()
+  const tv = await newPerson(browser, {
+    viewport: { width: 1920, height: 1080 },
+  })
+  await tv.goto(`/tv/${code.trim()}`)
+  await ready(tv)
+  const reopen = async () => {
+    await host.getByRole('button', { name: 'Reopen' }).click()
+    await host
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Reopen' })
+      .click()
+  }
+  await reopen()
+  await host.getByRole('button', { name: 'Make a deal' }).click()
+  await host.getByRole('button', { name: 'Evenly' }).click()
+  await save.click()
+  await expect(tv.getByText('1st', { exact: true })).toHaveCount(3)
+  await reopen()
+  await expect(tv.getByText('Game over')).toBeHidden()
+  await expect(tv.getByText('1st', { exact: true })).toHaveCount(1)
 })
