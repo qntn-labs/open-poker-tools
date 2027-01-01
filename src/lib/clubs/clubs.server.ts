@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { and, asc, count, desc, eq, inArray } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, ne } from 'drizzle-orm'
 import type { Db, Tx } from '#/db'
 import {
   clubGuests,
@@ -284,6 +284,75 @@ export async function getClubPage(
       : [],
     games: counts.filter((game) => game.status !== 'finished'),
     played: counts.filter((game) => game.status === 'finished'),
+  }
+}
+
+/** One person in the rankings of a club, by the key they have there. */
+export async function getClubPlayer(
+  db: Db,
+  viewer: Viewer,
+  id: string,
+  key: string,
+) {
+  const { club, role, manage } = await loadVisible(db, viewer, id)
+  const [allSeasons, games] =
+    role || manage
+      ? await Promise.all([
+          db
+            .select()
+            .from(seasons)
+            .where(eq(seasons.clubId, id))
+            .orderBy(desc(seasons.createdAt)),
+          db
+            .select({
+              id: tournaments.id,
+              name: tournaments.name,
+              startsAt: tournaments.startsAt,
+              timeZone: tournaments.timeZone,
+              seasonId: tournaments.seasonId,
+              currency: tournaments.currency,
+            })
+            .from(tournaments)
+            .where(
+              and(
+                eq(tournaments.clubId, id),
+                eq(tournaments.status, 'finished'),
+                ne(tournaments.visibility, 'private'),
+              ),
+            )
+            .orderBy(desc(tournaments.startsAt)),
+        ])
+      : [[], []]
+  const rows = await loadResults(db, games)
+  const mine = rows.filter((row) => row.personKey === key)
+  const rankings = listPeriods(allSeasons, games).flatMap((period) => {
+    const board = rank(
+      rows,
+      games.filter((game) => isInPeriod(game, period)),
+      allSeasons.find((season) => season.id === period.key)?.scoring,
+    )
+    const row = board?.rows.find((one) => one.key === key)
+    return board && row
+      ? [{ ...row, ...period, players: board.rows.length }]
+      : []
+  })
+  const totals = rankings.find((row) => row.key === 'all')
+  if (!totals) throw new AppError('Player not found', 'missing')
+  return {
+    club: { id, name: club.name },
+    name: totals.name,
+    totals,
+    rankings,
+    games: games.flatMap(({ name, startsAt, currency, ...game }) => {
+      const result = mine.find((row) => row.tournamentId === game.id)
+      if (!result) return []
+      const field = rows.filter((row) => row.tournamentId === game.id)
+      const { place, wonCents } = result
+      const players = field.length
+      return [
+        { id: game.id, name, startsAt, currency, place, players, wonCents },
+      ]
+    }),
   }
 }
 

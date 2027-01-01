@@ -85,7 +85,7 @@ function Dashboard({
         </div>
         <div className="grid grid-cols-1 gap-9">
           {played.length > 0 && (
-            <Section title="Latest results" aside={<All to="/tournaments" />}>
+            <Section title="Latest results" aside={<All to="/results" />}>
               <Results rows={played} />
             </Section>
           )}
@@ -124,7 +124,7 @@ function Dashboard({
 const rowClass =
   '-mx-3 flex min-h-14 items-center justify-between gap-4 rounded-[10px] px-3 py-2.5 hover:bg-muted'
 
-function All({ to }: { to: '/tournaments' | '/clubs' }) {
+function All({ to }: { to: '/results' | '/clubs' }) {
   return (
     <Link to={to} className="font-medium underline underline-offset-4">
       See all

@@ -188,7 +188,12 @@ function Ranking({ page }: { page: Page }) {
       ))}
     </nav>
   )
-  if (leaderboard) return <Leaderboard board={leaderboard}>{chips}</Leaderboard>
+  if (leaderboard)
+    return (
+      <Leaderboard clubId={page.club.id} board={leaderboard}>
+        {chips}
+      </Leaderboard>
+    )
   if (!role && !can.manage) {
     return (
       <Section title="Leaderboard">

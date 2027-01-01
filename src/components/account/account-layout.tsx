@@ -26,6 +26,12 @@ export function AccountLayout() {
             {label}
           </Link>
         ))}
+        <Link
+          to="/results"
+          className="px-3 py-2 font-medium whitespace-nowrap text-muted-foreground -outline-offset-4"
+        >
+          Results
+        </Link>
         {viewer?.isAdmin && (
           <Link
             to="/admin/users"

@@ -42,6 +42,7 @@ const OWN = [
   'getTournaments',
   'getManagedClubs',
   'subscribePush',
+  'getMyResults',
   'getMutedAlerts',
   'setAlert',
 ]
@@ -262,6 +263,7 @@ const ownerOnly = (by: Viewer, to: World) => ({
   register: () => manage.register(db, by, to.id),
   declineGame: () => manage.decline(db, by, to.id),
   unregister: () => manage.unregister(db, by, to.id),
+  getClubPlayer: () => clubs.getClubPlayer(db, by, to.clubId, to.host.id),
   joinClub: () => clubs.joinClub(db, by, to.clubId),
   saveLocation: () => library.saveLocation(db, by, to.locationId, place),
   saveStructure: () =>

@@ -15,6 +15,7 @@ import { Route as AppAccountRouteRouteImport } from './routes/_app/account/route
 import { Route as AppEquityRouteImport } from './routes/_app/equity'
 import { Route as AppForgotPasswordRouteImport } from './routes/_app/forgot-password'
 import { Route as AppResetPasswordRouteImport } from './routes/_app/reset-password'
+import { Route as AppResultsRouteImport } from './routes/_app/results'
 import { Route as AppSignInRouteImport } from './routes/_app/sign-in'
 import { Route as AppSignUpRouteImport } from './routes/_app/sign-up'
 import { Route as AppTvRouteImport } from './routes/_app/tv'
@@ -40,6 +41,7 @@ import { Route as AppClubsIdEditRouteImport } from './routes/_app/clubs/$id/edit
 import { Route as AppTournamentsIdIndexRouteImport } from './routes/_app/tournaments/$id/index'
 import { Route as AppTournamentsIdEditRouteImport } from './routes/_app/tournaments/$id/edit'
 import { Route as AppTournamentsIdRunRouteImport } from './routes/_app/tournaments/$id/run'
+import { Route as AppClubsIdPlayersKeyRouteImport } from './routes/_app/clubs/$id/players/$key'
 
 const AppRouteRoute = AppRouteRouteImport.update({
   id: '/_app',
@@ -68,6 +70,11 @@ const AppForgotPasswordRoute = AppForgotPasswordRouteImport.update({
 const AppResetPasswordRoute = AppResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppResultsRoute = AppResultsRouteImport.update({
+  id: '/results',
+  path: '/results',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppSignInRoute = AppSignInRouteImport.update({
@@ -195,6 +202,11 @@ const AppTournamentsIdRunRoute = AppTournamentsIdRunRouteImport.update({
   path: '/tournaments/$id/run',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppClubsIdPlayersKeyRoute = AppClubsIdPlayersKeyRouteImport.update({
+  id: '/clubs/$id/players/$key',
+  path: '/clubs/$id/players/$key',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -202,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/equity': typeof AppEquityRoute
   '/forgot-password': typeof AppForgotPasswordRoute
   '/reset-password': typeof AppResetPasswordRoute
+  '/results': typeof AppResultsRoute
   '/sign-in': typeof AppSignInRoute
   '/sign-up': typeof AppSignUpRoute
   '/tv': typeof AppTvRoute
@@ -227,11 +240,13 @@ export interface FileRoutesByFullPath {
   '/tournaments/$id/run': typeof AppTournamentsIdRunRoute
   '/clubs/$id/': typeof AppClubsIdIndexRoute
   '/tournaments/$id/': typeof AppTournamentsIdIndexRoute
+  '/clubs/$id/players/$key': typeof AppClubsIdPlayersKeyRoute
 }
 export interface FileRoutesByTo {
   '/equity': typeof AppEquityRoute
   '/forgot-password': typeof AppForgotPasswordRoute
   '/reset-password': typeof AppResetPasswordRoute
+  '/results': typeof AppResultsRoute
   '/sign-in': typeof AppSignInRoute
   '/sign-up': typeof AppSignUpRoute
   '/tv': typeof AppTvRoute
@@ -258,6 +273,7 @@ export interface FileRoutesByTo {
   '/tournaments/$id/run': typeof AppTournamentsIdRunRoute
   '/clubs/$id': typeof AppClubsIdIndexRoute
   '/tournaments/$id': typeof AppTournamentsIdIndexRoute
+  '/clubs/$id/players/$key': typeof AppClubsIdPlayersKeyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -266,6 +282,7 @@ export interface FileRoutesById {
   '/_app/equity': typeof AppEquityRoute
   '/_app/forgot-password': typeof AppForgotPasswordRoute
   '/_app/reset-password': typeof AppResetPasswordRoute
+  '/_app/results': typeof AppResultsRoute
   '/_app/sign-in': typeof AppSignInRoute
   '/_app/sign-up': typeof AppSignUpRoute
   '/_app/tv': typeof AppTvRoute
@@ -292,6 +309,7 @@ export interface FileRoutesById {
   '/_app/tournaments/$id/run': typeof AppTournamentsIdRunRoute
   '/_app/clubs/$id/': typeof AppClubsIdIndexRoute
   '/_app/tournaments/$id/': typeof AppTournamentsIdIndexRoute
+  '/_app/clubs/$id/players/$key': typeof AppClubsIdPlayersKeyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -301,6 +319,7 @@ export interface FileRouteTypes {
     | '/equity'
     | '/forgot-password'
     | '/reset-password'
+    | '/results'
     | '/sign-in'
     | '/sign-up'
     | '/tv'
@@ -326,11 +345,13 @@ export interface FileRouteTypes {
     | '/tournaments/$id/run'
     | '/clubs/$id/'
     | '/tournaments/$id/'
+    | '/clubs/$id/players/$key'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/equity'
     | '/forgot-password'
     | '/reset-password'
+    | '/results'
     | '/sign-in'
     | '/sign-up'
     | '/tv'
@@ -357,6 +378,7 @@ export interface FileRouteTypes {
     | '/tournaments/$id/run'
     | '/clubs/$id'
     | '/tournaments/$id'
+    | '/clubs/$id/players/$key'
   id:
     | '__root__'
     | '/_app'
@@ -364,6 +386,7 @@ export interface FileRouteTypes {
     | '/_app/equity'
     | '/_app/forgot-password'
     | '/_app/reset-password'
+    | '/_app/results'
     | '/_app/sign-in'
     | '/_app/sign-up'
     | '/_app/tv'
@@ -390,6 +413,7 @@ export interface FileRouteTypes {
     | '/_app/tournaments/$id/run'
     | '/_app/clubs/$id/'
     | '/_app/tournaments/$id/'
+    | '/_app/clubs/$id/players/$key'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -443,6 +467,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof AppResetPasswordRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/results': {
+      id: '/_app/results'
+      path: '/results'
+      fullPath: '/results'
+      preLoaderRoute: typeof AppResultsRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/sign-in': {
@@ -620,6 +651,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTournamentsIdRunRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/clubs/$id/players/$key': {
+      id: '/_app/clubs/$id/players/$key'
+      path: '/clubs/$id/players/$key'
+      fullPath: '/clubs/$id/players/$key'
+      preLoaderRoute: typeof AppClubsIdPlayersKeyRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
   }
 }
 
@@ -644,6 +682,7 @@ interface AppRouteRouteChildren {
   AppEquityRoute: typeof AppEquityRoute
   AppForgotPasswordRoute: typeof AppForgotPasswordRoute
   AppResetPasswordRoute: typeof AppResetPasswordRoute
+  AppResultsRoute: typeof AppResultsRoute
   AppSignInRoute: typeof AppSignInRoute
   AppSignUpRoute: typeof AppSignUpRoute
   AppTvRoute: typeof AppTvRoute
@@ -662,6 +701,7 @@ interface AppRouteRouteChildren {
   AppTournamentsIdRunRoute: typeof AppTournamentsIdRunRoute
   AppClubsIdIndexRoute: typeof AppClubsIdIndexRoute
   AppTournamentsIdIndexRoute: typeof AppTournamentsIdIndexRoute
+  AppClubsIdPlayersKeyRoute: typeof AppClubsIdPlayersKeyRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
@@ -669,6 +709,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppEquityRoute: AppEquityRoute,
   AppForgotPasswordRoute: AppForgotPasswordRoute,
   AppResetPasswordRoute: AppResetPasswordRoute,
+  AppResultsRoute: AppResultsRoute,
   AppSignInRoute: AppSignInRoute,
   AppSignUpRoute: AppSignUpRoute,
   AppTvRoute: AppTvRoute,
@@ -687,6 +728,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppTournamentsIdRunRoute: AppTournamentsIdRunRoute,
   AppClubsIdIndexRoute: AppClubsIdIndexRoute,
   AppTournamentsIdIndexRoute: AppTournamentsIdIndexRoute,
+  AppClubsIdPlayersKeyRoute: AppClubsIdPlayersKeyRoute,
 }
 
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
