@@ -48,9 +48,16 @@ export function TournamentPage() {
   )
   const { tournament, counts, payouts, can } = page
   const live = tournament.status === 'running'
-  const winners = Object.fromEntries(
-    (page.players ?? []).flatMap((p) => (p.place ? [[p.place, p.name]] : [])),
-  )
+  const winners: string[] = []
+  for (const { place, name } of (page.players ?? []).toSorted(
+    (a, b) => b.prizeCents - a.prizeCents,
+  )) {
+    if (!place) continue
+    // Players can share a place after a deal: the next one has the next prize.
+    let index = place - 1
+    while (winners[index] !== undefined) index += 1
+    winners[index] = name
+  }
 
   return (
     <div className="grid grid-cols-1 gap-9 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
@@ -136,9 +143,16 @@ export function TournamentPage() {
             `${formatMoney(page.poolCents, tournament.currency)} in total`
           }
         >
+          {page.deal && (
+            <p className="mb-2 text-muted-foreground">
+              The last {page.deal.places.length} players made a deal and split
+              their prizes {page.deal.byChips ? 'by chips' : 'evenly'}.
+            </p>
+          )}
           {payouts.length > 0 ? (
             <PayoutTable
               payouts={payouts}
+              places={page.deal?.places}
               currency={tournament.currency}
               winners={winners}
             />

@@ -55,3 +55,48 @@ export function calculatePayouts(
   const others = exact.slice(1).map((prize) => Math.floor(prize / unit) * unit)
   return [poolCents - others.reduce((sum, prize) => sum + prize, 0), ...others]
 }
+
+/**
+ * Splits the prizes of the players who are left, for a deal. Everyone is sure
+ * of the lowest of those prizes and the rest goes by chips, but nobody gets
+ * more than first prize. Equal stacks therefore make an even split. In the
+ * order of `stacks`, and always as much as the prizes together.
+ */
+export function splitPrizes(prizes: number[], stacks: number[]): number[] {
+  const total = prizes.reduce((sum, prize) => sum + prize, 0)
+  const highest = Math.max(0, ...prizes)
+  // With more players than paid places, someone would have left with nothing.
+  const lowest = prizes.length < stacks.length ? 0 : Math.min(...prizes)
+  // The largest coin that pays every prize exactly and is small next to a share.
+  const unit =
+    [100, 10].find(
+      (coin) =>
+        total >= coin * 10 * stacks.length &&
+        prizes.every((prize) => prize % coin === 0),
+    ) ?? 1
+
+  let chips = stacks.reduce((sum, stack) => sum + stack, 0)
+  let rest = total - lowest * stacks.length
+  const split = stacks
+    .map((stack, index) => ({ stack, index }))
+    // From the largest stack down, so what is over the limit goes to the others.
+    .toSorted((a, b) => b.stack - a.stack)
+    .map(({ stack, index }) => {
+      const more = Math.min(highest - lowest, (rest * stack) / chips)
+      chips -= stack
+      rest -= more
+      // Equal stacks must come out equal, whatever the divisions lost.
+      const exact = Math.round((lowest + more) * 10_000) / 10_000
+      const cents = Math.floor(exact / unit) * unit
+      return { index, cents, short: exact - cents }
+    })
+
+  // Rounding down leaves a few coins, for whoever lost the most to it.
+  let left = total - split.reduce((sum, share) => sum + share.cents, 0)
+  for (const share of split.toSorted((a, b) => b.short - a.short)) {
+    const coin = Math.min(unit, left)
+    share.cents += coin
+    left -= coin
+  }
+  return split.toSorted((a, b) => a.index - b.index).map(({ cents }) => cents)
+}

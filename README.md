@@ -10,7 +10,8 @@ TV, knockouts, bounties and payouts. Plus an equity calculator.
   no account.
 - **Clock**: runs on the server, so every phone and TV shows the same time. Open
   `/tv` on any screen and type the tournament's code. No account needed.
-- **Payouts**: follow the number of entries, or your own percentages.
+- **Payouts**: follow the number of entries, or your own percentages. The last
+  players can make a deal, and split the prizes by chips or evenly.
 - **Series**, saved places and saved blind structures.
 - **Seating**: draws seats, and says when to balance or break a table.
 - **Leaderboards** per series, and **notifications** on phones and in Discord.

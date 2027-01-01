@@ -39,6 +39,7 @@ import {
 } from '#/lib/tournaments/tournaments.functions'
 import type { FieldPlayer, TournamentPage } from '#/lib/tournaments/view.server'
 import { cn } from '#/lib/utils'
+import { DealButton } from './deal'
 import { SeatingControls, seatText } from './seating'
 import { UsernameForm } from './tournament-page'
 
@@ -161,7 +162,15 @@ export function RunPage() {
 
       {playing.length > 0 && (
         <Section
-          title={status === 'scheduled' ? 'Checked in' : 'In play'}
+          title={
+            status === 'scheduled'
+              ? 'Checked in'
+              : status === 'running'
+                ? 'In play'
+                : page.deal
+                  ? 'Made a deal'
+                  : 'Winner'
+          }
           aside={playing.length}
         >
           <PlayerRows players={playing} currency={tournament.currency}>
@@ -204,6 +213,13 @@ export function RunPage() {
               )
             }
           </PlayerRows>
+          {status === 'running' &&
+            page.poolCents > 0 &&
+            out.length > 0 &&
+            playing.length > 1 &&
+            playing.length <= tournament.seatsPerTable && (
+              <DealButton page={page} playing={playing} />
+            )}
         </Section>
       )}
 

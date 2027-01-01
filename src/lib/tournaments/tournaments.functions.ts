@@ -16,6 +16,7 @@ import * as seating from './seating.server'
 import * as manage from './manage.server'
 import {
   clockActionSchema,
+  dealSchema,
   eliminateSchema,
   guestSchema,
   idSchema,
@@ -183,6 +184,14 @@ export const finish = createServerFn({ method: 'POST' })
   .validator(idSchema)
   .handler(async ({ context, data }) => {
     await live.finish(db, context.viewer, data.id)
+    inBackground(announceResults(db, data.id))
+  })
+
+export const makeDeal = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(dealSchema)
+  .handler(async ({ context, data }) => {
+    await live.makeDeal(db, context.viewer, data.id, data.stacks)
     inBackground(announceResults(db, data.id))
   })
 

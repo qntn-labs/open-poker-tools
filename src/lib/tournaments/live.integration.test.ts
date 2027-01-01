@@ -255,3 +255,86 @@ it('leaves the waiting list alone once sign-up is closed', async () => {
   )
   expect(promoted).toEqual([])
 })
+
+describe('a deal', () => {
+  const saved = async (id: string) =>
+    Object.fromEntries(
+      (
+        await db
+          .select({
+            name: tournamentPlayers.guestName,
+            place: results.place,
+            prize: results.prizeCents,
+            bounty: results.bountyCents,
+          })
+          .from(results)
+          .innerJoin(
+            tournamentPlayers,
+            eq(tournamentPlayers.id, results.playerId),
+          )
+          .where(eq(results.tournamentId, id))
+      ).map(({ name, ...row }) => [name, row]),
+    )
+
+  it('by chips ends the game, and reopening takes it back', async () => {
+    const game = await startGame({ payoutShares: [5000, 2500, 1500, 1000] })
+    await live.eliminate(db, host, game.p('Di'), null)
+    const stacks = [
+      { playerId: game.p('Ann'), chips: 10_000 },
+      { playerId: game.p('Bo'), chips: 20_000 },
+      { playerId: game.p('Cy'), chips: 10_000 },
+    ]
+    await live.makeDeal(db, host, game.id, stacks)
+
+    // 72 is left: 12 each, and 36 by chips.
+    expect(await saved(game.id)).toEqual({
+      Ann: { place: 2, prize: 2100, bounty: 0 },
+      Bo: { place: 1, prize: 3000, bounty: 0 },
+      Cy: { place: 2, prize: 2100, bounty: 0 },
+      Di: { place: 4, prize: 800, bounty: 0 },
+    })
+    expect(await game.read()).toMatchObject({
+      tournament: { status: 'finished', clockRunningSince: null },
+      deal: { byChips: true, places: [1, 2, 2] },
+      payouts: [3000, 2100, 2100, 800],
+    })
+
+    await live.reopen(db, host, game.id)
+    expect(await saved(game.id)).toEqual({})
+    expect((await game.read()).deal).toBeNull()
+    await live.makeDeal(db, host, game.id, stacks)
+  })
+
+  it('evenly shares first place and pays out every bounty', async () => {
+    const game = await startGame({ bountyType: 'fixed', bountyCents: 500 })
+    await live.eliminate(db, host, game.p('Di'), game.p('Ann'))
+    await live.eliminate(db, host, game.p('Cy'), null)
+    await live.makeDeal(db, host, game.id, [
+      { playerId: game.p('Ann'), chips: null },
+      { playerId: game.p('Bo'), chips: null },
+    ])
+    // Nobody was credited with Cy, so that bounty is split.
+    expect(await saved(game.id)).toMatchObject({
+      Ann: { place: 1, prize: 3000, bounty: 1250 },
+      Bo: { place: 1, prize: 3000, bounty: 750 },
+      Cy: { place: 3, prize: 0, bounty: 0 },
+    })
+  })
+
+  it('is refused when it does not name exactly who is left', async () => {
+    const game = await startGame()
+    const stacks = ['Ann', 'Bo', 'Cy', 'Di'].map((name) => ({
+      playerId: game.p(name),
+      chips: 10_000,
+    }))
+    await live.eliminate(db, host, game.p('Di'), null)
+    for (const wrong of [stacks, stacks.slice(0, 2), stacks.slice(1)])
+      await expect(live.makeDeal(db, host, game.id, wrong)).rejects.toThrow(
+        'changed in the meantime',
+      )
+    await expect(
+      live.makeDeal(db, await createUser('guest'), game.id, stacks.slice(0, 3)),
+    ).rejects.toThrow()
+    expect((await game.read()).tournament.status).toBe('running')
+  })
+})

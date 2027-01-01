@@ -67,7 +67,7 @@ export function TvClock() {
           ...payouts
             .slice(0, SHOWN_PAYOUTS)
             .map((prize, index): [string, string] => [
-              ordinal(index + 1),
+              ordinal(display.deal?.places[index] ?? index + 1),
               formatMoney(prize, currency),
             ]),
         ]

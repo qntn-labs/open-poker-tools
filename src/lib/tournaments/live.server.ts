@@ -1,6 +1,7 @@
 import { and, desc, eq, gt } from 'drizzle-orm'
-import type { Db } from '#/db'
+import type { Db, Tx } from '#/db'
 import {
+  dealShares,
   eliminations,
   entries,
   results,
@@ -13,6 +14,8 @@ import { lockManaged, lockManagedPlayer } from './access.server'
 import type { Tournament } from './access.server'
 import { applyClockAction } from './clock'
 import type { ClockAction } from './clock'
+import { splitPrizes } from './payouts'
+import type { Stack } from './schemas'
 import { toColumns } from './seating.server'
 import { findSeat } from './seating'
 import { clockState, lateRegOpen, loadField } from './view.server'
@@ -238,45 +241,96 @@ export function finish(db: Db, viewer: Viewer, id: string) {
   return db.transaction(async (tx) => {
     const tournament = await lockManaged(tx, viewer, id)
     assertRunning(tournament)
-    const { players, counts } = await loadField(tx, tournament)
+    const { counts } = await loadField(tx, tournament)
     if (counts.playing !== 1) {
       throw new AppError('One player must be left before you can finish')
     }
-    const now = new Date()
-    const stopped = applyClockAction(
-      tournament.levels,
-      clockState(tournament),
-      { type: 'pause' },
-      now,
-    )
-    await tx
-      .update(tournaments)
-      .set({
-        status: 'finished',
-        finishedAt: now,
-        clockLevel: stopped.level,
-        clockElapsedMs: Math.round(stopped.elapsedMs),
-        clockRunningSince: null,
-      })
-      .where(eq(tournaments.id, id))
-    await tx.insert(results).values(
-      players.flatMap((player) =>
-        player.place === null
-          ? []
-          : [
-              {
-                playerId: player.id,
-                tournamentId: id,
-                place: player.place,
-                entries: player.entries,
-                knockouts: player.knockouts,
-                prizeCents: player.prizeCents,
-                bountyCents: player.bountyCents,
-              },
-            ],
-      ),
-    )
+    await close(tx, tournament)
   })
+}
+
+/** Ends the game: the last players split the prizes that are left. */
+export function makeDeal(
+  db: Db,
+  viewer: Viewer,
+  id: string,
+  stacks: readonly Stack[],
+) {
+  return db.transaction(async (tx) => {
+    const tournament = await lockManaged(tx, viewer, id)
+    assertRunning(tournament)
+    const { players, payouts } = await loadField(tx, tournament)
+    const playing = players.filter((player) => player.state === 'playing')
+    if (playing.length < 2) {
+      throw new AppError('The last player standing has won')
+    }
+    const counted = new Map(stacks.map((stack) => [stack.playerId, stack]))
+    if (
+      counted.size !== playing.length ||
+      !playing.every((player) => counted.has(player.id))
+    ) {
+      throw new AppError(
+        'The players changed in the meantime. Check the deal again',
+      )
+    }
+    if (payouts.length === 0) {
+      throw new AppError('There is no prize money to split')
+    }
+    const agreed = [...counted.values()]
+    const prizes = splitPrizes(
+      payouts.slice(0, agreed.length),
+      agreed.map((stack) => stack.chips ?? 1),
+    )
+    await tx.insert(dealShares).values(
+      agreed.map((stack, index) => ({
+        ...stack,
+        tournamentId: id,
+        prizeCents: prizes[index] ?? 0,
+      })),
+    )
+    await close(tx, tournament)
+  })
+}
+
+/** Stops the clock and saves everyone's result. */
+async function close(tx: Tx, tournament: Tournament) {
+  const now = new Date()
+  const stopped = applyClockAction(
+    tournament.levels,
+    clockState(tournament),
+    { type: 'pause' },
+    now,
+  )
+  const [finished] = await tx
+    .update(tournaments)
+    .set({
+      status: 'finished',
+      finishedAt: now,
+      clockLevel: stopped.level,
+      clockElapsedMs: Math.round(stopped.elapsedMs),
+      clockRunningSince: null,
+    })
+    .where(eq(tournaments.id, tournament.id))
+    .returning()
+  if (!finished) throw new Error('The tournament is locked, so it exists')
+  const { players } = await loadField(tx, finished)
+  await tx.insert(results).values(
+    players.flatMap((player) =>
+      player.place === null
+        ? []
+        : [
+            {
+              playerId: player.id,
+              tournamentId: tournament.id,
+              place: player.place,
+              entries: player.entries,
+              knockouts: player.knockouts,
+              prizeCents: player.prizeCents,
+              bountyCents: player.bountyCents,
+            },
+          ],
+    ),
+  )
 }
 
 /** For a tournament that was finished too early. */
@@ -287,6 +341,7 @@ export function reopen(db: Db, viewer: Viewer, id: string) {
       throw new AppError('This tournament is not finished')
     }
     await tx.delete(results).where(eq(results.tournamentId, id))
+    await tx.delete(dealShares).where(eq(dealShares.tournamentId, id))
     await tx
       .update(tournaments)
       .set({ status: 'running', finishedAt: null })

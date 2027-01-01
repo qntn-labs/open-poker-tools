@@ -1,0 +1,253 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "cf9eb0c5-3aaa-4f43-9d99-aa114cf9b6b1",
+  "prevIds": ["bbc36941-a693-4043-8430-56cfec798eff"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "deal_shares"],
+      "writes": [
+        "s|tbl|public.deal_shares",
+        "n|tbl|public.deal_shares",
+        "e|tbl|public.deal_shares",
+        "n|rel|public.deal_shares",
+        "n|type|public.deal_shares",
+        "n|rel|public.deal_shares_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "deal_shares",
+        "deal_shares_tournament_idx"
+      ],
+      "writes": [
+        "s|idx|public.deal_shares_tournament_idx",
+        "n|idx|public.deal_shares_tournament_idx",
+        "e|idx|public.deal_shares_tournament_idx",
+        "n|rel|public.deal_shares_tournament_idx"
+      ],
+      "reads": [
+        "n|tbl|public.deal_shares",
+        "n|sch|public",
+        "n|col|public.deal_shares.tournament_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "deal_shares"],
+      "writes": [
+        "s|fk|public.deal_shares.deal_shares_player_id_tournament_players_id_fkey",
+        "n|fk|public.deal_shares.deal_shares_player_id_tournament_players_id_fkey",
+        "e|fk|public.deal_shares.deal_shares_player_id_tournament_players_id_fkey",
+        "n|con|public.deal_shares.deal_shares_player_id_tournament_players_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.deal_shares",
+        "n|sch|public",
+        "n|tbl|public.tournament_players",
+        "n|sch|public",
+        "n|col|public.deal_shares.player_id",
+        "n|col|public.tournament_players.id",
+        "e|uniqueness|public.tournament_players.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "deal_shares"],
+      "writes": [
+        "s|fk|public.deal_shares.deal_shares_tournament_id_tournaments_id_fkey",
+        "n|fk|public.deal_shares.deal_shares_tournament_id_tournaments_id_fkey",
+        "e|fk|public.deal_shares.deal_shares_tournament_id_tournaments_id_fkey",
+        "n|con|public.deal_shares.deal_shares_tournament_id_tournaments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.deal_shares",
+        "n|sch|public",
+        "n|tbl|public.tournaments",
+        "n|sch|public",
+        "n|col|public.deal_shares.tournament_id",
+        "n|col|public.tournaments.id",
+        "e|uniqueness|public.tournaments.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "deal_shares",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_shares",
+        "name": "player_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_shares",
+        "name": "tournament_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_shares",
+        "name": "chips",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_shares",
+        "name": "prize_cents",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_shares",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_shares",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_shares",
+        "name": "deal_shares_tournament_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "tournament_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_shares",
+        "name": "deal_shares_player_id_tournament_players_id_fkey",
+        "nameExplicit": false,
+        "columns": ["player_id"],
+        "schemaTo": "public",
+        "tableTo": "tournament_players",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_shares",
+        "name": "deal_shares_tournament_id_tournaments_id_fkey",
+        "nameExplicit": false,
+        "columns": ["tournament_id"],
+        "schemaTo": "public",
+        "tableTo": "tournaments",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_shares",
+        "name": "deal_shares_pkey",
+        "columns": ["player_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

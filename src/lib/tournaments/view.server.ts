@@ -1,6 +1,7 @@
 import { asc, eq } from 'drizzle-orm'
 import type { Db, Tx } from '#/db'
 import {
+  dealShares,
   eliminations,
   entries,
   locations,
@@ -24,7 +25,7 @@ import { calculateStandings } from './standings'
 
 /** Reads everyone in a tournament and works out places and money. */
 export async function loadField(db: Db | Tx, tournament: Tournament) {
-  const [players, entryRows, eliminationRows] = await Promise.all([
+  const [players, entryRows, eliminationRows, dealRows] = await Promise.all([
     db
       .select({
         id: tournamentPlayers.id,
@@ -59,6 +60,16 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
       .from(eliminations)
       .where(eq(eliminations.tournamentId, tournament.id))
       .orderBy(asc(eliminations.id)),
+    tournament.status === 'finished'
+      ? db
+          .select({
+            playerId: dealShares.playerId,
+            chips: dealShares.chips,
+            prizeCents: dealShares.prizeCents,
+          })
+          .from(dealShares)
+          .where(eq(dealShares.tournamentId, tournament.id))
+      : [],
   ])
 
   const standings = new Map(
@@ -67,15 +78,25 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
       entries: entryRows,
       eliminations: eliminationRows,
       bounty: { type: tournament.bountyType, cents: tournament.bountyCents },
+      deal: dealRows,
     }).map((standing) => [standing.playerId, standing]),
   )
   const poolCents =
     entryRows.length * (tournament.buyInCents - tournament.bountyCents)
-  const payouts = calculatePayouts(
+  const planned = calculatePayouts(
     poolCents,
     tournament.payoutShares ?? defaultPayoutShares(entryRows.length),
     new Set(entryRows.map((entry) => entry.playerId)).size,
   )
+  // A deal replaces the prizes of the players who made it.
+  const deal = dealRows
+    .map((row) => ({ ...row, place: standings.get(row.playerId)?.place ?? 1 }))
+    .toSorted((a, b) => a.place - b.place || b.prizeCents - a.prizeCents)
+  const payouts = [
+    ...deal.map((share) => share.prizeCents),
+    ...planned.slice(deal.length),
+  ]
+  const dealt = new Map(deal.map((share) => [share.playerId, share.prizeCents]))
 
   const out = new Set(eliminationRows.map((row) => row.entryId))
   const seated: Seated[] = entryRows.flatMap((entry) =>
@@ -109,7 +130,9 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
       entries: standing.entries,
       knockouts: standing.knockouts,
       bountyCents: standing.bountyCents,
-      prizeCents: standing.place ? (payouts[standing.place - 1] ?? 0) : 0,
+      prizeCents:
+        dealt.get(player.id) ??
+        (standing.place ? (payouts[standing.place - 1] ?? 0) : 0),
     }
   })
 
@@ -119,6 +142,14 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
     seated,
     lastElimination: eliminationRows.at(-1) ?? null,
     payouts,
+    deal:
+      deal.length > 0
+        ? {
+            byChips: deal.every((share) => share.chips !== null),
+            /** Of the first payouts. Players can share a place. */
+            places: deal.map((share) => share.place),
+          }
+        : null,
     poolCents,
     counts: {
       registered: field.filter((p) => p.status === 'registered').length,
@@ -243,6 +274,7 @@ export async function getTournamentPage(
         : null,
     counts: field.counts,
     payouts: field.payouts,
+    deal: field.deal,
     poolCents: field.poolCents,
     can: {
       manage,
@@ -270,7 +302,7 @@ export async function getDisplay(db: Db, code: string) {
   if (!tournament) {
     throw new AppError('No tournament has this screen code', 'missing')
   }
-  const { counts, payouts, poolCents } = await loadField(db, tournament)
+  const { counts, payouts, deal, poolCents } = await loadField(db, tournament)
   return {
     name: tournament.name,
     status: tournament.status,
@@ -282,6 +314,7 @@ export async function getDisplay(db: Db, code: string) {
     clock: clockState(tournament),
     counts,
     payouts,
+    deal,
     poolCents,
     serverNow: new Date(),
   }

@@ -5,6 +5,9 @@ import { VISIBILITIES } from './permissions'
 
 export const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'AUD'] as const
 
+/** The most chips one player can have: what the database can store. */
+const MAX_CHIPS = 2_000_000_000
+
 export const idSchema = z.object({ id: z.uuid() })
 export const nameSchema = z
   .string()
@@ -97,6 +100,31 @@ export const eliminateSchema = z.object({
   playerId: z.uuid(),
   byPlayerId: z.uuid().nullable(),
 })
+export const dealSchema = z.object({
+  id: z.uuid(),
+  /** Everyone who is left. Without chips the split is even. */
+  stacks: z
+    .array(
+      z.object({
+        playerId: z.uuid(),
+        chips: z
+          .number('Count the chips')
+          .int()
+          .min(1, 'Everyone still in has chips')
+          .max(MAX_CHIPS)
+          .nullable(),
+      }),
+    )
+    .min(2)
+    .max(1000)
+    .refine(
+      (stacks) =>
+        stacks.every(({ chips }) => chips === null) ||
+        stacks.every(({ chips }) => chips !== null),
+      { message: 'Count the chips of every player' },
+    ),
+})
+export type Stack = z.infer<typeof dealSchema>['stacks'][number]
 export const moveSchema = z.object({
   playerId: z.uuid(),
   table: z.number().int().min(1).max(100),
