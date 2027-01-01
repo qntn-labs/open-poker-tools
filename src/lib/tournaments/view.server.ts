@@ -176,6 +176,12 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
     entryRows,
     seated,
     lastElimination: eliminationRows.at(-1) ?? null,
+    knockouts: eliminationRows.flatMap(({ id, entryId, byPlayerId }) => {
+      const entry = entryRows.find((row) => row.id === entryId)
+      return entry
+        ? [{ id, playerId: entry.playerId, entry: entry.number, byPlayerId }]
+        : []
+    }),
     payouts,
     deal:
       deal.length > 0
@@ -330,6 +336,8 @@ export async function getTournamentPage(
             reentered: lastOut.state === 'playing',
           }
         : null,
+    /** In the order they happened, for who can correct them. */
+    knockouts: manage ? field.knockouts : [],
     counts: field.counts,
     payouts: field.payouts,
     deal: field.deal,
