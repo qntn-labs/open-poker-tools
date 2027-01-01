@@ -1,15 +1,20 @@
+import type { ReactNode } from 'react'
 import { Avatar } from '#/components/ui/avatar'
 import { Section } from '#/components/ui/section'
 import { formatMoney, plural } from '#/lib/format'
-import type { SeriesPage } from '#/lib/series/series.server'
+import type { ClubPage } from '#/lib/clubs/clubs.server'
 
 export function Leaderboard({
   board: { rows, games, currency },
+  children,
 }: {
-  board: NonNullable<SeriesPage['leaderboard']>
+  board: NonNullable<ClubPage['leaderboard']>
+  /** Chooses what the ranking is about. */
+  children?: ReactNode
 }) {
   return (
     <Section title="Leaderboard" aside={plural(games, 'game')}>
+      {children}
       <ol className="rows">
         {rows.map((row) => (
           <li key={row.key} className="flex items-center gap-3 py-2.5">

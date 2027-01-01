@@ -2,7 +2,7 @@ import { Link, getRouteApi, useLocation } from '@tanstack/react-router'
 import {
   CircleUser,
   House,
-  Layers,
+  UsersRound,
   Percent,
   Spade,
   Trophy,
@@ -22,7 +22,7 @@ export function useViewer() {
 const MEMBER_NAV = [
   { to: '/', label: 'Home', Icon: House },
   { to: '/tournaments', label: 'Games', Icon: Trophy },
-  { to: '/series', label: 'Series', Icon: Layers },
+  { to: '/clubs', label: 'Clubs', Icon: UsersRound },
   { to: '/hands', label: 'Hands', Icon: Spade },
 ] as const
 /** What works without an account. */

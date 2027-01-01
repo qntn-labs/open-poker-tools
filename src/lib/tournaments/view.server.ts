@@ -2,11 +2,14 @@ import { asc, eq } from 'drizzle-orm'
 import type { Db, Tx } from '#/db'
 import {
   chipPurchases,
+  clubMembers,
+  clubs,
   dealShares,
   eliminations,
   entries,
   locations,
-  series,
+  seasons,
+  tournamentDeclines,
   tournamentInvitations,
   tournamentOrganizers,
   tournamentPlayers,
@@ -20,8 +23,10 @@ import type { Tournament } from './access.server'
 import { isLateRegOpen, readClock } from './clock'
 import { calculatePayouts, defaultPayoutShares } from './payouts'
 import {
+  canDecline,
   canManage,
   canRegister,
+  canRun,
   canSeePlayers,
   isSignUpOpen,
 } from './permissions'
@@ -29,6 +34,9 @@ import { purchasesOpen } from './purchases'
 import { adviseSeating } from './seating'
 import type { Seated } from './seating'
 import { calculateStandings } from './standings'
+
+/** Matches no row, for a join that is not needed. */
+const NO_ID = '00000000-0000-0000-0000-000000000000'
 
 /** Reads everyone in a tournament and works out places and money. */
 export async function loadField(db: Db | Tx, tournament: Tournament) {
@@ -226,8 +234,9 @@ export async function getTournamentPage(
 ) {
   const { tournament, relation } = await loadVisible(db, viewer, id)
   const manage = canManage(relation)
-  const [field, [place], [partOf], organizers, invitations] = await Promise.all(
-    [
+  const run = canRun(relation)
+  const [field, [place], [partOf], organizers, invitations, away, members] =
+    await Promise.all([
       loadField(db, tournament),
       tournament.locationId
         ? db
@@ -235,15 +244,17 @@ export async function getTournamentPage(
             .from(locations)
             .where(eq(locations.id, tournament.locationId))
         : [],
-      tournament.seriesId
+      tournament.clubId
         ? db
             .select({
-              id: series.id,
-              name: series.name,
-              visibility: series.visibility,
+              id: clubs.id,
+              name: clubs.name,
+              visibility: clubs.visibility,
+              season: seasons.name,
             })
-            .from(series)
-            .where(eq(series.id, tournament.seriesId))
+            .from(clubs)
+            .leftJoin(seasons, eq(seasons.id, tournament.seasonId ?? NO_ID))
+            .where(eq(clubs.id, tournament.clubId))
         : [],
       db
         .select({
@@ -267,8 +278,29 @@ export async function getTournamentPage(
             .where(eq(tournamentInvitations.tournamentId, id))
             .orderBy(asc(tournamentInvitations.createdAt))
         : [],
-    ],
-  )
+      db
+        .select({
+          userId: user.id,
+          name: user.name,
+          username: user.displayUsername,
+        })
+        .from(tournamentDeclines)
+        .innerJoin(user, eq(user.id, tournamentDeclines.userId))
+        .where(eq(tournamentDeclines.tournamentId, id))
+        .orderBy(asc(tournamentDeclines.createdAt)),
+      manage && tournament.clubId && tournament.status === 'scheduled'
+        ? db
+            .select({
+              userId: user.id,
+              name: user.name,
+              username: user.displayUsername,
+            })
+            .from(clubMembers)
+            .innerJoin(user, eq(user.id, clubMembers.userId))
+            .where(eq(clubMembers.clubId, tournament.clubId))
+            .orderBy(asc(clubMembers.createdAt))
+        : [],
+    ])
 
   const seePlayers = canSeePlayers(tournament.visibility, relation)
   const now = new Date()
@@ -279,17 +311,27 @@ export async function getTournamentPage(
   const lastOut = field.players.find((p) => p.id === lastEntry?.playerId)
   // A home address is only for the people who are coming.
   const seeAddress =
-    manage || relation.registered || relation.invited || relation.seriesMember
-  // A private series does not exist for others, also when a game in it is open.
-  const seeSeries =
-    manage || relation.seriesMember || partOf?.visibility !== 'private'
+    run ||
+    relation.registered ||
+    relation.invited ||
+    (relation.clubMember && relation.vetted)
+  // A private club does not exist for others, also when a game in it is open.
+  const seeClub =
+    manage || relation.clubMember || partOf?.visibility !== 'private'
+  const answered = new Set(
+    [...field.players, ...away, ...invitations].map((one) => one.userId),
+  )
   const { displayCode, ...details } = tournament
   const named = (person: { name: string; username: string | null }) =>
     person.username ?? person.name
 
   return {
-    tournament: { ...details, seriesId: seeSeries ? details.seriesId : null },
-    displayCode: manage ? displayCode : null,
+    tournament: {
+      ...details,
+      clubId: seeClub ? details.clubId : null,
+      seasonId: seeClub ? details.seasonId : null,
+    },
+    displayCode: run ? displayCode : null,
     clock: clockState(tournament),
     lateRegOpen: open,
     /** Whoever joins now waits for a place. */
@@ -308,7 +350,10 @@ export async function getTournamentPage(
             : null,
         }
       : null,
-    series: partOf && seeSeries ? { id: partOf.id, name: partOf.name } : null,
+    club:
+      partOf && seeClub
+        ? { id: partOf.id, name: partOf.name, season: partOf.season }
+        : null,
     organizers: relation.signedIn
       ? organizers.map((person) => ({ id: person.id, name: named(person) }))
       : [],
@@ -316,13 +361,18 @@ export async function getTournamentPage(
       userId: person.userId,
       name: named(person),
     })),
+    /** Who said they cannot make it. */
+    away: seePlayers ? away.map(named) : [],
+    /** Members of the club who have not said anything yet. */
+    silent: members.filter((member) => !answered.has(member.userId)).map(named),
+    declined: away.some((one) => one.userId === viewer?.id),
     players: seePlayers ? field.players : null,
     seatingAdvice:
-      manage && ['scheduled', 'running'].includes(tournament.status)
+      run && ['scheduled', 'running'].includes(tournament.status)
         ? adviseSeating(field.seated, tournament.seatsPerTable)
         : null,
     lastOut:
-      manage && field.lastElimination && lastOut
+      run && field.lastElimination && lastOut
         ? {
             eliminationId: field.lastElimination.id,
             playerId: lastOut.id,
@@ -337,8 +387,10 @@ export async function getTournamentPage(
     chipsInPlay: field.chipsInPlay,
     can: {
       manage,
+      run,
+      decline: canDecline(tournament.status, relation),
       /** Whether the play can still change: not over, not called off. */
-      play: manage && ['scheduled', 'running'].includes(tournament.status),
+      play: run && ['scheduled', 'running'].includes(tournament.status),
       register: canRegister({ ...tournament, lateRegOpen: open }, relation),
     },
     me:

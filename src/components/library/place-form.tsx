@@ -5,15 +5,19 @@ import { useAction } from '#/hooks/use-action'
 import { saveLocation } from '#/lib/library/library.functions'
 import type { getLocations } from '#/lib/library/library.functions'
 import { formText } from '#/lib/utils'
+import { ClubSelect } from './club-select'
+import type { ClubChoice } from './club-select'
 
 export type Place = Awaited<ReturnType<typeof getLocations>>[number]
 
 /** Saves a place, new or changed. `onDone` gets nothing when it is cancelled. */
 export function PlaceForm({
   place,
+  clubs,
   onDone,
 }: {
   place: Place | null
+  clubs: ClubChoice[]
   onDone: (saved?: { id: string }) => void
 }) {
   const { run, pending } = useAction()
@@ -29,6 +33,7 @@ export function PlaceForm({
           address: text('address'),
           city: text('city'),
           postcode: text('postcode'),
+          clubId: text('clubId') || null,
         },
       }),
     )
@@ -47,7 +52,7 @@ export function PlaceForm({
       <TextField
         name="address"
         label="Address"
-        hint="Only shown to people who joined, or whom you invited."
+        hint="Only shown to people who joined or are invited, and to members you approved."
         required
         defaultValue={place?.address}
         className="sm:col-span-2"
@@ -58,6 +63,12 @@ export function PlaceForm({
         defaultValue={place?.postcode ?? ''}
       />
       <TextField name="city" label="City" defaultValue={place?.city ?? ''} />
+      <ClubSelect
+        name="clubId"
+        clubs={clubs}
+        defaultValue={place?.clubId ?? ''}
+        className="sm:col-span-2"
+      />
       <div className="flex gap-2 sm:col-span-2">
         <Button type="submit" disabled={pending}>
           Save place

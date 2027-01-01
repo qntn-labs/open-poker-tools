@@ -38,14 +38,14 @@ export function HomePage() {
 }
 
 function Dashboard({
-  home: { next, later, invited, series, played, mySeries },
+  home: { next, later, invited, club, played, myClubs },
   viewer,
 }: {
   home: Home
   viewer: Viewer
 }) {
   const quiet =
-    !next && invited.length + series.length + played.length + later.length === 0
+    !next && invited.length + club.length + played.length + later.length === 0
   return (
     <>
       <PageHeader title={`Hello, ${viewer.username}`}>
@@ -70,13 +70,13 @@ function Dashboard({
               <TournamentList rows={later} />
             </Section>
           )}
-          {series.length > 0 && (
+          {club.length > 0 && (
             <Section title="You can join">
-              <TournamentList rows={series} />
+              <TournamentList rows={club} />
             </Section>
           )}
           {quiet && <FirstGame />}
-          {!quiet && !next && invited.length + series.length === 0 && (
+          {!quiet && !next && invited.length + club.length === 0 && (
             <Empty>
               Nothing planned. Create a game, or ask a friend for the link to
               theirs.
@@ -89,13 +89,13 @@ function Dashboard({
               <Results rows={played} />
             </Section>
           )}
-          {mySeries.length > 0 && (
-            <Section title="Your series" aside={<All to="/series" />}>
+          {myClubs.length > 0 && (
+            <Section title="Your clubs" aside={<All to="/clubs" />}>
               <ul className="rows">
-                {mySeries.map((row) => (
+                {myClubs.map((row) => (
                   <li key={row.id}>
                     <Link
-                      to="/series/$id"
+                      to="/clubs/$id"
                       params={{ id: row.id }}
                       className={rowClass}
                     >
@@ -124,7 +124,7 @@ function Dashboard({
 const rowClass =
   '-mx-3 flex min-h-14 items-center justify-between gap-4 rounded-[10px] px-3 py-2.5 hover:bg-muted'
 
-function All({ to }: { to: '/tournaments' | '/series' }) {
+function All({ to }: { to: '/tournaments' | '/clubs' }) {
   return (
     <Link to={to} className="font-medium underline underline-offset-4">
       See all

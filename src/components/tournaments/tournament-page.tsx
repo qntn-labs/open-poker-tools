@@ -31,6 +31,7 @@ import {
 import { levelNumber } from '#/lib/tournaments/levels'
 import {
   addOrganizer,
+  declineGame,
   getTournamentPage,
   invite,
   register,
@@ -92,13 +93,13 @@ export function TournamentPage() {
                     : 'Open to join'}
               </span>
             )}
-            {page.series && (
+            {page.club && (
               <Link
-                to="/series/$id"
-                params={{ id: page.series.id }}
+                to="/clubs/$id"
+                params={{ id: page.club.id }}
                 className="font-medium underline underline-offset-4"
               >
-                {page.series.name}
+                {[page.club.name, page.club.season].filter(Boolean).join(', ')}
               </Link>
             )}
           </div>
@@ -230,7 +231,8 @@ function SidePanel({ page }: { page: Page }) {
 
   return (
     <>
-      {(standing || (!over && (page.invited || canJoin || canLeave))) && (
+      {(standing ||
+        (!over && (page.invited || canJoin || canLeave || can.decline))) && (
         <div className="grid gap-4">
           {!over && (
             <div className="flex items-center justify-between gap-4">
@@ -239,7 +241,7 @@ function SidePanel({ page }: { page: Page }) {
               )}
               {can.register && (
                 <Button
-                  variant={can.manage ? 'outline' : 'primary'}
+                  variant={can.run ? 'outline' : 'primary'}
                   size="lg"
                   disabled={pending}
                   onClick={() => void run(() => register({ data: id }))}
@@ -283,7 +285,27 @@ function SidePanel({ page }: { page: Page }) {
               This was not me
             </ConfirmButton>
           )}
-          {page.invited && viewer && !over && (
+          {page.declined && !me && !over && (
+            <p className="text-muted-foreground">
+              You said you can’t make it.
+              {can.register && ' Changed your mind? Just join.'}
+            </p>
+          )}
+          {can.decline && !page.declined && (!me || canLeave) && (
+            <Button
+              variant="outline"
+              disabled={pending}
+              onClick={() =>
+                void run(
+                  () => declineGame({ data: id }),
+                  'The organizer knows you can’t make it',
+                )
+              }
+            >
+              I can’t make it
+            </Button>
+          )}
+          {page.invited && viewer && !over && !can.decline && (
             <Button
               variant="ghost"
               disabled={pending}
@@ -298,7 +320,7 @@ function SidePanel({ page }: { page: Page }) {
               Decline invitation
             </Button>
           )}
-          {canLeave && (
+          {canLeave && !can.decline && (
             <Button
               variant="outline"
               disabled={pending}
@@ -329,7 +351,7 @@ function SidePanel({ page }: { page: Page }) {
           <DeleteGameButton size="lg" tournament={tournament} />
         </div>
       )}
-      {can.manage && tournament.status !== 'canceled' && (
+      {can.run && tournament.status !== 'canceled' && (
         <div className="grid grid-cols-2 gap-2">
           <Button
             asChild
@@ -352,11 +374,13 @@ function SidePanel({ page }: { page: Page }) {
               </Link>
             </Button>
           )}
-          <Button asChild variant="outline">
-            <Link to="/tournaments/$id/edit" params={id}>
-              <Pencil /> Edit
-            </Link>
-          </Button>
+          {can.manage && (
+            <Button asChild variant="outline">
+              <Link to="/tournaments/$id/edit" params={id}>
+                <Pencil /> Edit
+              </Link>
+            </Button>
+          )}
         </div>
       )}
     </>
@@ -400,7 +424,23 @@ function PlayersSection({ page }: { page: Page }) {
     >
       {deal && page.players && <DealNote deal={deal} />}
       <Players page={page} />
+      {tournament.status === 'scheduled' && (
+        <div className="mt-3 grid gap-1 text-muted-foreground">
+          <Names label="Can’t make it" people={page.away} />
+          <Names label="No answer yet" people={page.silent} />
+        </div>
+      )}
     </Section>
+  )
+}
+
+function Names({ label, people }: { label: string; people: string[] }) {
+  if (people.length === 0) return null
+  return (
+    <p>
+      <span className="font-medium text-foreground">{label}: </span>
+      {people.join(', ')}
+    </p>
   )
 }
 

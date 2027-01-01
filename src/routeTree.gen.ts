@@ -24,18 +24,19 @@ import { Route as AppAccountIndexRouteImport } from './routes/_app/account/index
 import { Route as AppAccountPlacesRouteImport } from './routes/_app/account/places'
 import { Route as AppAccountStructuresRouteImport } from './routes/_app/account/structures'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
+import { Route as AppClubsIndexRouteImport } from './routes/_app/clubs/index'
+import { Route as AppClubsNewRouteImport } from './routes/_app/clubs/new'
 import { Route as AppHandsIndexRouteImport } from './routes/_app/hands/index'
 import { Route as AppHandsIdRouteImport } from './routes/_app/hands/$id'
 import { Route as AppHandsNewRouteImport } from './routes/_app/hands/new'
-import { Route as AppSeriesIndexRouteImport } from './routes/_app/series/index'
-import { Route as AppSeriesNewRouteImport } from './routes/_app/series/new'
+import { Route as AppSeriesSplatRouteImport } from './routes/_app/series/$'
 import { Route as AppTournamentsIndexRouteImport } from './routes/_app/tournaments/index'
 import { Route as AppTournamentsNewRouteImport } from './routes/_app/tournaments/new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiAvatarsUserIdRouteImport } from './routes/api/avatars/$userId'
 import { Route as ApiWebhooksResendRouteImport } from './routes/api/webhooks/resend'
-import { Route as AppSeriesIdIndexRouteImport } from './routes/_app/series/$id/index'
-import { Route as AppSeriesIdEditRouteImport } from './routes/_app/series/$id/edit'
+import { Route as AppClubsIdIndexRouteImport } from './routes/_app/clubs/$id/index'
+import { Route as AppClubsIdEditRouteImport } from './routes/_app/clubs/$id/edit'
 import { Route as AppTournamentsIdIndexRouteImport } from './routes/_app/tournaments/$id/index'
 import { Route as AppTournamentsIdEditRouteImport } from './routes/_app/tournaments/$id/edit'
 import { Route as AppTournamentsIdRunRouteImport } from './routes/_app/tournaments/$id/run'
@@ -114,6 +115,16 @@ const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
   path: '/admin/users',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppClubsIndexRoute = AppClubsIndexRouteImport.update({
+  id: '/clubs/',
+  path: '/clubs/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppClubsNewRoute = AppClubsNewRouteImport.update({
+  id: '/clubs/new',
+  path: '/clubs/new',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppHandsIndexRoute = AppHandsIndexRouteImport.update({
   id: '/hands/',
   path: '/hands/',
@@ -129,14 +140,9 @@ const AppHandsNewRoute = AppHandsNewRouteImport.update({
   path: '/hands/new',
   getParentRoute: () => AppRouteRoute,
 } as any)
-const AppSeriesIndexRoute = AppSeriesIndexRouteImport.update({
-  id: '/series/',
-  path: '/series/',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppSeriesNewRoute = AppSeriesNewRouteImport.update({
-  id: '/series/new',
-  path: '/series/new',
+const AppSeriesSplatRoute = AppSeriesSplatRouteImport.update({
+  id: '/series/$',
+  path: '/series/$',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppTournamentsIndexRoute = AppTournamentsIndexRouteImport.update({
@@ -164,14 +170,14 @@ const ApiWebhooksResendRoute = ApiWebhooksResendRouteImport.update({
   path: '/api/webhooks/resend',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppSeriesIdIndexRoute = AppSeriesIdIndexRouteImport.update({
-  id: '/series/$id/',
-  path: '/series/$id/',
+const AppClubsIdIndexRoute = AppClubsIdIndexRouteImport.update({
+  id: '/clubs/$id/',
+  path: '/clubs/$id/',
   getParentRoute: () => AppRouteRoute,
 } as any)
-const AppSeriesIdEditRoute = AppSeriesIdEditRouteImport.update({
-  id: '/series/$id/edit',
-  path: '/series/$id/edit',
+const AppClubsIdEditRoute = AppClubsIdEditRouteImport.update({
+  id: '/clubs/$id/edit',
+  path: '/clubs/$id/edit',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppTournamentsIdIndexRoute = AppTournamentsIdIndexRouteImport.update({
@@ -204,21 +210,22 @@ export interface FileRoutesByFullPath {
   '/account/places': typeof AppAccountPlacesRoute
   '/account/structures': typeof AppAccountStructuresRoute
   '/admin/users': typeof AppAdminUsersRoute
+  '/clubs/new': typeof AppClubsNewRoute
   '/hands/$id': typeof AppHandsIdRoute
   '/hands/new': typeof AppHandsNewRoute
-  '/series/new': typeof AppSeriesNewRoute
+  '/series/$': typeof AppSeriesSplatRoute
   '/tournaments/new': typeof AppTournamentsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/avatars/$userId': typeof ApiAvatarsUserIdRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/account/': typeof AppAccountIndexRoute
+  '/clubs/': typeof AppClubsIndexRoute
   '/hands/': typeof AppHandsIndexRoute
-  '/series/': typeof AppSeriesIndexRoute
   '/tournaments/': typeof AppTournamentsIndexRoute
-  '/series/$id/edit': typeof AppSeriesIdEditRoute
+  '/clubs/$id/edit': typeof AppClubsIdEditRoute
   '/tournaments/$id/edit': typeof AppTournamentsIdEditRoute
   '/tournaments/$id/run': typeof AppTournamentsIdRunRoute
-  '/series/$id/': typeof AppSeriesIdIndexRoute
+  '/clubs/$id/': typeof AppClubsIdIndexRoute
   '/tournaments/$id/': typeof AppTournamentsIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -234,21 +241,22 @@ export interface FileRoutesByTo {
   '/account/places': typeof AppAccountPlacesRoute
   '/account/structures': typeof AppAccountStructuresRoute
   '/admin/users': typeof AppAdminUsersRoute
+  '/clubs/new': typeof AppClubsNewRoute
   '/hands/$id': typeof AppHandsIdRoute
   '/hands/new': typeof AppHandsNewRoute
-  '/series/new': typeof AppSeriesNewRoute
+  '/series/$': typeof AppSeriesSplatRoute
   '/tournaments/new': typeof AppTournamentsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/avatars/$userId': typeof ApiAvatarsUserIdRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/account': typeof AppAccountIndexRoute
+  '/clubs': typeof AppClubsIndexRoute
   '/hands': typeof AppHandsIndexRoute
-  '/series': typeof AppSeriesIndexRoute
   '/tournaments': typeof AppTournamentsIndexRoute
-  '/series/$id/edit': typeof AppSeriesIdEditRoute
+  '/clubs/$id/edit': typeof AppClubsIdEditRoute
   '/tournaments/$id/edit': typeof AppTournamentsIdEditRoute
   '/tournaments/$id/run': typeof AppTournamentsIdRunRoute
-  '/series/$id': typeof AppSeriesIdIndexRoute
+  '/clubs/$id': typeof AppClubsIdIndexRoute
   '/tournaments/$id': typeof AppTournamentsIdIndexRoute
 }
 export interface FileRoutesById {
@@ -267,21 +275,22 @@ export interface FileRoutesById {
   '/_app/account/places': typeof AppAccountPlacesRoute
   '/_app/account/structures': typeof AppAccountStructuresRoute
   '/_app/admin/users': typeof AppAdminUsersRoute
+  '/_app/clubs/new': typeof AppClubsNewRoute
   '/_app/hands/$id': typeof AppHandsIdRoute
   '/_app/hands/new': typeof AppHandsNewRoute
-  '/_app/series/new': typeof AppSeriesNewRoute
+  '/_app/series/$': typeof AppSeriesSplatRoute
   '/_app/tournaments/new': typeof AppTournamentsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/avatars/$userId': typeof ApiAvatarsUserIdRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/_app/account/': typeof AppAccountIndexRoute
+  '/_app/clubs/': typeof AppClubsIndexRoute
   '/_app/hands/': typeof AppHandsIndexRoute
-  '/_app/series/': typeof AppSeriesIndexRoute
   '/_app/tournaments/': typeof AppTournamentsIndexRoute
-  '/_app/series/$id/edit': typeof AppSeriesIdEditRoute
+  '/_app/clubs/$id/edit': typeof AppClubsIdEditRoute
   '/_app/tournaments/$id/edit': typeof AppTournamentsIdEditRoute
   '/_app/tournaments/$id/run': typeof AppTournamentsIdRunRoute
-  '/_app/series/$id/': typeof AppSeriesIdIndexRoute
+  '/_app/clubs/$id/': typeof AppClubsIdIndexRoute
   '/_app/tournaments/$id/': typeof AppTournamentsIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -300,21 +309,22 @@ export interface FileRouteTypes {
     | '/account/places'
     | '/account/structures'
     | '/admin/users'
+    | '/clubs/new'
     | '/hands/$id'
     | '/hands/new'
-    | '/series/new'
+    | '/series/$'
     | '/tournaments/new'
     | '/api/auth/$'
     | '/api/avatars/$userId'
     | '/api/webhooks/resend'
     | '/account/'
+    | '/clubs/'
     | '/hands/'
-    | '/series/'
     | '/tournaments/'
-    | '/series/$id/edit'
+    | '/clubs/$id/edit'
     | '/tournaments/$id/edit'
     | '/tournaments/$id/run'
-    | '/series/$id/'
+    | '/clubs/$id/'
     | '/tournaments/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -330,21 +340,22 @@ export interface FileRouteTypes {
     | '/account/places'
     | '/account/structures'
     | '/admin/users'
+    | '/clubs/new'
     | '/hands/$id'
     | '/hands/new'
-    | '/series/new'
+    | '/series/$'
     | '/tournaments/new'
     | '/api/auth/$'
     | '/api/avatars/$userId'
     | '/api/webhooks/resend'
     | '/account'
+    | '/clubs'
     | '/hands'
-    | '/series'
     | '/tournaments'
-    | '/series/$id/edit'
+    | '/clubs/$id/edit'
     | '/tournaments/$id/edit'
     | '/tournaments/$id/run'
-    | '/series/$id'
+    | '/clubs/$id'
     | '/tournaments/$id'
   id:
     | '__root__'
@@ -362,21 +373,22 @@ export interface FileRouteTypes {
     | '/_app/account/places'
     | '/_app/account/structures'
     | '/_app/admin/users'
+    | '/_app/clubs/new'
     | '/_app/hands/$id'
     | '/_app/hands/new'
-    | '/_app/series/new'
+    | '/_app/series/$'
     | '/_app/tournaments/new'
     | '/api/auth/$'
     | '/api/avatars/$userId'
     | '/api/webhooks/resend'
     | '/_app/account/'
+    | '/_app/clubs/'
     | '/_app/hands/'
-    | '/_app/series/'
     | '/_app/tournaments/'
-    | '/_app/series/$id/edit'
+    | '/_app/clubs/$id/edit'
     | '/_app/tournaments/$id/edit'
     | '/_app/tournaments/$id/run'
-    | '/_app/series/$id/'
+    | '/_app/clubs/$id/'
     | '/_app/tournaments/$id/'
   fileRoutesById: FileRoutesById
 }
@@ -496,6 +508,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminUsersRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/clubs/': {
+      id: '/_app/clubs/'
+      path: '/clubs'
+      fullPath: '/clubs/'
+      preLoaderRoute: typeof AppClubsIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/clubs/new': {
+      id: '/_app/clubs/new'
+      path: '/clubs/new'
+      fullPath: '/clubs/new'
+      preLoaderRoute: typeof AppClubsNewRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/hands/': {
       id: '/_app/hands/'
       path: '/hands'
@@ -517,18 +543,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppHandsNewRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    '/_app/series/': {
-      id: '/_app/series/'
-      path: '/series'
-      fullPath: '/series/'
-      preLoaderRoute: typeof AppSeriesIndexRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/series/new': {
-      id: '/_app/series/new'
-      path: '/series/new'
-      fullPath: '/series/new'
-      preLoaderRoute: typeof AppSeriesNewRouteImport
+    '/_app/series/$': {
+      id: '/_app/series/$'
+      path: '/series/$'
+      fullPath: '/series/$'
+      preLoaderRoute: typeof AppSeriesSplatRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/tournaments/': {
@@ -566,18 +585,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWebhooksResendRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/series/$id/': {
-      id: '/_app/series/$id/'
-      path: '/series/$id'
-      fullPath: '/series/$id/'
-      preLoaderRoute: typeof AppSeriesIdIndexRouteImport
+    '/_app/clubs/$id/': {
+      id: '/_app/clubs/$id/'
+      path: '/clubs/$id'
+      fullPath: '/clubs/$id/'
+      preLoaderRoute: typeof AppClubsIdIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    '/_app/series/$id/edit': {
-      id: '/_app/series/$id/edit'
-      path: '/series/$id/edit'
-      fullPath: '/series/$id/edit'
-      preLoaderRoute: typeof AppSeriesIdEditRouteImport
+    '/_app/clubs/$id/edit': {
+      id: '/_app/clubs/$id/edit'
+      path: '/clubs/$id/edit'
+      fullPath: '/clubs/$id/edit'
+      preLoaderRoute: typeof AppClubsIdEditRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/tournaments/$id/': {
@@ -630,17 +649,18 @@ interface AppRouteRouteChildren {
   AppTvRoute: typeof AppTvRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAdminUsersRoute: typeof AppAdminUsersRoute
+  AppClubsNewRoute: typeof AppClubsNewRoute
   AppHandsIdRoute: typeof AppHandsIdRoute
   AppHandsNewRoute: typeof AppHandsNewRoute
-  AppSeriesNewRoute: typeof AppSeriesNewRoute
+  AppSeriesSplatRoute: typeof AppSeriesSplatRoute
   AppTournamentsNewRoute: typeof AppTournamentsNewRoute
+  AppClubsIndexRoute: typeof AppClubsIndexRoute
   AppHandsIndexRoute: typeof AppHandsIndexRoute
-  AppSeriesIndexRoute: typeof AppSeriesIndexRoute
   AppTournamentsIndexRoute: typeof AppTournamentsIndexRoute
-  AppSeriesIdEditRoute: typeof AppSeriesIdEditRoute
+  AppClubsIdEditRoute: typeof AppClubsIdEditRoute
   AppTournamentsIdEditRoute: typeof AppTournamentsIdEditRoute
   AppTournamentsIdRunRoute: typeof AppTournamentsIdRunRoute
-  AppSeriesIdIndexRoute: typeof AppSeriesIdIndexRoute
+  AppClubsIdIndexRoute: typeof AppClubsIdIndexRoute
   AppTournamentsIdIndexRoute: typeof AppTournamentsIdIndexRoute
 }
 
@@ -654,17 +674,18 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppTvRoute: AppTvRoute,
   AppIndexRoute: AppIndexRoute,
   AppAdminUsersRoute: AppAdminUsersRoute,
+  AppClubsNewRoute: AppClubsNewRoute,
   AppHandsIdRoute: AppHandsIdRoute,
   AppHandsNewRoute: AppHandsNewRoute,
-  AppSeriesNewRoute: AppSeriesNewRoute,
+  AppSeriesSplatRoute: AppSeriesSplatRoute,
   AppTournamentsNewRoute: AppTournamentsNewRoute,
+  AppClubsIndexRoute: AppClubsIndexRoute,
   AppHandsIndexRoute: AppHandsIndexRoute,
-  AppSeriesIndexRoute: AppSeriesIndexRoute,
   AppTournamentsIndexRoute: AppTournamentsIndexRoute,
-  AppSeriesIdEditRoute: AppSeriesIdEditRoute,
+  AppClubsIdEditRoute: AppClubsIdEditRoute,
   AppTournamentsIdEditRoute: AppTournamentsIdEditRoute,
   AppTournamentsIdRunRoute: AppTournamentsIdRunRoute,
-  AppSeriesIdIndexRoute: AppSeriesIdIndexRoute,
+  AppClubsIdIndexRoute: AppClubsIdIndexRoute,
   AppTournamentsIdIndexRoute: AppTournamentsIdIndexRoute,
 }
 

@@ -58,7 +58,8 @@ export const tournamentSchema = z
     startsAt: z.coerce.date('Choose a date and time'),
     timeZone: z.string().max(60).refine(isTimeZone).nullable(),
     signUpOpensAt: z.coerce.date('Choose a date and time').nullable(),
-    seriesId: z.uuid().nullable(),
+    clubId: z.uuid().nullable(),
+    seasonId: z.uuid().nullable(),
     locationId: z.uuid().nullable(),
     currency: z.enum(CURRENCIES),
     buyInCents: cents,
@@ -95,6 +96,10 @@ export const tournamentSchema = z
       signUpOpensAt === null || signUpOpensAt < startsAt,
     { message: 'Open sign-up before the start', path: ['signUpOpensAt'] },
   )
+  .refine((value) => value.visibility !== 'members' || value.clubId !== null, {
+    message: 'Choose a club, or let others see the game',
+    path: ['visibility'],
+  })
   .refine((value) => value.bountyType === 'none' || value.bountyCents > 0, {
     message: 'Enter the bounty',
     path: ['bountyCents'],

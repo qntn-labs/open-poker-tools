@@ -11,7 +11,7 @@ import {
 } from '#/db/schema'
 import type { Viewer } from '#/lib/auth/viewer'
 import { AppError } from '#/lib/errors'
-import { assertOpen, lockManaged, lockManagedPlayer } from './access.server'
+import { assertOpen, lockRun, lockRunPlayer } from './access.server'
 import type { Tournament } from './access.server'
 import { applyClockAction } from './clock'
 import type { ClockAction } from './clock'
@@ -48,7 +48,7 @@ function latestEntry<T extends { playerId: string; number: number }>(
 /** Takes a buy-in: the first one checks a player in, later ones re-enter. */
 export function buyIn(db: Db, viewer: Viewer, playerId: string) {
   return db.transaction(async (tx) => {
-    const { tournament, player } = await lockManagedPlayer(tx, viewer, playerId)
+    const { tournament, player } = await lockRunPlayer(tx, viewer, playerId)
     assertOpen(tournament)
     if (player.status === 'waitlisted') {
       throw new AppError('This player is on the waiting list')
@@ -79,7 +79,7 @@ export function buyIn(db: Db, viewer: Viewer, playerId: string) {
 /** Takes back a player's latest buy-in, unless they already went out on it. */
 export function undoBuyIn(db: Db, viewer: Viewer, playerId: string) {
   return db.transaction(async (tx) => {
-    const { tournament } = await lockManagedPlayer(tx, viewer, playerId)
+    const { tournament } = await lockRunPlayer(tx, viewer, playerId)
     assertOpen(tournament)
     const [latest] = await tx
       .select({ id: entries.id, out: eliminations.id })
@@ -138,7 +138,7 @@ export function buyChips(
   already: number,
 ) {
   return db.transaction(async (tx) => {
-    const { tournament } = await lockManagedPlayer(tx, viewer, playerId)
+    const { tournament } = await lockRunPlayer(tx, viewer, playerId)
     assertRunning(tournament)
     const { players, entryRows, counts } = await loadField(tx, tournament)
     const player = players.find((other) => other.id === playerId)
@@ -175,7 +175,7 @@ export function undoBuyChips(
   purchaseId: number,
 ) {
   return db.transaction(async (tx) => {
-    const { tournament } = await lockManagedPlayer(tx, viewer, playerId)
+    const { tournament } = await lockRunPlayer(tx, viewer, playerId)
     assertRunning(tournament)
     const { players } = await loadField(tx, tournament)
     const player = players.find((other) => other.id === playerId)
@@ -193,7 +193,7 @@ export function eliminate(
   byPlayerId: string | null,
 ) {
   return db.transaction(async (tx) => {
-    const { tournament } = await lockManagedPlayer(tx, viewer, playerId)
+    const { tournament } = await lockRunPlayer(tx, viewer, playerId)
     assertRunning(tournament)
     const { players, entryRows, counts } = await loadField(tx, tournament)
     const isPlaying = (id: string) =>
@@ -225,7 +225,7 @@ export function undoElimination(
   eliminationId: number,
 ) {
   return db.transaction(async (tx) => {
-    const tournament = await lockManaged(tx, viewer, id)
+    const tournament = await lockRun(tx, viewer, id)
     assertRunning(tournament)
     const [last] = await tx
       .select({
@@ -281,7 +281,7 @@ export function controlClock(
   action: ClockAction,
 ) {
   return db.transaction(async (tx) => {
-    const tournament = await lockManaged(tx, viewer, id)
+    const tournament = await lockRun(tx, viewer, id)
     assertOpen(tournament)
     const now = new Date()
     const starting = tournament.status === 'scheduled'
@@ -317,7 +317,7 @@ export function controlClock(
 
 export function finish(db: Db, viewer: Viewer, id: string) {
   return db.transaction(async (tx) => {
-    const tournament = await lockManaged(tx, viewer, id)
+    const tournament = await lockRun(tx, viewer, id)
     assertRunning(tournament)
     const { counts } = await loadField(tx, tournament)
     if (counts.playing !== 1) {
@@ -334,7 +334,7 @@ export function makeDeal(
   { id, totalCents, stacks }: Deal,
 ) {
   return db.transaction(async (tx) => {
-    const tournament = await lockManaged(tx, viewer, id)
+    const tournament = await lockRun(tx, viewer, id)
     assertRunning(tournament)
     const { players, payouts } = await loadField(tx, tournament)
     const playing = players.filter((player) => player.state === 'playing')
@@ -419,7 +419,7 @@ async function close(tx: Tx, tournament: Tournament) {
 /** For a tournament that was finished too early. */
 export function reopen(db: Db, viewer: Viewer, id: string) {
   return db.transaction(async (tx) => {
-    const tournament = await lockManaged(tx, viewer, id)
+    const tournament = await lockRun(tx, viewer, id)
     if (tournament.status !== 'finished') {
       throw new AppError('This game is not finished')
     }
@@ -435,7 +435,7 @@ export function reopen(db: Db, viewer: Viewer, id: string) {
 /** Moves a waiting player into the field, even past the player limit. */
 export function admitFromWaitlist(db: Db, viewer: Viewer, playerId: string) {
   return db.transaction(async (tx) => {
-    const { tournament, player } = await lockManagedPlayer(tx, viewer, playerId)
+    const { tournament, player } = await lockRunPlayer(tx, viewer, playerId)
     assertOpen(tournament)
     if (player.status === 'registered')
       return { id: tournament.id, promoted: [] }

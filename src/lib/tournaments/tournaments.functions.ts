@@ -116,6 +116,16 @@ export const unregister = createServerFn({ method: 'POST' })
     inBackground(notifySignUp(db, context.viewer, id, 'left'))
   })
 
+export const declineGame = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(idSchema)
+  .handler(async ({ context, data: { id } }) => {
+    const { wasIn, ...left } = await manage.decline(db, context.viewer, id)
+    tellPromoted(left)
+    // Only news for who counted on them.
+    if (wasIn) inBackground(notifySignUp(db, context.viewer, id, 'declined'))
+  })
+
 export const invite = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
   .validator(usernameInput)

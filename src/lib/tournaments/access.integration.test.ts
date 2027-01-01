@@ -2,8 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '#/db'
 import type { Viewer } from '#/lib/auth/viewer'
 import * as library from '#/lib/library/library.server'
-import * as seriesService from '#/lib/series/series.server'
-import { createGame, createUser, tournamentValues } from '#/test/fixtures'
+import * as clubService from '#/lib/clubs/clubs.server'
+import {
+  clubValues,
+  createGame,
+  createUser,
+  tournamentValues,
+} from '#/test/fixtures'
 import * as live from './live.server'
 import * as manage from './manage.server'
 import * as people from './people.server'
@@ -38,61 +43,59 @@ describe('a private tournament', () => {
     await expect(manage.register(db, stranger, id)).rejects.toThrow('not found')
   })
 
-  it('opens for people who are invited, registered or in its series', async () => {
-    const { id: seriesId } = await seriesService.createSeries(db, host, {
-      name: 'League',
-      description: null,
-      visibility: 'private',
-      locationId: null,
-      discordWebhookUrl: null,
-    })
-    const id = await createGame(host, { visibility: 'private', seriesId })
+  it('opens for people who are invited or registered', async () => {
+    const id = await createGame(host, { visibility: 'private' })
     await manage.invite(db, host, id, player.username)
     expect((await page(player, id)).can.register).toBe(true)
     await manage.register(db, player, id)
     expect((await page(player, id)).me?.status).toBe('registered')
-
-    await seriesService.addSeriesMember(db, host, seriesId, stranger.username)
-    expect((await page(stranger, id)).can).toEqual({
-      manage: false,
-      play: false,
-      register: true,
-    })
   })
 
-  it('stays hidden from people who joined an open series themselves', async () => {
+  it('opens for members only when it is for the members', async () => {
+    const { id: clubId } = await clubService.createClub(db, host, clubValues())
+    await clubService.addClubMember(db, host, clubId, player.username)
+    const hidden = await createGame(host, { visibility: 'private', clubId })
+    const shared = await createGame(host, { visibility: 'members', clubId })
+    await expect(page(player, hidden)).rejects.toThrow('not found')
+    expect((await page(player, shared)).can).toEqual({
+      manage: false,
+      run: false,
+      play: false,
+      register: true,
+      decline: true,
+    })
+    for (const viewer of [stranger, null])
+      await expect(page(viewer, shared)).rejects.toThrow('not found')
+  })
+
+  it('stays hidden from people who joined an open club themselves', async () => {
     const place = await library.saveLocation(db, host, null, {
       name: 'My place',
       address: '1 Secret Street',
       city: null,
       postcode: null,
+      clubId: null,
     })
-    const { id: seriesId } = await seriesService.createSeries(db, host, {
-      name: 'League',
-      description: null,
-      visibility: 'unlisted',
-      locationId: null,
-      discordWebhookUrl: null,
-    })
-    await seriesService.joinSeries(db, stranger, seriesId)
-    const open = await createGame(host, { seriesId, locationId: place.id })
-    const secret = await createGame(host, { visibility: 'private', seriesId })
+    const { id: clubId } = await clubService.createClub(db, host, clubValues())
+    await clubService.joinClub(db, stranger, clubId)
+    const open = await createGame(host, { clubId, locationId: place.id })
+    const secret = await createGame(host, { visibility: 'private', clubId })
     const listed = async (viewer: Viewer) => ({
-      series: (
-        await seriesService.getSeriesPage(db, viewer, seriesId)
-      ).tournaments.map((game) => game.id),
-      home: (await manage.listTournaments(db, viewer)).series.map(
+      page: (await clubService.getClubPage(db, viewer, clubId)).games.map(
+        (game) => game.id,
+      ),
+      home: (await manage.listTournaments(db, viewer)).club.map(
         (game) => game.id,
       ),
     })
 
     await expect(page(stranger, secret)).rejects.toThrow('not found')
-    expect(await listed(stranger)).toEqual({ series: [open], home: [open] })
+    expect(await listed(stranger)).toEqual({ page: [open], home: [open] })
     expect((await page(stranger, open)).location?.address).toBeNull()
 
     await manage.invite(db, host, secret, stranger.username)
     expect((await page(stranger, secret)).can.register).toBe(true)
-    expect((await listed(stranger)).series).toContain(secret)
+    expect((await listed(stranger)).page).toContain(secret)
   })
 
   it('opens for a site admin', async () => {
@@ -140,45 +143,33 @@ describe('only an organizer', () => {
     expect((await page(host, id)).invitations).toEqual([])
   })
 
-  it('can manage a series and its members', async () => {
-    const { id } = await seriesService.createSeries(db, host, {
-      name: 'League',
-      description: null,
-      visibility: 'unlisted',
-      locationId: null,
-      discordWebhookUrl: null,
-    })
-    await seriesService.joinSeries(db, player, id)
+  it('can manage a club and its members', async () => {
+    const { id } = await clubService.createClub(db, host, clubValues())
+    await clubService.joinClub(db, player, id)
     await expect(
-      seriesService.addSeriesMember(db, player, id, stranger.username),
+      clubService.addClubMember(db, player, id, stranger.username),
     ).rejects.toThrow('Only an organizer')
     await expect(
-      seriesService.removeSeriesMember(db, player, id, host.id),
+      clubService.removeClubMember(db, player, id, host.id),
     ).rejects.toThrow('Only an organizer')
     await expect(
-      seriesService.setSeriesRole(db, player, id, player.id, 'organizer'),
+      clubService.setClubRole(db, player, id, player.id, 'organizer'),
     ).rejects.toThrow('Only an organizer')
-    await expect(createGame(player, { seriesId: id })).rejects.toThrow(
-      'Only an organizer of the series',
+    await expect(createGame(player, { clubId: id })).rejects.toThrow(
+      'Only an organizer of the club',
     )
   })
 })
 
-it('an organizer can leave a series unless they are the last one', async () => {
-  const { id } = await seriesService.createSeries(db, host, {
-    name: 'League',
-    description: null,
-    visibility: 'unlisted',
-    locationId: null,
-    discordWebhookUrl: null,
-  })
+it('an organizer can leave a club unless they are the last one', async () => {
+  const { id } = await clubService.createClub(db, host, clubValues())
   await expect(
-    seriesService.removeSeriesMember(db, host, id, host.id),
+    clubService.removeClubMember(db, host, id, host.id),
   ).rejects.toThrow('at least one organizer')
-  await seriesService.joinSeries(db, player, id)
-  await seriesService.setSeriesRole(db, host, id, player.id, 'organizer')
-  await seriesService.removeSeriesMember(db, host, id, host.id)
-  const after = await seriesService.getSeriesPage(db, player, id)
+  await clubService.joinClub(db, player, id)
+  await clubService.setClubRole(db, host, id, player.id, 'organizer')
+  await clubService.removeClubMember(db, host, id, host.id)
+  const after = await clubService.getClubPage(db, player, id)
   expect(after.members?.map((member) => member.userId)).toEqual([player.id])
 })
 
@@ -188,6 +179,7 @@ it('shows visitors numbers but no names or address', async () => {
     address: '1 Secret Street',
     city: 'Geneva',
     postcode: null,
+    clubId: null,
   })
   const id = await createGame(host, { locationId: place.id })
   await manage.register(db, player, id)
@@ -216,7 +208,13 @@ it('the screen code shows the clock without naming anyone', async () => {
 })
 
 it('saved locations and structures belong to one account', async () => {
-  const values = { name: 'Home', address: '1 St', city: null, postcode: null }
+  const values = {
+    name: 'Home',
+    address: '1 St',
+    city: null,
+    postcode: null,
+    clubId: null,
+  }
   const place = await library.saveLocation(db, host, null, values)
   await expect(
     library.saveLocation(db, stranger, place.id, values),

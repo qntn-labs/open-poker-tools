@@ -1,8 +1,9 @@
 import { and, desc, eq, exists, inArray, max, ne, or } from 'drizzle-orm'
 import type { Db, Tx } from '#/db'
 import {
+  clubGuests,
+  clubMembers,
   entries,
-  seriesMembers,
   tournamentInvitations,
   tournamentOrganizers,
   tournamentPlayers,
@@ -12,20 +13,26 @@ import {
 import { DELETED_PLAYER } from '#/lib/account/delete-account.server'
 import { usernameKey } from '#/lib/auth/schemas'
 import type { Viewer } from '#/lib/auth/viewer'
+import type { ClubRole } from '#/lib/clubs/roles'
 import { AppError } from '#/lib/errors'
 import {
   assertOpen,
   loadManaged,
-  lockManaged,
+  loadRun,
   lockManagedPlayer,
+  lockRun,
   lockVisible,
 } from './access.server'
 import type { Tournament } from './access.server'
 import { addPlayer, findUser, promoteWaitlist } from './manage.server'
 import { canManage } from './permissions'
 
-/** The games a viewer organizes, themselves or through the series. */
-export function organizedBy(db: Db | Tx, viewer: Viewer) {
+/** The games a viewer organizes, themselves or through the club. */
+export function organizedBy(
+  db: Db | Tx,
+  viewer: Viewer,
+  roles: ClubRole[] = ['organizer'],
+) {
   return or(
     exists(
       db
@@ -40,13 +47,13 @@ export function organizedBy(db: Db | Tx, viewer: Viewer) {
     ),
     exists(
       db
-        .select({ id: seriesMembers.userId })
-        .from(seriesMembers)
+        .select({ id: clubMembers.userId })
+        .from(clubMembers)
         .where(
           and(
-            eq(seriesMembers.seriesId, tournaments.seriesId),
-            eq(seriesMembers.userId, viewer.id),
-            eq(seriesMembers.role, 'organizer'),
+            eq(clubMembers.clubId, tournaments.clubId),
+            eq(clubMembers.userId, viewer.id),
+            inArray(clubMembers.role, roles),
           ),
         ),
     ),
@@ -62,12 +69,12 @@ const account = {
 
 /**
  * Who an organizer may mean when they type a name: everyone who was in one of
- * their games, the last ones first, and the members of this series.
+ * their games, the last ones first, and the people of this club.
  */
 async function loadKnown(
   db: Db | Tx,
   viewer: Viewer,
-  tournament: Pick<Tournament, 'id' | 'seriesId'>,
+  tournament: Pick<Tournament, 'id' | 'clubId'>,
 ) {
   const last = max(tournaments.startsAt)
   const before = await db
@@ -75,29 +82,52 @@ async function loadKnown(
     .from(tournamentPlayers)
     .innerJoin(tournaments, eq(tournaments.id, tournamentPlayers.tournamentId))
     .leftJoin(user, eq(user.id, tournamentPlayers.userId))
-    .where(and(ne(tournaments.id, tournament.id), organizedBy(db, viewer)))
+    .where(
+      and(
+        ne(tournaments.id, tournament.id),
+        organizedBy(db, viewer, ['organizer', 'floor']),
+      ),
+    )
     .groupBy(user.id, tournamentPlayers.guestName)
     .orderBy(desc(last))
     .limit(300)
   const mine = db
-    .select({ id: seriesMembers.seriesId })
-    .from(seriesMembers)
-    .where(eq(seriesMembers.userId, viewer.id))
-  const members = tournament.seriesId
-    ? await db
-        .select(account)
-        .from(seriesMembers)
-        .innerJoin(user, eq(user.id, seriesMembers.userId))
-        .where(
-          and(
-            eq(seriesMembers.seriesId, tournament.seriesId),
-            inArray(seriesMembers.seriesId, mine),
+    .select({ id: clubMembers.clubId })
+    .from(clubMembers)
+    .where(eq(clubMembers.userId, viewer.id))
+  const [members, guests] = tournament.clubId
+    ? await Promise.all([
+        db
+          .select(account)
+          .from(clubMembers)
+          .innerJoin(user, eq(user.id, clubMembers.userId))
+          .where(
+            and(
+              eq(clubMembers.clubId, tournament.clubId),
+              inArray(clubMembers.clubId, mine),
+            ),
           ),
-        )
-    : []
+        db
+          .select({ guestName: clubGuests.name })
+          .from(clubGuests)
+          .where(
+            and(
+              eq(clubGuests.clubId, tournament.clubId),
+              inArray(clubGuests.clubId, mine),
+            ),
+          ),
+      ])
+    : [[], []]
   const people = [
     ...before,
     ...members.map((member) => ({ ...member, guestName: null })),
+    ...guests.map(({ guestName }) => ({
+      userId: null,
+      name: null,
+      username: null,
+      image: null,
+      guestName,
+    })),
   ].flatMap(({ userId, name, username, image, guestName }) => {
     const shown = guestName ?? username ?? name
     return shown && shown !== DELETED_PLAYER
@@ -116,14 +146,14 @@ async function loadKnown(
 }
 
 export async function listKnownPeople(db: Db, viewer: Viewer, id: string) {
-  return loadKnown(db, viewer, await loadManaged(db, viewer, id))
+  return loadKnown(db, viewer, await loadRun(db, viewer, id))
 }
 
 export type KnownPerson = Awaited<ReturnType<typeof listKnownPeople>>[number]
 
 export function addGuest(db: Db, viewer: Viewer, id: string, name: string) {
   return db.transaction(async (tx) => {
-    const tournament = await lockManaged(tx, viewer, id)
+    const tournament = await lockRun(tx, viewer, id)
     assertOpen(tournament)
     const present = await tx
       .select({
@@ -133,7 +163,7 @@ export function addGuest(db: Db, viewer: Viewer, id: string, name: string) {
       .from(tournamentPlayers)
       .leftJoin(user, eq(user.id, tournamentPlayers.userId))
       .where(eq(tournamentPlayers.tournamentId, id))
-    // The leaderboard of a series knows a guest by name only.
+    // The leaderboard of a club knows a guest by name only.
     if (
       present.some(
         (player) =>
@@ -158,7 +188,7 @@ export function addKnownPlayer(
   userId: string,
 ) {
   return db.transaction(async (tx) => {
-    const tournament = await lockManaged(tx, viewer, id)
+    const tournament = await lockRun(tx, viewer, id)
     assertOpen(tournament)
     const known = await loadKnown(tx, viewer, tournament)
     if (!known.some((person) => person.userId === userId)) {
@@ -294,6 +324,31 @@ export function linkGuest(
     if (names.size > 1) throw new AppError('These guests have different names')
     return { userId: person.id, games }
   })
+}
+
+/**
+ * Gives an account every one of these places, except in games where it bought
+ * in itself.
+ */
+export async function linkGuests(
+  tx: Tx,
+  viewer: Viewer,
+  playerIds: readonly string[],
+  userId: string,
+) {
+  if (playerIds.length === 0) return []
+  const rows = await tx
+    .select({ id: tournamentPlayers.id })
+    .from(tournamentPlayers)
+    .where(inArray(tournamentPlayers.id, [...playerIds]))
+    .orderBy(tournamentPlayers.tournamentId)
+  const games = []
+  for (const row of rows) {
+    const { tournament, player } = await lockManagedPlayer(tx, viewer, row.id)
+    const linked = await attach(tx, tournament, player, userId)
+    if (linked) games.push(linked)
+  }
+  return games
 }
 
 /** Undoes a link. Also for the person, when the results are not theirs. */

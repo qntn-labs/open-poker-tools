@@ -10,7 +10,7 @@ import { Dialog } from '#/components/ui/dialog'
 import { SelectField, TextAreaField, TextField } from '#/components/ui/field'
 import { errorMessage } from '#/lib/errors'
 import { currencySymbol, formatChips, plural } from '#/lib/format'
-import { FIELD_OF, toInput } from '#/lib/tournaments/form'
+import { clubDefaults, FIELD_OF, toInput } from '#/lib/tournaments/form'
 import type { TournamentForm as Values } from '#/lib/tournaments/form'
 import {
   isSameLevel,
@@ -19,6 +19,7 @@ import {
   PRESETS,
 } from '#/lib/tournaments/levels'
 import type { Level } from '#/lib/tournaments/levels'
+import type { ClubVisibility } from '#/lib/clubs/roles'
 import type { Visibility } from '#/lib/tournaments/permissions'
 import { CURRENCIES, tournamentSchema } from '#/lib/tournaments/schemas'
 import type { TournamentInput } from '#/lib/tournaments/schemas'
@@ -29,6 +30,7 @@ import { LevelEditor } from './level-editor'
 
 export const VISIBILITY_LABELS: Record<Visibility, string> = {
   unlisted: 'Anyone with the link',
+  members: 'Members of the club',
   private: 'Private, only people you invite',
 }
 
@@ -37,9 +39,11 @@ const NEW_PLACE = 'new'
 
 type Choices = {
   locations: Array<{ id: string; name: string }>
-  series: Array<{
+  clubs: Array<{
     id: string
     name: string
+    visibility: ClubVisibility
+    seasons: Array<{ id: string; name: string }>
     locationId: string | null
     locationName: string | null
   }>
@@ -184,15 +188,15 @@ export function TournamentForm({
     (state) => state.fieldMeta.levels?.errors[0],
   )
   const symbol = currencySymbol(values.currency)
-  const series = choices.series.find((row) => row.id === values.seriesId)
+  const club = choices.clubs.find((row) => row.id === values.clubId)
   const locations =
-    series?.locationId &&
-    !choices.locations.some((row) => row.id === series.locationId)
+    club?.locationId &&
+    !choices.locations.some((row) => row.id === club.locationId)
       ? [
           ...choices.locations,
           {
-            id: series.locationId,
-            name: series.locationName ?? 'Series place',
+            id: club.locationId,
+            name: club.locationName ?? 'Place of the club',
           },
         ]
       : choices.locations
@@ -268,22 +272,40 @@ export function TournamentForm({
             className: 'sm:col-span-2',
           })}
           {text('startsAt', 'Starts', { type: 'datetime-local' })}
-          {choices.series.length > 0 && (
+          {choices.clubs.length > 0 && (
             <SelectField
-              label="Series"
-              value={values.seriesId}
+              label="Club"
+              value={values.clubId}
               onChange={(event) => {
-                form.setFieldValue('seriesId', event.target.value)
-                const chosen = choices.series.find(
+                const chosen = choices.clubs.find(
                   (row) => row.id === event.target.value,
                 )
-                if (chosen?.locationId && !values.locationId) {
-                  form.setFieldValue('locationId', chosen.locationId)
-                }
+                const next = clubDefaults(chosen, values)
+                form.setFieldValue('clubId', next.clubId)
+                form.setFieldValue('seasonId', next.seasonId)
+                form.setFieldValue('locationId', next.locationId)
+                form.setFieldValue('visibility', next.visibility)
               }}
             >
               <option value="">None</option>
-              {choices.series.map((row) => (
+              {choices.clubs.map((row) => (
+                <option key={row.id} value={row.id}>
+                  {row.name}
+                </option>
+              ))}
+            </SelectField>
+          )}
+          {club && club.seasons.length > 0 && (
+            <SelectField
+              label="Season"
+              value={values.seasonId}
+              hint="Counts for the leaderboard of this season."
+              onChange={(event) =>
+                form.setFieldValue('seasonId', event.target.value)
+              }
+            >
+              <option value="">None</option>
+              {club.seasons.map((row) => (
                 <option key={row.id} value={row.id}>
                   {row.name}
                 </option>
@@ -319,11 +341,13 @@ export function TournamentForm({
               form.setFieldValue('visibility', event.target.value as Visibility)
             }
           >
-            {Object.entries(VISIBILITY_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
+            {Object.entries(VISIBILITY_LABELS)
+              .filter(([value]) => value !== 'members' || values.clubId)
+              .map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
           </SelectField>
         </div>
 
@@ -566,6 +590,7 @@ export function TournamentForm({
         description="It is saved under Account, for your next games."
       >
         <PlaceForm
+          clubs={choices.clubs}
           place={null}
           onDone={(saved) => {
             if (saved) form.setFieldValue('locationId', saved.id)

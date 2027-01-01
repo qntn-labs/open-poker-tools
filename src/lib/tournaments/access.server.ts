@@ -1,8 +1,8 @@
 import { and, eq, sql } from 'drizzle-orm'
 import type { Db, Tx } from '#/db'
 import {
-  series,
-  seriesMembers,
+  clubMembers,
+  clubs,
   tournamentInvitations,
   tournamentOrganizers,
   tournamentPlayers,
@@ -10,7 +10,7 @@ import {
 } from '#/db/schema'
 import type { Viewer } from '#/lib/auth/viewer'
 import { AppError } from '#/lib/errors'
-import { canManage, canView } from './permissions'
+import { canManage, canRun, canView } from './permissions'
 import type { Relation } from './permissions'
 
 export type Tournament = typeof tournaments.$inferSelect
@@ -18,16 +18,18 @@ export type Tournament = typeof tournaments.$inferSelect
 async function getRelation(
   db: Db | Tx,
   viewer: Viewer | null,
-  tournament: Pick<Tournament, 'id' | 'seriesId'>,
+  tournament: Pick<Tournament, 'id' | 'clubId'>,
 ): Promise<Relation> {
   if (!viewer) {
     return {
       signedIn: false,
       siteAdmin: false,
       organizer: false,
+      floor: false,
       registered: false,
       invited: false,
-      seriesMember: false,
+      clubMember: false,
+      vetted: false,
     }
   }
   const [organizer, player, invitation, member] = await Promise.all([
@@ -58,15 +60,19 @@ async function getRelation(
           eq(tournamentInvitations.userId, viewer.id),
         ),
       ),
-    tournament.seriesId
+    tournament.clubId
       ? db
-          .select({ role: seriesMembers.role, visibility: series.visibility })
-          .from(seriesMembers)
-          .innerJoin(series, eq(series.id, seriesMembers.seriesId))
+          .select({
+            role: clubMembers.role,
+            visibility: clubs.visibility,
+            approval: clubs.approval,
+          })
+          .from(clubMembers)
+          .innerJoin(clubs, eq(clubs.id, clubMembers.clubId))
           .where(
             and(
-              eq(seriesMembers.seriesId, tournament.seriesId),
-              eq(seriesMembers.userId, viewer.id),
+              eq(clubMembers.clubId, tournament.clubId),
+              eq(clubMembers.userId, viewer.id),
             ),
           )
       : [],
@@ -77,7 +83,11 @@ async function getRelation(
     organizer: organizer.length > 0 || member[0]?.role === 'organizer',
     registered: player.length > 0,
     invited: invitation.length > 0,
-    seriesMember: member[0]?.visibility === 'private',
+    floor: member[0]?.role === 'floor',
+    clubMember: member.length > 0,
+    vetted: member.some(
+      ({ approval, visibility }) => approval || visibility === 'private',
+    ),
   }
 }
 
@@ -110,9 +120,24 @@ function assertManaged({
   return tournament
 }
 
+function assertRun({
+  tournament,
+  relation,
+}: Awaited<ReturnType<typeof loadVisible>>) {
+  if (!canRun(relation)) {
+    throw new AppError('Only an organizer can do this', 'forbidden')
+  }
+  return tournament
+}
+
 /** For what only an organizer may read. */
 export async function loadManaged(db: Db, viewer: Viewer, id: string) {
   return assertManaged(await loadVisible(db, viewer, id))
+}
+
+/** For what the people who run the game may read. */
+export async function loadRun(db: Db, viewer: Viewer, id: string) {
+  return assertRun(await loadVisible(db, viewer, id))
 }
 
 /**
@@ -133,14 +158,19 @@ export async function lockManaged(tx: Tx, viewer: Viewer, id: string) {
   return assertManaged(await lockVisible(tx, viewer, id))
 }
 
+/** For the play itself, which the floor of a club can handle too. */
+export async function lockRun(tx: Tx, viewer: Viewer, id: string) {
+  return assertRun(await lockVisible(tx, viewer, id))
+}
+
 /** Nothing about the play changes once a game is over or called off. */
 export function assertOpen({ status }: Pick<Tournament, 'status'>) {
   if (status === 'finished') throw new AppError('This game is finished')
   if (status === 'canceled') throw new AppError('This game is canceled')
 }
 
-/** The same, starting from one of its players. */
-export async function lockManagedPlayer(
+async function lockPlayer(
+  lock: typeof lockManaged,
   tx: Tx,
   viewer: Viewer,
   playerId: string,
@@ -150,7 +180,7 @@ export async function lockManagedPlayer(
     .from(tournamentPlayers)
     .where(eq(tournamentPlayers.id, playerId))
   if (!found) throw missing()
-  const tournament = await lockManaged(tx, viewer, found.tournamentId)
+  const tournament = await lock(tx, viewer, found.tournamentId)
   // Read again under the lock: the player may just have been removed.
   const [player] = await tx
     .select()
@@ -158,4 +188,14 @@ export async function lockManagedPlayer(
     .where(eq(tournamentPlayers.id, playerId))
   if (!player) throw new AppError('This player is no longer in the game')
   return { tournament, player }
+}
+
+/** `lockManaged`, starting from one of its players. */
+export function lockManagedPlayer(tx: Tx, viewer: Viewer, playerId: string) {
+  return lockPlayer(lockManaged, tx, viewer, playerId)
+}
+
+/** `lockRun`, starting from one of its players. */
+export function lockRunPlayer(tx: Tx, viewer: Viewer, playerId: string) {
+  return lockPlayer(lockRun, tx, viewer, playerId)
 }

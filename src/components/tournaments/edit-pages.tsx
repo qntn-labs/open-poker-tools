@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react'
 import { PageHeader } from '#/components/layout/app-shell'
 import { ConfirmButton } from '#/components/ui/confirm-button'
 import { useAction } from '#/hooks/use-action'
-import { emptyForm, toForm } from '#/lib/tournaments/form'
+import { clubDefaults, emptyForm, toForm } from '#/lib/tournaments/form'
 import type { TournamentInput } from '#/lib/tournaments/schemas'
 import {
   cancelTournament,
@@ -17,7 +17,12 @@ const editRoute = getRouteApi('/_app/tournaments/$id/edit')
 
 export function NewTournamentPage() {
   const choices = newRoute.useLoaderData()
-  const [initial] = useState(emptyForm)
+  const { club } = newRoute.useSearch()
+  const [initial] = useState(() => {
+    const empty = emptyForm()
+    const chosen = choices.clubs.find((row) => row.id === club)
+    return { ...empty, ...clubDefaults(chosen, empty) }
+  })
   return (
     <>
       <PageHeader title="New game" />

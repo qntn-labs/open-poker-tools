@@ -1,0 +1,1741 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bbe132cb-4001-46df-a561-9fada94cc7e6",
+  "prevIds": ["bd8c1a1a-9d46-46e8-90f0-7ffa0e5e180e"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "club_role"],
+      "writes": [
+        "s|enum|public.club_role",
+        "n|enum|public.club_role",
+        "e|enum|public.club_role",
+        "n|type|public.club_role"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "club_visibility"],
+      "writes": [
+        "s|enum|public.club_visibility",
+        "n|enum|public.club_visibility",
+        "e|enum|public.club_visibility",
+        "n|type|public.club_visibility"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": ["enum", "public", "visibility"],
+      "writes": ["s|enum|public.visibility"],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "club_guests"],
+      "writes": [
+        "s|tbl|public.club_guests",
+        "n|tbl|public.club_guests",
+        "e|tbl|public.club_guests",
+        "n|rel|public.club_guests",
+        "n|type|public.club_guests",
+        "n|rel|public.club_guests_pkey",
+        "n|rel|public.club_guests_key_unique"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "club_members"],
+      "writes": [
+        "s|tbl|public.club_members",
+        "n|tbl|public.club_members",
+        "e|tbl|public.club_members",
+        "n|rel|public.club_members",
+        "n|type|public.club_members",
+        "n|rel|public.club_members_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.club_role"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "club_requests"],
+      "writes": [
+        "s|tbl|public.club_requests",
+        "n|tbl|public.club_requests",
+        "e|tbl|public.club_requests",
+        "n|rel|public.club_requests",
+        "n|type|public.club_requests",
+        "n|rel|public.club_requests_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "clubs"],
+      "writes": [
+        "s|tbl|public.clubs",
+        "n|tbl|public.clubs",
+        "e|tbl|public.clubs",
+        "n|rel|public.clubs",
+        "n|type|public.clubs",
+        "n|rel|public.clubs_pkey",
+        "n|rel|public.clubs_invite_code_key"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.club_visibility"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "seasons"],
+      "writes": [
+        "s|tbl|public.seasons",
+        "n|tbl|public.seasons",
+        "e|tbl|public.seasons",
+        "n|rel|public.seasons",
+        "n|type|public.seasons",
+        "n|rel|public.seasons_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "tournament_declines"],
+      "writes": [
+        "s|tbl|public.tournament_declines",
+        "n|tbl|public.tournament_declines",
+        "e|tbl|public.tournament_declines",
+        "n|rel|public.tournament_declines",
+        "n|type|public.tournament_declines",
+        "n|rel|public.tournament_declines_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "locations", "club_id"],
+      "writes": [
+        "s|col|public.locations.club_id",
+        "n|col|public.locations.club_id",
+        "e|col|public.locations.club_id"
+      ],
+      "reads": ["n|tbl|public.locations", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "structures", "club_id"],
+      "writes": [
+        "s|col|public.structures.club_id",
+        "n|col|public.structures.club_id",
+        "e|col|public.structures.club_id"
+      ],
+      "reads": ["n|tbl|public.structures", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "tournaments", "club_id"],
+      "writes": [
+        "s|col|public.tournaments.club_id",
+        "n|col|public.tournaments.club_id",
+        "e|col|public.tournaments.club_id"
+      ],
+      "reads": ["n|tbl|public.tournaments", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "tournaments", "season_id"],
+      "writes": [
+        "s|col|public.tournaments.season_id",
+        "n|col|public.tournaments.season_id",
+        "e|col|public.tournaments.season_id"
+      ],
+      "reads": ["n|tbl|public.tournaments", "n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "club_members",
+        "club_members_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.club_members_user_idx",
+        "n|idx|public.club_members_user_idx",
+        "e|idx|public.club_members_user_idx",
+        "n|rel|public.club_members_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.club_members",
+        "n|sch|public",
+        "n|col|public.club_members.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "club_requests",
+        "club_requests_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.club_requests_user_idx",
+        "n|idx|public.club_requests_user_idx",
+        "e|idx|public.club_requests_user_idx",
+        "n|rel|public.club_requests_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.club_requests",
+        "n|sch|public",
+        "n|col|public.club_requests.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "locations", "locations_club_idx"],
+      "writes": [
+        "s|idx|public.locations_club_idx",
+        "n|idx|public.locations_club_idx",
+        "e|idx|public.locations_club_idx",
+        "n|rel|public.locations_club_idx"
+      ],
+      "reads": [
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "n|col|public.locations.club_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "seasons", "seasons_club_idx"],
+      "writes": [
+        "s|idx|public.seasons_club_idx",
+        "n|idx|public.seasons_club_idx",
+        "e|idx|public.seasons_club_idx",
+        "n|rel|public.seasons_club_idx"
+      ],
+      "reads": [
+        "n|tbl|public.seasons",
+        "n|sch|public",
+        "n|col|public.seasons.club_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "structures",
+        "structures_club_idx"
+      ],
+      "writes": [
+        "s|idx|public.structures_club_idx",
+        "n|idx|public.structures_club_idx",
+        "e|idx|public.structures_club_idx",
+        "n|rel|public.structures_club_idx"
+      ],
+      "reads": [
+        "n|tbl|public.structures",
+        "n|sch|public",
+        "n|col|public.structures.club_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tournament_declines",
+        "tournament_declines_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.tournament_declines_user_idx",
+        "n|idx|public.tournament_declines_user_idx",
+        "e|idx|public.tournament_declines_user_idx",
+        "n|rel|public.tournament_declines_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.tournament_declines",
+        "n|sch|public",
+        "n|col|public.tournament_declines.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tournaments",
+        "tournaments_club_idx"
+      ],
+      "writes": [
+        "s|idx|public.tournaments_club_idx",
+        "n|idx|public.tournaments_club_idx",
+        "e|idx|public.tournaments_club_idx",
+        "n|rel|public.tournaments_club_idx"
+      ],
+      "reads": [
+        "n|tbl|public.tournaments",
+        "n|sch|public",
+        "n|col|public.tournaments.club_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tournaments",
+        "tournaments_season_idx"
+      ],
+      "writes": [
+        "s|idx|public.tournaments_season_idx",
+        "n|idx|public.tournaments_season_idx",
+        "e|idx|public.tournaments_season_idx",
+        "n|rel|public.tournaments_season_idx"
+      ],
+      "reads": [
+        "n|tbl|public.tournaments",
+        "n|sch|public",
+        "n|col|public.tournaments.season_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "club_guests"],
+      "writes": [
+        "s|fk|public.club_guests.club_guests_club_id_clubs_id_fkey",
+        "n|fk|public.club_guests.club_guests_club_id_clubs_id_fkey",
+        "e|fk|public.club_guests.club_guests_club_id_clubs_id_fkey",
+        "n|con|public.club_guests.club_guests_club_id_clubs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.club_guests",
+        "n|sch|public",
+        "n|tbl|public.clubs",
+        "n|sch|public",
+        "n|col|public.club_guests.club_id",
+        "n|col|public.clubs.id",
+        "e|uniqueness|public.clubs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "club_members"],
+      "writes": [
+        "s|fk|public.club_members.club_members_club_id_clubs_id_fkey",
+        "n|fk|public.club_members.club_members_club_id_clubs_id_fkey",
+        "e|fk|public.club_members.club_members_club_id_clubs_id_fkey",
+        "n|con|public.club_members.club_members_club_id_clubs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.club_members",
+        "n|sch|public",
+        "n|tbl|public.clubs",
+        "n|sch|public",
+        "n|col|public.club_members.club_id",
+        "n|col|public.clubs.id",
+        "e|uniqueness|public.clubs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "club_members"],
+      "writes": [
+        "s|fk|public.club_members.club_members_user_id_user_id_fkey",
+        "n|fk|public.club_members.club_members_user_id_user_id_fkey",
+        "e|fk|public.club_members.club_members_user_id_user_id_fkey",
+        "n|con|public.club_members.club_members_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.club_members",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.club_members.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "club_requests"],
+      "writes": [
+        "s|fk|public.club_requests.club_requests_club_id_clubs_id_fkey",
+        "n|fk|public.club_requests.club_requests_club_id_clubs_id_fkey",
+        "e|fk|public.club_requests.club_requests_club_id_clubs_id_fkey",
+        "n|con|public.club_requests.club_requests_club_id_clubs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.club_requests",
+        "n|sch|public",
+        "n|tbl|public.clubs",
+        "n|sch|public",
+        "n|col|public.club_requests.club_id",
+        "n|col|public.clubs.id",
+        "e|uniqueness|public.clubs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "club_requests"],
+      "writes": [
+        "s|fk|public.club_requests.club_requests_user_id_user_id_fkey",
+        "n|fk|public.club_requests.club_requests_user_id_user_id_fkey",
+        "e|fk|public.club_requests.club_requests_user_id_user_id_fkey",
+        "n|con|public.club_requests.club_requests_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.club_requests",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.club_requests.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "clubs"],
+      "writes": [
+        "s|fk|public.clubs.clubs_location_id_locations_id_fkey",
+        "n|fk|public.clubs.clubs_location_id_locations_id_fkey",
+        "e|fk|public.clubs.clubs_location_id_locations_id_fkey",
+        "n|con|public.clubs.clubs_location_id_locations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.clubs",
+        "n|sch|public",
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "n|col|public.clubs.location_id",
+        "n|col|public.locations.id",
+        "e|uniqueness|public.locations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "locations"],
+      "writes": [
+        "s|fk|public.locations.locations_club_id_clubs_id_fkey",
+        "n|fk|public.locations.locations_club_id_clubs_id_fkey",
+        "e|fk|public.locations.locations_club_id_clubs_id_fkey",
+        "n|con|public.locations.locations_club_id_clubs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "n|tbl|public.clubs",
+        "n|sch|public",
+        "n|col|public.locations.club_id",
+        "n|col|public.clubs.id",
+        "e|uniqueness|public.clubs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "seasons"],
+      "writes": [
+        "s|fk|public.seasons.seasons_club_id_clubs_id_fkey",
+        "n|fk|public.seasons.seasons_club_id_clubs_id_fkey",
+        "e|fk|public.seasons.seasons_club_id_clubs_id_fkey",
+        "n|con|public.seasons.seasons_club_id_clubs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.seasons",
+        "n|sch|public",
+        "n|tbl|public.clubs",
+        "n|sch|public",
+        "n|col|public.seasons.club_id",
+        "n|col|public.clubs.id",
+        "e|uniqueness|public.clubs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "structures"],
+      "writes": [
+        "s|fk|public.structures.structures_club_id_clubs_id_fkey",
+        "n|fk|public.structures.structures_club_id_clubs_id_fkey",
+        "e|fk|public.structures.structures_club_id_clubs_id_fkey",
+        "n|con|public.structures.structures_club_id_clubs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.structures",
+        "n|sch|public",
+        "n|tbl|public.clubs",
+        "n|sch|public",
+        "n|col|public.structures.club_id",
+        "n|col|public.clubs.id",
+        "e|uniqueness|public.clubs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "tournament_declines"],
+      "writes": [
+        "s|fk|public.tournament_declines.tournament_declines_tournament_id_tournaments_id_fkey",
+        "n|fk|public.tournament_declines.tournament_declines_tournament_id_tournaments_id_fkey",
+        "e|fk|public.tournament_declines.tournament_declines_tournament_id_tournaments_id_fkey",
+        "n|con|public.tournament_declines.tournament_declines_tournament_id_tournaments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tournament_declines",
+        "n|sch|public",
+        "n|tbl|public.tournaments",
+        "n|sch|public",
+        "n|col|public.tournament_declines.tournament_id",
+        "n|col|public.tournaments.id",
+        "e|uniqueness|public.tournaments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "tournament_declines"],
+      "writes": [
+        "s|fk|public.tournament_declines.tournament_declines_user_id_user_id_fkey",
+        "n|fk|public.tournament_declines.tournament_declines_user_id_user_id_fkey",
+        "e|fk|public.tournament_declines.tournament_declines_user_id_user_id_fkey",
+        "n|con|public.tournament_declines.tournament_declines_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tournament_declines",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.tournament_declines.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "tournaments"],
+      "writes": [
+        "s|fk|public.tournaments.tournaments_club_id_clubs_id_fkey",
+        "n|fk|public.tournaments.tournaments_club_id_clubs_id_fkey",
+        "e|fk|public.tournaments.tournaments_club_id_clubs_id_fkey",
+        "n|con|public.tournaments.tournaments_club_id_clubs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tournaments",
+        "n|sch|public",
+        "n|tbl|public.clubs",
+        "n|sch|public",
+        "n|col|public.tournaments.club_id",
+        "n|col|public.clubs.id",
+        "e|uniqueness|public.clubs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "tournaments"],
+      "writes": [
+        "s|fk|public.tournaments.tournaments_season_id_seasons_id_fkey",
+        "n|fk|public.tournaments.tournaments_season_id_seasons_id_fkey",
+        "e|fk|public.tournaments.tournaments_season_id_seasons_id_fkey",
+        "n|con|public.tournaments.tournaments_season_id_seasons_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tournaments",
+        "n|sch|public",
+        "n|tbl|public.seasons",
+        "n|sch|public",
+        "n|col|public.tournaments.season_id",
+        "n|col|public.seasons.id",
+        "e|uniqueness|public.seasons.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "club_guests",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "club_members",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "club_requests",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "clubs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "seasons",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "tournament_declines",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "club_role",
+        "values": ["organizer", "floor", "member"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "club_visibility",
+        "values": ["unlisted", "private"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_guests",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_guests",
+        "name": "club_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_guests",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_guests",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_guests",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_guests",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_members",
+        "name": "club_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_members",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_members",
+        "name": "role",
+        "type": "club_role",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'member'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_members",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_members",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_requests",
+        "name": "club_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_requests",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_requests",
+        "name": "blocked",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_requests",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_requests",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clubs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clubs",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clubs",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clubs",
+        "name": "visibility",
+        "type": "club_visibility",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'unlisted'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clubs",
+        "name": "approval",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clubs",
+        "name": "invite_code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clubs",
+        "name": "discord_webhook_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clubs",
+        "name": "location_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clubs",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clubs",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "club_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "seasons",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "seasons",
+        "name": "club_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "seasons",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "seasons",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "seasons",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "structures",
+        "name": "club_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournament_declines",
+        "name": "tournament_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournament_declines",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournament_declines",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournament_declines",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournaments",
+        "name": "club_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournaments",
+        "name": "season_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_members",
+        "name": "club_members_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_requests",
+        "name": "club_requests_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "locations_club_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "club_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "seasons",
+        "name": "seasons_club_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "club_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "structures",
+        "name": "structures_club_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "club_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournament_declines",
+        "name": "tournament_declines_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournaments",
+        "name": "tournaments_club_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "club_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournaments",
+        "name": "tournaments_season_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "season_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_guests",
+        "name": "club_guests_club_id_clubs_id_fkey",
+        "nameExplicit": false,
+        "columns": ["club_id"],
+        "schemaTo": "public",
+        "tableTo": "clubs",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_members",
+        "name": "club_members_club_id_clubs_id_fkey",
+        "nameExplicit": false,
+        "columns": ["club_id"],
+        "schemaTo": "public",
+        "tableTo": "clubs",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_members",
+        "name": "club_members_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_requests",
+        "name": "club_requests_club_id_clubs_id_fkey",
+        "nameExplicit": false,
+        "columns": ["club_id"],
+        "schemaTo": "public",
+        "tableTo": "clubs",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_requests",
+        "name": "club_requests_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clubs",
+        "name": "clubs_location_id_locations_id_fkey",
+        "nameExplicit": false,
+        "columns": ["location_id"],
+        "schemaTo": "public",
+        "tableTo": "locations",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "locations_club_id_clubs_id_fkey",
+        "nameExplicit": false,
+        "columns": ["club_id"],
+        "schemaTo": "public",
+        "tableTo": "clubs",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "seasons",
+        "name": "seasons_club_id_clubs_id_fkey",
+        "nameExplicit": false,
+        "columns": ["club_id"],
+        "schemaTo": "public",
+        "tableTo": "clubs",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "structures",
+        "name": "structures_club_id_clubs_id_fkey",
+        "nameExplicit": false,
+        "columns": ["club_id"],
+        "schemaTo": "public",
+        "tableTo": "clubs",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournament_declines",
+        "name": "tournament_declines_tournament_id_tournaments_id_fkey",
+        "nameExplicit": false,
+        "columns": ["tournament_id"],
+        "schemaTo": "public",
+        "tableTo": "tournaments",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournament_declines",
+        "name": "tournament_declines_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournaments",
+        "name": "tournaments_club_id_clubs_id_fkey",
+        "nameExplicit": false,
+        "columns": ["club_id"],
+        "schemaTo": "public",
+        "tableTo": "clubs",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournaments",
+        "name": "tournaments_season_id_seasons_id_fkey",
+        "nameExplicit": false,
+        "columns": ["season_id"],
+        "schemaTo": "public",
+        "tableTo": "seasons",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_members",
+        "name": "club_members_pkey",
+        "columns": ["club_id", "user_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_requests",
+        "name": "club_requests_pkey",
+        "columns": ["club_id", "user_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournament_declines",
+        "name": "tournament_declines_pkey",
+        "columns": ["tournament_id", "user_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_guests",
+        "name": "club_guests_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clubs",
+        "name": "clubs_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "seasons",
+        "name": "seasons_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "club_guests",
+        "name": "club_guests_key_unique",
+        "nameExplicit": true,
+        "columns": ["club_id", "key"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clubs",
+        "name": "clubs_invite_code_key",
+        "nameExplicit": false,
+        "columns": ["invite_code"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"visibility\"]",
+      "set": {
+        "values": ["unlisted", "members", "private"]
+      }
+    }
+  ]
+}

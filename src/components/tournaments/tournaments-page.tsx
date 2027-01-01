@@ -8,7 +8,7 @@ import { TournamentList } from './tournament-list'
 const route = getRouteApi('/_app/tournaments/')
 
 export function TournamentsPage() {
-  const { mine, invited, series } = route.useLoaderData()
+  const { mine, invited, club } = route.useLoaderData()
   // A canceled game stays in view until its day has passed.
   const isPast = (row: (typeof mine)[number]) =>
     row.status === 'finished' ||
@@ -39,12 +39,12 @@ export function TournamentsPage() {
             />
           </Section>
         )}
-        {series.length > 0 && (
-          <Section title="In your series">
-            <TournamentList rows={series} />
+        {club.length > 0 && (
+          <Section title="In your clubs">
+            <TournamentList rows={club} />
           </Section>
         )}
-        {invited.length + mine.length + series.length === 0 && (
+        {invited.length + mine.length + club.length === 0 && (
           <Empty>
             No games yet. Create one, or ask a friend for the link to theirs.
           </Empty>

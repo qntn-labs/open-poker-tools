@@ -1,0 +1,207 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8ff17945-60ba-4f18-b709-f47bcbc98c2d",
+  "prevIds": ["bbe132cb-4001-46df-a561-9fada94cc7e6"],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": ["table", "public", "series_members"],
+      "writes": [
+        "s|fk|public.series_members.series_members_series_id_series_id_fkey",
+        "n|fk|public.series_members.series_members_series_id_series_id_fkey",
+        "e|fk|public.series_members.series_members_series_id_series_id_fkey",
+        "n|con|public.series_members.series_members_series_id_series_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.series_members",
+        "n|sch|public",
+        "e|col|public.series_members.series_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": ["table", "public", "tournaments"],
+      "writes": [
+        "s|fk|public.tournaments.tournaments_series_id_series_id_fkey",
+        "n|fk|public.tournaments.tournaments_series_id_series_id_fkey",
+        "e|fk|public.tournaments.tournaments_series_id_series_id_fkey",
+        "n|con|public.tournaments.tournaments_series_id_series_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tournaments",
+        "n|sch|public",
+        "e|col|public.tournaments.series_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": ["table", "public", "series"],
+      "writes": [
+        "s|tbl|public.series",
+        "n|tbl|public.series",
+        "e|tbl|public.series",
+        "n|rel|public.series",
+        "n|type|public.series"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": ["table", "public", "series_members"],
+      "writes": [
+        "s|tbl|public.series_members",
+        "n|tbl|public.series_members",
+        "e|tbl|public.series_members",
+        "n|rel|public.series_members",
+        "n|type|public.series_members"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tournaments",
+        "tournaments_series_idx"
+      ],
+      "writes": [
+        "s|idx|public.tournaments_series_idx",
+        "n|idx|public.tournaments_series_idx",
+        "e|idx|public.tournaments_series_idx",
+        "n|rel|public.tournaments_series_idx"
+      ],
+      "reads": [
+        "e|tbl|public.tournaments",
+        "n|sch|public",
+        "e|col|public.tournaments.series_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "tournaments", "series_id"],
+      "writes": [
+        "s|col|public.tournaments.series_id",
+        "n|col|public.tournaments.series_id",
+        "e|col|public.tournaments.series_id"
+      ],
+      "reads": ["n|tbl|public.tournaments", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": ["enum", "public", "member_role"],
+      "writes": [
+        "s|enum|public.member_role",
+        "n|enum|public.member_role",
+        "e|enum|public.member_role",
+        "n|type|public.member_role"
+      ],
+      "reads": ["n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"series\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"series_members\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"member_role\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"series\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"series\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"series\",\"description\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"series\",\"visibility\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"series\",\"location_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"series\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"series\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"series_members\",\"series_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"series_members\",\"user_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"series_members\",\"role\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"series_members\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"series_members\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"tournaments\",\"series_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"series\",\"discord_webhook_url\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"series_members_user_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"tournaments_series_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"series\",\"series_location_id_locations_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"series_members\",\"series_members_series_id_series_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"series_members\",\"series_members_user_id_user_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"tournaments\",\"tournaments_series_id_series_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"series_members\",\"series_members_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"series\",\"series_pkey\"]"
+    }
+  ]
+}

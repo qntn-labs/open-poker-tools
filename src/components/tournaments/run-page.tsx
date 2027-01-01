@@ -63,7 +63,7 @@ export function RunPage() {
     route.useLoaderData(),
     async (signal) => {
       const next = await getTournamentPage({ data: params, signal })
-      if (!next.can.manage || next.tournament.status === 'canceled')
+      if (!next.can.run || next.tournament.status === 'canceled')
         throw redirect({ to: '/tournaments/$id', params })
       return next
     },

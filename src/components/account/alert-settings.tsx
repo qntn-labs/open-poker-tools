@@ -7,7 +7,7 @@ const CHOICES: Array<{ alert: Alert; label: string; hint: string }> = [
   {
     alert: 'newGames',
     label: 'New games',
-    hint: 'A game is added to one of your series, or its sign-up opens.',
+    hint: 'A game is added to one of your clubs, or its sign-up opens.',
   },
   {
     alert: 'reminders',
@@ -17,7 +17,7 @@ const CHOICES: Array<{ alert: Alert; label: string; hint: string }> = [
   {
     alert: 'signUps',
     label: 'Sign-ups',
-    hint: 'Someone joins or leaves a game you organize.',
+    hint: 'Someone joins or leaves a game you organize, or wants to join your club.',
   },
 ]
 const EMAIL: typeof CHOICES = [

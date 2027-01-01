@@ -7,7 +7,7 @@ export const Route = createFileRoute('/_app/tournaments/$id/run')({
   beforeLoad: ({ location }) => requireSignIn(location.href),
   loader: async ({ params }) => {
     const page = await getTournamentPage({ data: params })
-    if (!page.can.manage || page.tournament.status === 'canceled')
+    if (!page.can.run || page.tournament.status === 'canceled')
       throw redirect({ to: '/tournaments/$id', params })
     return page
   },

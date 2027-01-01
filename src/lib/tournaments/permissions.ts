@@ -1,8 +1,9 @@
 /**
  * Nothing is ever listed for strangers: an unlisted game is for anyone who has
- * its link, a private one only for the people invited to it.
+ * its link, one for members only for the people in its club, and a private one
+ * only for the people invited to it.
  */
-export const VISIBILITIES = ['unlisted', 'private'] as const
+export const VISIBILITIES = ['unlisted', 'members', 'private'] as const
 export type Visibility = (typeof VISIBILITIES)[number]
 
 export const TOURNAMENT_STATUSES = [
@@ -17,33 +18,49 @@ export type TournamentStatus = (typeof TOURNAMENT_STATUSES)[number]
 export type Relation = {
   signedIn: boolean
   siteAdmin: boolean
-  /** Organizes this tournament, or the series it belongs to. */
+  /** Organizes this tournament, or the club it belongs to. */
   organizer: boolean
+  /** Helps to run the games of its club, without changing their settings. */
+  floor: boolean
   registered: boolean
   invited: boolean
-  /**
-   * Belongs to the private series this is part of. Anyone can join an open
-   * series, so being in one says nothing about who was invited.
-   */
-  seriesMember: boolean
+  clubMember: boolean
+  /** Someone let them into the club, so they may know where people live. */
+  vetted: boolean
 }
 
 export function canManage(relation: Relation) {
   return relation.signedIn && (relation.siteAdmin || relation.organizer)
 }
 
+/** The clock, buy-ins, seats and knockouts. */
+export function canRun(relation: Relation) {
+  return canManage(relation) || (relation.signedIn && relation.floor)
+}
+
 export function canView(visibility: Visibility, relation: Relation) {
   return (
-    visibility !== 'private' ||
-    canManage(relation) ||
+    visibility === 'unlisted' ||
+    canRun(relation) ||
     (relation.signedIn &&
-      (relation.registered || relation.invited || relation.seriesMember))
+      (relation.registered ||
+        relation.invited ||
+        (visibility === 'members' && relation.clubMember)))
   )
 }
 
 /** Names are for people with an account. Everyone else sees numbers only. */
 export function canSeePlayers(visibility: Visibility, relation: Relation) {
   return relation.signedIn && canView(visibility, relation)
+}
+
+/** Saying "I can't make it", so that nobody has to ask. */
+export function canDecline(status: TournamentStatus, relation: Relation) {
+  return (
+    relation.signedIn &&
+    status === 'scheduled' &&
+    (relation.clubMember || relation.invited)
+  )
 }
 
 export function isSignUpOpen(
