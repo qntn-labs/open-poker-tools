@@ -1,3 +1,5 @@
+import { splitPrizes } from './payouts'
+
 export type BountyType = 'none' | 'fixed' | 'progressive'
 
 export type StandingsInput = {
@@ -6,13 +8,15 @@ export type StandingsInput = {
   /** In the order they happened. */
   eliminations: Array<{ entryId: string; byPlayerId: string | null }>
   bounty: { type: BountyType; cents: number }
+  /** The last players, when they ended the game with a deal. */
+  deal?: Array<{ playerId: string; chips: number | null }>
 }
 
 export type Standing = {
   playerId: string
   /** `absent` has registered but never bought in. */
   state: 'playing' | 'out' | 'absent'
-  /** Set once a player is out, or is the last one left. */
+  /** Set once a player is out, is the last one left or made a deal. */
   place: number | null
   entries: number
   knockouts: number
@@ -53,13 +57,22 @@ export function calculateStandings(input: StandingsInput): Standing[] {
     .filter((player) => player.outOrder !== null)
     .sort((a, b) => (b.outOrder ?? 0) - (a.outOrder ?? 0))
 
-  const winner = playing.length === 1 && out.length > 0 ? playing[0]?.id : null
+  // Chips decide the places in a deal. Equal stacks, or none counted, share one.
+  const deal = input.deal ?? []
+  const winners = new Map(
+    deal.map(({ playerId, chips }) => [
+      playerId,
+      1 + deal.filter((other) => (other.chips ?? 0) > (chips ?? 0)).length,
+    ]),
+  )
+  const [last] = playing
+  if (last && playing.length === 1 && out.length > 0) winners.set(last.id, 1)
   const places = new Map(
     out.map((player, index) => [player.id, playing.length + index + 1]),
   )
-  if (winner) places.set(winner, 1)
+  for (const [id, place] of winners) places.set(id, place)
 
-  const bounties = calculateBounties(input, playerByEntry, winner ?? null)
+  const bounties = calculateBounties(input, playerByEntry, [...winners.keys()])
 
   return input.players.map((player) => ({
     playerId: player.id,
@@ -78,7 +91,7 @@ export function calculateStandings(input: StandingsInput): Standing[] {
 function calculateBounties(
   { bounty, entries, eliminations }: StandingsInput,
   playerByEntry: Map<string, string>,
-  winner: string | null,
+  winners: string[],
 ) {
   const won = new Map<string, number>()
   if (bounty.type === 'none' || bounty.cents <= 0) return won
@@ -118,9 +131,17 @@ function calculateBounties(
   }
 
   // The winner keeps their own bounty, and any that nobody was credited with.
-  if (winner) {
-    const own = [...heads.values()].reduce((sum, head) => sum + head, 0)
-    pay(winner, own + unclaimed)
+  // After a deal everyone keeps their own, and the others are split evenly.
+  if (winners.length > 0) {
+    for (const [entryId, head] of heads) {
+      const owner = playerByEntry.get(entryId)
+      if (owner) pay(owner, head)
+    }
+    const extra = splitPrizes(
+      [unclaimed],
+      winners.map(() => 1),
+    )
+    winners.forEach((id, index) => pay(id, extra[index] ?? 0))
   }
   return won
 }

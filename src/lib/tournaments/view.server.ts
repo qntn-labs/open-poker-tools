@@ -2,6 +2,7 @@ import { asc, eq } from 'drizzle-orm'
 import type { Db, Tx } from '#/db'
 import {
   chipPurchases,
+  dealShares,
   eliminations,
   entries,
   locations,
@@ -26,55 +27,66 @@ import { calculateStandings } from './standings'
 
 /** Reads everyone in a tournament and works out places and money. */
 export async function loadField(db: Db | Tx, tournament: Tournament) {
-  const [players, entryRows, eliminationRows, purchases] = await Promise.all([
-    db
-      .select({
-        id: tournamentPlayers.id,
-        userId: tournamentPlayers.userId,
-        guestName: tournamentPlayers.guestName,
-        username: user.displayUsername,
-        fallbackName: user.name,
-        image: user.image,
-        status: tournamentPlayers.status,
-        createdAt: tournamentPlayers.createdAt,
-      })
-      .from(tournamentPlayers)
-      .leftJoin(user, eq(user.id, tournamentPlayers.userId))
-      .where(eq(tournamentPlayers.tournamentId, tournament.id))
-      .orderBy(asc(tournamentPlayers.createdAt), asc(tournamentPlayers.id)),
-    db
-      .select({
-        id: entries.id,
-        playerId: entries.playerId,
-        number: entries.number,
-        tableNumber: entries.tableNumber,
-        seatNumber: entries.seatNumber,
-      })
-      .from(entries)
-      .where(eq(entries.tournamentId, tournament.id)),
-    db
-      .select({
-        id: eliminations.id,
-        entryId: eliminations.entryId,
-        byPlayerId: eliminations.byPlayerId,
-      })
-      .from(eliminations)
-      .where(eq(eliminations.tournamentId, tournament.id))
-      .orderBy(asc(eliminations.id)),
-    db
-      .select({
-        id: chipPurchases.id,
-        playerId: entries.playerId,
-        entryNumber: entries.number,
-        kind: chipPurchases.kind,
-        cents: chipPurchases.cents,
-        chips: chipPurchases.chips,
-      })
-      .from(chipPurchases)
-      .innerJoin(entries, eq(entries.id, chipPurchases.entryId))
-      .where(eq(chipPurchases.tournamentId, tournament.id))
-      .orderBy(asc(chipPurchases.id)),
-  ])
+  const [players, entryRows, eliminationRows, purchases, dealRows] =
+    await Promise.all([
+      db
+        .select({
+          id: tournamentPlayers.id,
+          userId: tournamentPlayers.userId,
+          guestName: tournamentPlayers.guestName,
+          username: user.displayUsername,
+          fallbackName: user.name,
+          image: user.image,
+          status: tournamentPlayers.status,
+          createdAt: tournamentPlayers.createdAt,
+        })
+        .from(tournamentPlayers)
+        .leftJoin(user, eq(user.id, tournamentPlayers.userId))
+        .where(eq(tournamentPlayers.tournamentId, tournament.id))
+        .orderBy(asc(tournamentPlayers.createdAt), asc(tournamentPlayers.id)),
+      db
+        .select({
+          id: entries.id,
+          playerId: entries.playerId,
+          number: entries.number,
+          tableNumber: entries.tableNumber,
+          seatNumber: entries.seatNumber,
+        })
+        .from(entries)
+        .where(eq(entries.tournamentId, tournament.id)),
+      db
+        .select({
+          id: eliminations.id,
+          entryId: eliminations.entryId,
+          byPlayerId: eliminations.byPlayerId,
+        })
+        .from(eliminations)
+        .where(eq(eliminations.tournamentId, tournament.id))
+        .orderBy(asc(eliminations.id)),
+      db
+        .select({
+          id: chipPurchases.id,
+          playerId: entries.playerId,
+          entryNumber: entries.number,
+          kind: chipPurchases.kind,
+          cents: chipPurchases.cents,
+          chips: chipPurchases.chips,
+        })
+        .from(chipPurchases)
+        .innerJoin(entries, eq(entries.id, chipPurchases.entryId))
+        .where(eq(chipPurchases.tournamentId, tournament.id))
+        .orderBy(asc(chipPurchases.id)),
+      tournament.status === 'finished'
+        ? db
+            .select({
+              playerId: dealShares.playerId,
+              chips: dealShares.chips,
+              prizeCents: dealShares.prizeCents,
+            })
+            .from(dealShares)
+            .where(eq(dealShares.tournamentId, tournament.id))
+        : [],
+    ])
 
   const standings = new Map(
     calculateStandings({
@@ -82,6 +94,7 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
       entries: entryRows,
       eliminations: eliminationRows,
       bounty: { type: tournament.bountyType, cents: tournament.bountyCents },
+      deal: dealRows,
     }).map((standing) => [standing.playerId, standing]),
   )
   const poolCents =
@@ -90,11 +103,20 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
   const chipsInPlay =
     entryRows.length * tournament.startingStack +
     purchases.reduce((sum, purchase) => sum + purchase.chips, 0)
-  const payouts = calculatePayouts(
+  const planned = calculatePayouts(
     poolCents,
     tournament.payoutShares ?? defaultPayoutShares(entryRows.length),
     new Set(entryRows.map((entry) => entry.playerId)).size,
   )
+  // A deal replaces the prizes of the players who made it.
+  const deal = dealRows
+    .map((row) => ({ ...row, place: standings.get(row.playerId)?.place ?? 1 }))
+    .toSorted((a, b) => a.place - b.place || b.prizeCents - a.prizeCents)
+  const payouts = [
+    ...deal.map((share) => share.prizeCents),
+    ...planned.slice(deal.length),
+  ]
+  const dealt = new Map(deal.map((share) => [share.playerId, share.prizeCents]))
 
   const out = new Set(eliminationRows.map((row) => row.entryId))
   const seated: Seated[] = entryRows.flatMap((entry) =>
@@ -138,7 +160,9 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
       lastPurchase: last ? { id: last.id, kind: last.kind } : null,
       knockouts: standing.knockouts,
       bountyCents: standing.bountyCents,
-      prizeCents: standing.place ? (payouts[standing.place - 1] ?? 0) : 0,
+      prizeCents:
+        dealt.get(player.id) ??
+        (standing.place ? (payouts[standing.place - 1] ?? 0) : 0),
     }
   })
 
@@ -148,6 +172,14 @@ export async function loadField(db: Db | Tx, tournament: Tournament) {
     seated,
     lastElimination: eliminationRows.at(-1) ?? null,
     payouts,
+    deal:
+      deal.length > 0
+        ? {
+            byChips: deal.every((share) => share.chips !== null),
+            /** Of the first payouts. Players can share a place. */
+            places: deal.map((share) => share.place),
+          }
+        : null,
     poolCents,
     chipsInPlay,
     counts: {
@@ -279,6 +311,7 @@ export async function getTournamentPage(
         : null,
     counts: field.counts,
     payouts: field.payouts,
+    deal: field.deal,
     poolCents: field.poolCents,
     chipsInPlay: field.chipsInPlay,
     can: {
@@ -307,7 +340,7 @@ export async function getDisplay(db: Db, code: string) {
   if (!tournament) {
     throw new AppError('No tournament has this screen code', 'missing')
   }
-  const { counts, payouts, poolCents, chipsInPlay } = await loadField(
+  const { counts, payouts, deal, poolCents, chipsInPlay } = await loadField(
     db,
     tournament,
   )
@@ -321,6 +354,7 @@ export async function getDisplay(db: Db, code: string) {
     clock: clockState(tournament),
     counts,
     payouts,
+    deal,
     poolCents,
     chipsInPlay,
     serverNow: new Date(),

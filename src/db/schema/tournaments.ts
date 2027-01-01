@@ -294,6 +294,27 @@ export const eliminations = pgTable(
   (table) => [index('eliminations_tournament_idx').on(table.tournamentId)],
 )
 
+/**
+ * What the last players agreed on. Written when a deal ends the tournament and
+ * removed when it is reopened.
+ */
+export const dealShares = pgTable(
+  'deal_shares',
+  {
+    playerId: uuid('player_id')
+      .primaryKey()
+      .references(() => tournamentPlayers.id, { onDelete: 'cascade' }),
+    tournamentId: uuid('tournament_id')
+      .notNull()
+      .references(() => tournaments.id, { onDelete: 'cascade' }),
+    /** Null when the prizes were split evenly, without counting chips. */
+    chips: integer('chips'),
+    prizeCents: integer('prize_cents').notNull(),
+    ...timestamps,
+  },
+  (table) => [index('deal_shares_tournament_idx').on(table.tournamentId)],
+)
+
 /** Written when a tournament finishes and removed when it is reopened. */
 export const results = pgTable(
   'results',
