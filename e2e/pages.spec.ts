@@ -86,6 +86,14 @@ test('clubs, places and structures can be saved and reused', async ({
   await expect(
     page.getByRole('button', { name: 'Change Winter league' }),
   ).toBeVisible()
+  await page.getByRole('button', { name: 'Change Winter league' }).click()
+  await page.getByLabel('Points', { exact: true }).selectOption('places')
+  await page.getByRole('button', { name: 'Top 10' }).click()
+  await page.getByLabel('Per knockout').fill('2')
+  await expect(page.getByText('9 players: 1st 25, 2nd 18')).toBeVisible()
+  await shot(page, 'season-form')
+  await page.getByRole('button', { name: 'Save season' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
   await page.getByPlaceholder('Name of a guest').fill('Ana')
   await page.getByPlaceholder('Name of a guest').press('Enter')
   await expect(page.getByRole('button', { name: 'Change Ana' })).toBeVisible()
@@ -191,7 +199,12 @@ test('clubs, places and structures can be saved and reused', async ({
   await expect(
     page.getByText('1 game · 1 win · 1 knockout · won €40'),
   ).toBeVisible()
+  await expect(page.getByText(/^27\s*points$/)).toBeVisible()
+  await page.getByRole('button', { name: 'Change Winter league' }).click()
+  await page.getByRole('button', { name: 'End this season' }).click()
+  await expect(page.getByRole('heading', { name: 'Champions' })).toBeVisible()
   await expectNoSidewaysScroll(page)
+  await page.evaluate(() => window.scrollTo(0, 0))
   await shot(page, 'club')
   const season = await page
     .getByRole('link', { name: 'Winter league' })

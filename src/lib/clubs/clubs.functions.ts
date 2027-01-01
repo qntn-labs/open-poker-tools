@@ -17,6 +17,7 @@ import {
 } from '#/lib/tournaments/schemas'
 import * as service from './clubs.server'
 import { CLUB_ROLES } from './roles'
+import { scoringSchema } from './scoring'
 import { clubSchema, inviteSchema, periodSchema } from './schemas'
 
 const memberSchema = z.object({ id: z.uuid(), userId: z.string().min(1) })
@@ -162,9 +163,16 @@ export const createSeason = createServerFn({ method: 'POST' })
 
 export const updateSeason = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
-  .validator(seasonSchema.extend({ id: z.uuid() }))
+  .validator(seasonSchema.extend({ id: z.uuid(), scoring: scoringSchema }))
   .handler(({ context, data: { id, ...values } }) =>
     service.updateSeason(db, context.viewer, id, values),
+  )
+
+export const endSeason = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(idSchema.extend({ ended: z.boolean() }))
+  .handler(({ context, data }) =>
+    service.endSeason(db, context.viewer, data.id, data.ended),
   )
 
 export const deleteSeason = createServerFn({ method: 'POST' })

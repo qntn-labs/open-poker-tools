@@ -26,6 +26,8 @@ import {
 import { linkGuests } from '#/lib/tournaments/people.server'
 import { calculateLeaderboard } from './leaderboard'
 import { isInPeriod, listPeriods, pickPeriod } from './periods'
+import { DEFAULT_SCORING, describeScoring } from './scoring'
+import type { Scoring } from './scoring'
 import type { ClubRole } from './roles'
 import type { ClubValues } from './schemas'
 
@@ -86,12 +88,9 @@ async function lockManaged(tx: Tx, viewer: Viewer, id: string) {
   return club
 }
 
-/** `games` are finished ones the viewer may see, so nothing else leaks out. */
-async function loadLeaderboard(
-  db: Db,
-  finished: Array<{ id: string; currency: string }>,
-) {
-  if (finished.length === 0) return null
+/** What everyone did in these games, newest first. */
+async function loadResults(db: Db, games: Array<{ id: string }>) {
+  if (games.length === 0) return []
   const rows = await db
     .select({
       tournamentId: results.tournamentId,
@@ -110,25 +109,36 @@ async function loadLeaderboard(
     .where(
       inArray(
         results.tournamentId,
-        finished.map((game) => game.id),
+        games.map((game) => game.id),
       ),
     )
     .orderBy(desc(results.updatedAt))
-  const board = calculateLeaderboard(
-    rows.map(({ prizeCents, bountyCents, ...row }) => ({
-      ...row,
-      // A guest who gives the same name every week is the same person.
-      personKey: row.userId ?? `guest:${usernameKey(row.guestName ?? '')}`,
-      name: row.guestName ?? row.username ?? 'Player',
-      wonCents: prizeCents + bountyCents,
-    })),
-  ).filter((row) => row.key !== `guest:${DELETED_PLAYER.toLowerCase()}`)
-  const currencies = new Set(finished.map((game) => game.currency))
+  return rows.map(({ prizeCents, bountyCents, ...row }) => ({
+    ...row,
+    // A guest who gives the same name every week is the same person.
+    personKey: row.userId ?? `guest:${usernameKey(row.guestName ?? '')}`,
+    name: row.guestName ?? row.username ?? 'Player',
+    wonCents: prizeCents + bountyCents,
+  }))
+}
+
+function rank(
+  rows: Awaited<ReturnType<typeof loadResults>>,
+  games: Array<{ id: string; currency: string }>,
+  scoring: Scoring = DEFAULT_SCORING,
+) {
+  if (games.length === 0) return null
+  const ids = new Set(games.map((game) => game.id))
+  const currencies = new Set(games.map((game) => game.currency))
   return {
-    games: finished.length,
-    rows: board,
+    games: games.length,
+    rows: calculateLeaderboard(
+      rows.filter((row) => ids.has(row.tournamentId)),
+      scoring,
+    ).filter((row) => row.key !== `guest:${DELETED_PLAYER.toLowerCase()}`),
     // Amounts in different currencies cannot be added up.
-    currency: currencies.size === 1 ? finished[0]?.currency : undefined,
+    currency: currencies.size === 1 ? games[0]?.currency : undefined,
+    rules: describeScoring(scoring),
   }
 }
 
@@ -182,7 +192,12 @@ export async function getClubPage(
             .orderBy(asc(clubGuests.name))
         : [],
       db
-        .select({ id: seasons.id, name: seasons.name })
+        .select({
+          id: seasons.id,
+          name: seasons.name,
+          scoring: seasons.scoring,
+          endedAt: seasons.endedAt,
+        })
         .from(seasons)
         .where(eq(seasons.clubId, id))
         .orderBy(desc(seasons.createdAt)),
@@ -225,10 +240,20 @@ export async function getClubPage(
   const finished = games.filter((game) => game.status === 'finished')
   const periods = listPeriods(allSeasons, finished)
   const period = pickPeriod(periods, options.period)
-  const counted = finished.filter((game) => isInPeriod(game, period))
+  const played = finished.filter((game) => isInPeriod(game, period))
+  // Everyone sees the same ranking, so a game that some members cannot see does
+  // not count in it.
+  const counting = finished.filter((game) => game.visibility !== 'private')
+  const rows = inside ? await loadResults(db, counting) : []
+  const boardOf = (key: string) =>
+    rank(
+      rows,
+      counting.filter((game) => isInPeriod(game, { key })),
+      allSeasons.find((season) => season.id === key)?.scoring,
+    )
   const counts = await withPlayerCounts(db, [
     ...games.filter((game) => game.status !== 'finished').toReversed(),
-    ...counted,
+    ...played,
   ])
   return {
     club: details,
@@ -247,7 +272,16 @@ export async function getClubPage(
     seasons: allSeasons,
     periods,
     period,
-    leaderboard: inside ? await loadLeaderboard(db, counted) : null,
+    leaderboard: inside ? boardOf(period.key) : null,
+    /** More than one when they are equal in everything. */
+    champions: inside
+      ? allSeasons.flatMap(({ id: key, name, endedAt }) => {
+          const first = boardOf(key)?.rows.filter((row) => row.rank === 1)
+          return endedAt && first?.length
+            ? [{ id: key, season: name, names: first.map((row) => row.name) }]
+            : []
+        })
+      : [],
     games: counts.filter((game) => game.status !== 'finished'),
     played: counts.filter((game) => game.status === 'finished'),
   }
@@ -293,6 +327,7 @@ export async function listManagedClubs(db: Db, viewer: Viewer) {
             id: seasons.id,
             name: seasons.name,
             clubId: seasons.clubId,
+            endedAt: seasons.endedAt,
           })
           .from(seasons)
           .where(
@@ -604,9 +639,16 @@ export function createSeason(
 ) {
   return db.transaction(async (tx) => {
     await lockManaged(tx, viewer, clubId)
+    // Most clubs keep their rules from one season to the next.
+    const [latest] = await tx
+      .select({ scoring: seasons.scoring })
+      .from(seasons)
+      .where(eq(seasons.clubId, clubId))
+      .orderBy(desc(seasons.createdAt))
+      .limit(1)
     const [created] = await tx
       .insert(seasons)
-      .values({ ...values, clubId })
+      .values({ ...values, clubId, scoring: latest?.scoring })
       .returning({ id: seasons.id })
     if (!created) throw new Error('Insert returned no season')
     return created
@@ -617,11 +659,22 @@ export function updateSeason(
   db: Db,
   viewer: Viewer,
   id: string,
-  values: { name: string },
+  values: { name: string; scoring: Scoring },
 ) {
   return db.transaction(async (tx) => {
     await lockSeason(tx, viewer, id)
     await tx.update(seasons).set(values).where(eq(seasons.id, id))
+  })
+}
+
+/** Ending names the champion. Starting again takes the title back. */
+export function endSeason(db: Db, viewer: Viewer, id: string, ended: boolean) {
+  return db.transaction(async (tx) => {
+    await lockSeason(tx, viewer, id)
+    await tx
+      .update(seasons)
+      .set({ endedAt: ended ? new Date() : null })
+      .where(eq(seasons.id, id))
   })
 }
 

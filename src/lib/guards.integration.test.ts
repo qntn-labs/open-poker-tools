@@ -8,6 +8,7 @@ import * as hands from '#/lib/hands/hands.server'
 import * as library from '#/lib/library/library.server'
 import * as push from '#/lib/notifications/push.server'
 import * as clubs from '#/lib/clubs/clubs.server'
+import { DEFAULT_SCORING } from '#/lib/clubs/scoring'
 import * as live from '#/lib/tournaments/live.server'
 import * as manage from '#/lib/tournaments/manage.server'
 import * as people from '#/lib/tournaments/people.server'
@@ -246,7 +247,11 @@ const organizerOnly = (by: Viewer, to: World) => ({
   createSeason: () =>
     clubs.createSeason(db, by, to.clubId, { name: 'Mine now' }),
   updateSeason: () =>
-    clubs.updateSeason(db, by, to.seasonId, { name: 'Mine now' }),
+    clubs.updateSeason(db, by, to.seasonId, {
+      name: 'Mine now',
+      scoring: DEFAULT_SCORING,
+    }),
+  endSeason: () => clubs.endSeason(db, by, to.seasonId, true),
   deleteSeason: () => clubs.deleteSeason(db, by, to.seasonId),
   moveSeason: () => clubs.moveSeason(db, by, to.seasonId, to.otherClubId),
   removeClubMember: () => clubs.removeClubMember(db, by, to.clubId, to.host.id),

@@ -8,6 +8,7 @@ import { getTournamentPage } from '#/lib/tournaments/view.server'
 import type { Visibility } from '#/lib/tournaments/permissions'
 import { clubValues, createGame, createUser } from '#/test/fixtures'
 import * as clubs from './clubs.server'
+import { DEFAULT_SCORING } from './scoring'
 
 const { createClub, getClubPage, joinClub, listClubs } = clubs
 
@@ -33,28 +34,61 @@ async function play(
   return id
 }
 
-it('counts the games a viewer may see, and matches guests by name', async () => {
+it('ranks the same for every member, and matches guests by name', async () => {
   const host = await createUser('host')
   const { id } = await createClub(db, host, clubValues())
   await play(host, id, 'unlisted', ['Ana', 'Bo'])
-  await play(host, id, 'private', ['bo', 'Secret'])
+  await play(host, id, 'members', ['bo', 'Cy'])
+  await play(host, id, 'private', ['Secret', 'Bo'])
 
   const board = async (viewer: Viewer | null) =>
     (await getClubPage(db, viewer, id)).leaderboard
-  expect((await board(host))?.rows).toMatchObject([
-    { games: 2, wins: 1, points: 24 },
-    { name: 'Ana', points: 14 },
-    { name: 'Secret', points: 10 },
-  ])
   const member = await createUser('member')
   // Names are for the people in the club.
   expect(await board(member)).toBeNull()
-  await joinClub(db, member, id)
-  expect((await board(member))?.rows.map((row) => row.name)).toEqual([
-    'Ana',
-    'Bo',
-  ])
   expect(await board(null)).toBeNull()
+  await joinClub(db, member, id)
+  expect((await board(member))?.rows).toMatchObject([
+    { games: 2, wins: 1, points: 24 },
+    { name: 'Ana', points: 14 },
+    { name: 'Cy', points: 10 },
+  ])
+  expect(await board(host)).toEqual(await board(member))
+})
+
+it('names the champion of a season by its own rules', async () => {
+  const host = await createUser('host')
+  const { id } = await createClub(db, host, clubValues())
+  const season = await clubs.createSeason(db, host, id, { name: 'Spring' })
+  await play(host, id, 'members', ['Ana', 'Bo', 'Cy'], season.id)
+  await play(host, id, 'members', ['Cy', 'Bo'], season.id)
+  await clubs.updateSeason(db, host, season.id, {
+    name: 'Spring cup',
+    scoring: {
+      ...DEFAULT_SCORING,
+      system: 'places',
+      places: [3, 2],
+      tiebreakers: [],
+    },
+  })
+  const page = async () => await getClubPage(db, host, id)
+  expect(await page()).toMatchObject({
+    champions: [],
+    leaderboard: { rows: [{ points: 4 }, { points: 3 }, { points: 3 }] },
+  })
+  await clubs.endSeason(db, host, season.id, true)
+  expect((await page()).champions).toEqual([
+    { id: season.id, season: 'Spring cup', names: ['Bo'] },
+  ])
+  // The next season starts with the same rules.
+  await clubs.createSeason(db, host, id, { name: 'Autumn' })
+  expect((await page()).seasons[0]).toMatchObject({
+    name: 'Autumn',
+    endedAt: null,
+    scoring: { system: 'places', places: [3, 2] },
+  })
+  await clubs.endSeason(db, host, season.id, false)
+  expect((await page()).champions).toEqual([])
 })
 
 it('lists a club and its games for its members only', async () => {

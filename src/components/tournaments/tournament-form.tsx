@@ -43,7 +43,7 @@ type Choices = {
     id: string
     name: string
     visibility: ClubVisibility
-    seasons: Array<{ id: string; name: string }>
+    seasons: Array<{ id: string; name: string; endedAt: Date | null }>
     locationId: string | null
     locationName: string | null
   }>
@@ -189,6 +189,9 @@ export function TournamentForm({
   )
   const symbol = currencySymbol(values.currency)
   const club = choices.clubs.find((row) => row.id === values.clubId)
+  const openSeasons = (club?.seasons ?? []).filter(
+    (row) => !row.endedAt || row.id === initial.seasonId,
+  )
   const locations =
     club?.locationId &&
     !choices.locations.some((row) => row.id === club.locationId)
@@ -295,7 +298,7 @@ export function TournamentForm({
               ))}
             </SelectField>
           )}
-          {club && club.seasons.length > 0 && (
+          {club && openSeasons.length > 0 && (
             <SelectField
               label="Season"
               value={values.seasonId}
@@ -305,7 +308,7 @@ export function TournamentForm({
               }
             >
               <option value="">None</option>
-              {club.seasons.map((row) => (
+              {openSeasons.map((row) => (
                 <option key={row.id} value={row.id}>
                   {row.name}
                 </option>
