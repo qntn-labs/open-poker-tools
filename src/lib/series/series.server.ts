@@ -360,7 +360,8 @@ export function removeSeriesMember(
       .from(series)
       .where(eq(series.id, id))
       .for('update')
-    if (userId !== viewer.id) await lockManaged(tx, viewer, id)
+    if (userId === viewer.id) await loadVisible(tx, viewer, id)
+    else await lockManaged(tx, viewer, id)
     await assertAnotherOrganizer(tx, id, userId)
     await tx
       .delete(seriesMembers)

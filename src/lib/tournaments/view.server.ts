@@ -227,7 +227,11 @@ export async function getTournamentPage(
         : [],
       tournament.seriesId
         ? db
-            .select({ id: series.id, name: series.name })
+            .select({
+              id: series.id,
+              name: series.name,
+              visibility: series.visibility,
+            })
             .from(series)
             .where(eq(series.id, tournament.seriesId))
         : [],
@@ -266,12 +270,15 @@ export async function getTournamentPage(
   // A home address is only for the people who are coming.
   const seeAddress =
     manage || relation.registered || relation.invited || relation.seriesMember
+  // A private series does not exist for others, also when a game in it is open.
+  const seeSeries =
+    manage || relation.seriesMember || partOf?.visibility !== 'private'
   const { displayCode, ...details } = tournament
   const named = (person: { name: string; username: string | null }) =>
     person.username ?? person.name
 
   return {
-    tournament: details,
+    tournament: { ...details, seriesId: seeSeries ? details.seriesId : null },
     displayCode: manage ? displayCode : null,
     clock: clockState(tournament),
     lateRegOpen: open,
@@ -287,7 +294,7 @@ export async function getTournamentPage(
             : null,
         }
       : null,
-    series: partOf ?? null,
+    series: partOf && seeSeries ? { id: partOf.id, name: partOf.name } : null,
     organizers: relation.signedIn
       ? organizers.map((person) => ({ id: person.id, name: named(person) }))
       : [],
