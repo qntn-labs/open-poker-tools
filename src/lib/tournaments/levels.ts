@@ -3,6 +3,9 @@ import { z } from 'zod'
 const minutes = z.number().int().min(1).max(240)
 const chips = z.number().int().min(0).max(100_000_000)
 
+/** Shown on the clock while the level runs, such as "Swap the 25 chips". */
+const note = z.string().trim().max(60, 'Keep the note short').optional()
+
 const levelSchema = z.discriminatedUnion('kind', [
   z
     .object({
@@ -11,12 +14,13 @@ const levelSchema = z.discriminatedUnion('kind', [
       bigBlind: chips.min(1, 'Enter a big blind'),
       ante: chips,
       minutes,
+      note,
     })
     .refine((level) => level.bigBlind >= level.smallBlind, {
       message: 'The big blind cannot be lower than the small blind',
       path: ['bigBlind'],
     }),
-  z.object({ kind: z.literal('break'), minutes }),
+  z.object({ kind: z.literal('break'), minutes, note }),
 ])
 
 export const levelsSchema = z
@@ -41,7 +45,10 @@ export function longestHours(levels: Level[]) {
   return `up to ${Math.round(total / 6) / 10} hours`
 }
 
-/** The database returns the fields in another order, so not by their JSON. */
+/**
+ * The same blinds for the same time, whatever the note says. The database
+ * returns the fields in another order, so not by their JSON.
+ */
 export function isSameLevel(a: Level | undefined, b: Level | undefined) {
   if (a?.minutes !== b?.minutes) return false
   if (a?.kind !== 'blinds' || b?.kind !== 'blinds') return a?.kind === b?.kind
@@ -64,7 +71,10 @@ export function moveLevel(before: Level[], after: Level[], index: number) {
   return nearest ?? Math.min(index, after.length - 1)
 }
 
-const BLINDS: Array<[number, number]> = [
+export const BLINDS: Array<[number, number]> = [
+  [5, 10],
+  [10, 20],
+  [15, 30],
   [25, 50],
   [50, 100],
   [75, 150],
@@ -85,6 +95,16 @@ const BLINDS: Array<[number, number]> = [
   [10_000, 20_000],
   [15_000, 30_000],
   [20_000, 40_000],
+  [30_000, 60_000],
+  [40_000, 80_000],
+  [60_000, 120_000],
+  [80_000, 160_000],
+  [100_000, 200_000],
+  [150_000, 300_000],
+  [200_000, 400_000],
+  [300_000, 600_000],
+  [400_000, 800_000],
+  [500_000, 1_000_000],
 ]
 
 function buildLevels(options: {
@@ -126,7 +146,7 @@ export const PRESETS: [Preset, ...Preset[]] = [
     startingStack: 10_000,
     lateRegLevels: 4,
     levels: buildLevels({
-      from: 0,
+      from: 3,
       count: 15,
       minutes: 20,
       breakEvery: 4,
@@ -139,7 +159,7 @@ export const PRESETS: [Preset, ...Preset[]] = [
     startingStack: 10_000,
     lateRegLevels: 4,
     levels: buildLevels({
-      from: 0,
+      from: 3,
       count: 16,
       minutes: 10,
       breakEvery: 6,
@@ -152,7 +172,7 @@ export const PRESETS: [Preset, ...Preset[]] = [
     startingStack: 30_000,
     lateRegLevels: 6,
     levels: buildLevels({
-      from: 0,
+      from: 3,
       count: 18,
       minutes: 30,
       breakEvery: 4,

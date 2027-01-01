@@ -576,6 +576,7 @@ function ClockPanel({
           <p className="mt-1 text-sm text-muted-foreground">
             Next: {levelText(levels[reading.level + 1])}
           </p>
+          {level?.note && <p className="mt-1 font-semibold">{level.note}</p>}
         </div>
         <p
           role="timer"

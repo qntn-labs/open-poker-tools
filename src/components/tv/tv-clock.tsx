@@ -50,6 +50,7 @@ export function TvClock() {
   const over = status === 'finished' || status === 'canceled'
   const level = levels[reading.level]
   const isBreak = level?.kind === 'break'
+  const note = running && level?.note
   const untilBreak = timeToBreak(levels, reading)
   const lateReg = isLateRegOpen(levels, reading.level, display.lateRegLevels)
   const average = Math.round(display.chipsInPlay / Math.max(1, counts.playing))
@@ -162,11 +163,11 @@ export function TvClock() {
               {level?.kind === 'blinds' && (
                 <p
                   className={cn(
-                    'font-title mt-[4vmin] leading-none whitespace-nowrap',
+                    'font-title mt-[4vmin] whitespace-nowrap',
                     // Six figures on each side still have to fit.
                     level.bigBlind < 10_000
-                      ? 'text-[min(13.5vmin,10vw)]'
-                      : 'text-[min(9.5vmin,7vw)]',
+                      ? 'text-[min(13.5vmin,10vw)] leading-none'
+                      : 'text-[min(9.5vmin,7vw)] leading-none',
                   )}
                 >
                   {blinds(level)}
@@ -186,16 +187,25 @@ export function TvClock() {
               </p>
             </section>
           )}
-          <Timetable
-            levels={levels}
-            first={running ? reading.level : 0}
-            current={running ? reading.level : null}
-            starts={
-              running
-                ? nextStartTimes(levels, reading, reading.now)
-                : startTimes(levels, 0, display.startsAt)
-            }
-          />
+          <div className="grid gap-[3vmin]">
+            <Timetable
+              // A note takes the room of one level.
+              shown={note ? SHOWN_LEVELS - 1 : SHOWN_LEVELS}
+              levels={levels}
+              first={running ? reading.level : 0}
+              current={running ? reading.level : null}
+              starts={
+                running
+                  ? nextStartTimes(levels, reading, reading.now)
+                  : startTimes(levels, 0, display.startsAt)
+              }
+            />
+            {note && (
+              <p className="text-[max(1.1rem,4.5vmin)] leading-tight font-semibold">
+                {note}
+              </p>
+            )}
+          </div>
         </div>
       )}
 
@@ -221,11 +231,13 @@ export function TvClock() {
 
 function Timetable({
   levels,
+  shown,
   first,
   current,
   starts,
 }: {
   levels: Level[]
+  shown: number
   first: number
   current: number | null
   starts: Array<Date | null>
@@ -236,7 +248,7 @@ function Timetable({
       className="w-full text-left text-[max(1rem,min(3.6vmin,2.1vw))]"
     >
       <tbody className="divide-y divide-rule">
-        {levels.slice(first, first + SHOWN_LEVELS).map((level, offset) => {
+        {levels.slice(first, first + shown).map((level, offset) => {
           const index = first + offset
           const now = index === current
           const start = starts[index]
