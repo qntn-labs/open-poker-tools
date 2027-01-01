@@ -89,7 +89,7 @@ export function ProfilePage() {
             if (!parsed.success)
               throw new Error(parsed.error.issues[0]?.message)
             const username = parsed.data
-            await check(authClient.updateUser({ username, name: username }))
+            await check(authClient.updateUser({ username }))
             await router.invalidate()
             return `You are now ${username}`
           }}
@@ -108,9 +108,14 @@ export function ProfilePage() {
           action="Change email"
           onSave={async (data) => {
             await check(
-              authClient.changeEmail({
-                newEmail: formText(data, 'email'),
-                callbackURL: '/account',
+              // Not authClient.changeEmail: our server also asks the password.
+              authClient.$fetch('/change-email', {
+                method: 'POST',
+                body: {
+                  newEmail: formText(data, 'email'),
+                  password: formText(data, 'password'),
+                  callbackURL: '/account',
+                },
               }),
             )
             return 'Check your email to confirm the change'
@@ -122,6 +127,13 @@ export function ProfilePage() {
             label="Email address"
             required
             defaultValue={email}
+          />
+          <TextField
+            name="password"
+            type="password"
+            label="Current password"
+            autoComplete="current-password"
+            required
           />
         </SettingForm>
       </Section>

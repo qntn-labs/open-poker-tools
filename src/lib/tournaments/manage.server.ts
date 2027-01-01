@@ -8,6 +8,7 @@ import {
   exists,
   gte,
   inArray,
+  ne,
   or,
 } from 'drizzle-orm'
 import type { Db, Tx } from '#/db'
@@ -447,6 +448,53 @@ export function removeOrganizer(
   })
 }
 
+/** Organizes the tournament, or has a place in it. */
+function takesPart(db: Db, viewer: Viewer) {
+  return or(
+    exists(
+      db
+        .select({ id: tournamentOrganizers.userId })
+        .from(tournamentOrganizers)
+        .where(
+          and(
+            eq(tournamentOrganizers.tournamentId, tournaments.id),
+            eq(tournamentOrganizers.userId, viewer.id),
+          ),
+        ),
+    ),
+    exists(
+      db
+        .select({ id: tournamentPlayers.id })
+        .from(tournamentPlayers)
+        .where(
+          and(
+            eq(tournamentPlayers.tournamentId, tournaments.id),
+            eq(tournamentPlayers.userId, viewer.id),
+          ),
+        ),
+    ),
+  )
+}
+
+/** The games a member of an open series sees: not the private ones of others. */
+export function openToMember(db: Db, viewer: Viewer) {
+  return or(
+    ne(tournaments.visibility, 'private'),
+    takesPart(db, viewer),
+    exists(
+      db
+        .select({ id: tournamentInvitations.userId })
+        .from(tournamentInvitations)
+        .where(
+          and(
+            eq(tournamentInvitations.tournamentId, tournaments.id),
+            eq(tournamentInvitations.userId, viewer.id),
+          ),
+        ),
+    ),
+  )
+}
+
 const summary = {
   id: tournaments.id,
   name: tournaments.name,
@@ -511,32 +559,7 @@ export async function listTournaments(db: Db, viewer: Viewer | null) {
   }
 
   const mine = await from()
-    .where(
-      or(
-        exists(
-          db
-            .select({ id: tournamentOrganizers.userId })
-            .from(tournamentOrganizers)
-            .where(
-              and(
-                eq(tournamentOrganizers.tournamentId, tournaments.id),
-                eq(tournamentOrganizers.userId, viewer.id),
-              ),
-            ),
-        ),
-        exists(
-          db
-            .select({ id: tournamentPlayers.id })
-            .from(tournamentPlayers)
-            .where(
-              and(
-                eq(tournamentPlayers.tournamentId, tournaments.id),
-                eq(tournamentPlayers.userId, viewer.id),
-              ),
-            ),
-        ),
-      ),
-    )
+    .where(takesPart(db, viewer))
     .orderBy(desc(tournaments.startsAt))
     .limit(100)
   const invited = await from()
@@ -558,10 +581,16 @@ export async function listTournaments(db: Db, viewer: Viewer | null) {
         eq(seriesMembers.userId, viewer.id),
       ),
     )
+    .innerJoin(series, eq(series.id, tournaments.seriesId))
     .where(
       and(
         inArray(tournaments.status, ['scheduled', 'running']),
         gte(tournaments.startsAt, recent),
+        or(
+          eq(series.visibility, 'private'),
+          eq(seriesMembers.role, 'organizer'),
+          openToMember(db, viewer),
+        ),
       ),
     )
     .orderBy(asc(tournaments.startsAt))
