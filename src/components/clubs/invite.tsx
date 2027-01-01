@@ -3,7 +3,7 @@ import { UserPlus } from 'lucide-react'
 import { renderSVG } from 'uqr'
 import { Button } from '#/components/ui/button'
 import { ConfirmButton } from '#/components/ui/confirm-button'
-import { CopyLinkButton } from '#/components/ui/copy-link-button'
+import { ShareLinkButton } from '#/components/ui/share-link-button'
 import { Dialog } from '#/components/ui/dialog'
 import { useAction } from '#/hooks/use-action'
 import { resetInvite } from '#/lib/clubs/clubs.functions'
@@ -35,7 +35,7 @@ export function InviteButton({
       >
         <div className="grid justify-items-center gap-4">
           {open && <QrCode path={path} />}
-          <CopyLinkButton path={path} />
+          <ShareLinkButton path={path} text={`Join ${club.name}`} />
           {inviteCode && (
             <ConfirmButton
               variant="ghost"

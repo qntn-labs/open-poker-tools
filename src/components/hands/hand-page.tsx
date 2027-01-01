@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { PageHeader } from '#/components/layout/app-shell'
 import { Button } from '#/components/ui/button'
 import { ConfirmButton } from '#/components/ui/confirm-button'
-import { CopyLinkButton } from '#/components/ui/copy-link-button'
+import { ShareLinkButton } from '#/components/ui/share-link-button'
 import { TextAreaField, TextField } from '#/components/ui/field'
 import { Section } from '#/components/ui/section'
 import { useAction } from '#/hooks/use-action'
@@ -128,7 +128,7 @@ function OwnerPanel() {
               ? 'Anyone with the link can watch this hand, with the names, the cards below and your note.'
               : 'Only you can see this hand.'}
           </p>
-          {shared && <CopyLinkButton path={`/hands/${id}`} />}
+          {shared && <ShareLinkButton path={`/hands/${id}`} text={title} />}
           <Button
             variant="outline"
             disabled={pending}
