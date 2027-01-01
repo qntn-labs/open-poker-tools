@@ -26,11 +26,16 @@ import {
 import { usernameKey } from '#/lib/auth/schemas'
 import type { Viewer } from '#/lib/auth/viewer'
 import { AppError } from '#/lib/errors'
-import { lockManaged, lockManagedPlayer, lockVisible } from './access.server'
+import {
+  assertOpen,
+  lockManaged,
+  lockManagedPlayer,
+  lockVisible,
+} from './access.server'
 import type { Tournament } from './access.server'
 import { readClock } from './clock'
 import { moveLevel } from './levels'
-import { canRegister } from './permissions'
+import { canRegister, isSignUpOpen } from './permissions'
 import type { TournamentValues } from './schemas'
 import { clockState, lateRegOpen, loadField } from './view.server'
 
@@ -85,6 +90,11 @@ async function checkLinks(
   }
 }
 
+/** Opening sign-up is only news when people had to wait for it. */
+function announcedAt({ signUpOpensAt }: TournamentValues) {
+  return isSignUpOpen({ signUpOpensAt }) ? new Date() : null
+}
+
 export function createTournament(
   db: Db,
   viewer: Viewer,
@@ -94,7 +104,11 @@ export function createTournament(
     await checkLinks(tx, viewer, values)
     const [created] = await tx
       .insert(tournaments)
-      .values({ ...values, displayCode: createDisplayCode() })
+      .values({
+        ...values,
+        displayCode: createDisplayCode(),
+        signUpAnnouncedAt: announcedAt(values),
+      })
       .returning({ id: tournaments.id })
     if (!created) throw new Error('Insert returned no tournament')
     await tx
@@ -112,6 +126,7 @@ export function updateTournament(
 ) {
   return db.transaction(async (tx) => {
     const current = await lockManaged(tx, viewer, id)
+    if (current.status === 'canceled') assertOpen(current)
     await checkLinks(tx, viewer, values, current)
 
     if (current.status !== 'scheduled') {
@@ -140,7 +155,7 @@ export function updateTournament(
           locationId: values.locationId,
         })
         .where(eq(tournaments.id, id))
-      return { id, promoted: [] }
+      return { id, promoted: [], moved: false }
     }
 
     const { seated } = await loadField(tx, current)
@@ -160,21 +175,59 @@ export function updateTournament(
       clockElapsedMs: reading.elapsedMs,
       clockRunningSince: reading.running ? now : null,
     }
+    const later = values.startsAt.getTime() !== current.startsAt.getTime()
     await tx
       .update(tournaments)
       .set({
         ...values,
         ...clock,
+        ...(values.signUpOpensAt?.getTime() !==
+          current.signUpOpensAt?.getTime() && {
+          signUpAnnouncedAt: announcedAt(values),
+        }),
+        ...(later && { dayReminderAt: null, hourReminderAt: null }),
       })
       .where(eq(tournaments.id, id))
     return {
       id,
+      /** Players have to hear about another time or place. */
+      moved:
+        current.status === 'scheduled' &&
+        (later || values.locationId !== current.locationId),
       promoted: await promoteWaitlist(tx, {
         ...current,
         ...values,
         ...clock,
       }),
     }
+  })
+}
+
+/** Calls off a game that has not started. Players keep their place in it. */
+export function cancelTournament(db: Db, viewer: Viewer, id: string) {
+  return db.transaction(async (tx) => {
+    const tournament = await lockManaged(tx, viewer, id)
+    assertOpen(tournament)
+    if (tournament.status === 'running') {
+      throw new AppError('This game is being played. Finish it instead')
+    }
+    await tx
+      .update(tournaments)
+      .set({ status: 'canceled' })
+      .where(eq(tournaments.id, id))
+  })
+}
+
+export function restoreTournament(db: Db, viewer: Viewer, id: string) {
+  return db.transaction(async (tx) => {
+    const tournament = await lockManaged(tx, viewer, id)
+    if (tournament.status !== 'canceled') {
+      throw new AppError('This game is not canceled')
+    }
+    await tx
+      .update(tournaments)
+      .set({ status: 'scheduled' })
+      .where(eq(tournaments.id, id))
   })
 }
 
@@ -205,7 +258,7 @@ async function countRegistered(tx: Tx, tournamentId: string) {
 export async function promoteWaitlist(tx: Tx, tournament: Tournament) {
   const { id: tournamentId, maxPlayers, status } = tournament
   // Whoever still waits once sign-up closes can no longer buy in.
-  if (status === 'finished') return []
+  if (status === 'finished' || status === 'canceled') return []
   if (status === 'running' && !lateRegOpen(tournament)) return []
   const free = maxPlayers
     ? maxPlayers - (await countRegistered(tx, tournamentId))
@@ -296,7 +349,13 @@ export function register(db: Db, viewer: Viewer, id: string) {
         relation,
       )
     ) {
-      throw new AppError('It is too late to join this game')
+      throw new AppError(
+        tournament.status === 'canceled'
+          ? 'This game is canceled'
+          : isSignUpOpen(tournament)
+            ? 'It is too late to join this game'
+            : 'Sign-up is not open yet',
+      )
     }
     const player = await addPlayer(tx, tournament, { userId: viewer.id })
     return { status: player.status }
@@ -340,16 +399,10 @@ export async function findUser(tx: Db | Tx, username: string) {
   return found
 }
 
-export function assertNotFinished(tournament: Tournament) {
-  if (tournament.status === 'finished') {
-    throw new AppError('This game is finished')
-  }
-}
-
 export function invite(db: Db, viewer: Viewer, id: string, username: string) {
   return db.transaction(async (tx) => {
     const tournament = await lockManaged(tx, viewer, id)
-    assertNotFinished(tournament)
+    assertOpen(tournament)
     const invitee = await findUser(tx, username)
     const [already] = await tx
       .select({ id: tournamentPlayers.id })

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import {
   expectNoSidewaysScroll,
+  knockOut,
   newPerson,
   ready,
   shot,
@@ -77,13 +78,6 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
   await shot(tv, 'tv')
   await expectNoSidewaysScroll(tv)
 
-  const knockOut = async (name: string, by: string) => {
-    await host
-      .getByRole('button', { name: `${name} is out`, exact: true })
-      .click()
-    await host.getByRole('dialog').getByRole('button', { name: by }).click()
-    await expect(host.getByRole('dialog')).toBeHidden()
-  }
   await host.getByRole('button', { name: 'Bruno is out' }).click()
   await shot(host, 'knockout')
   await host.getByRole('dialog').getByRole('button', { name: 'Ana' }).click()
@@ -93,7 +87,7 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
   await host.getByRole('button', { name: 'Undo: Bruno is out' }).click()
   await expect(tv.getByText('5 of 5')).toBeVisible()
 
-  await knockOut('Bruno', 'Ana')
+  await knockOut(host, 'Bruno', 'Ana')
   await host.getByRole('button', { name: 'Bruno re-enters' }).click()
   await expect(tv.getByText('5 of 6')).toBeVisible()
 
@@ -125,8 +119,8 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
   const tables = await Promise.all(others.map(tableOf))
   const [second = ''] = others.filter((_, i) => tables[i] !== brunosTable)
   const [third = '', fourth = ''] = others.filter((name) => name !== second)
-  await knockOut('Bruno', 'Ana')
-  await knockOut(second, 'Ana')
+  await knockOut(host, 'Bruno', 'Ana')
+  await knockOut(host, second, 'Ana')
   await friend.reload()
   await expect(friend.getByRole('cell', { name: 'Now' })).toBeVisible()
   await shot(friend, 'live')
@@ -143,8 +137,10 @@ test('an evening of poker, run from a phone and shown on a TV', async ({
   await host.getByRole('button', { name: `Swap with ${third}` }).click()
   await expect(host.getByRole('dialog')).toBeHidden()
 
-  await knockOut(third, 'Ana')
-  await knockOut(fourth, 'Ana')
+  await knockOut(host, third, 'Ana')
+  // Only Ana can have done the last one, so nobody is asked.
+  await host.getByRole('button', { name: `Undo: ${third} is out` }).waitFor()
+  await host.getByRole('button', { name: `${fourth} is out` }).click()
 
   await expect(host.getByText('Ana wins')).toBeVisible()
   await shot(host, 'winner')
@@ -201,7 +197,7 @@ test('the TV and the run page survive a wifi drop', async ({ browser }) => {
   await tv.context().setOffline(true)
   await host.context().setOffline(true)
   // A tap without a connection changes nothing, and keeps the page.
-  await host.getByRole('button', { name: 'Bruno is out' }).click()
+  await host.getByRole('button', { name: 'Next level' }).click()
   await expect(tv.getByText('No connection')).toBeVisible()
   await expect(host.getByText('Changes cannot be saved')).toBeVisible()
   await expect(tv.getByRole('timer')).toBeVisible()
@@ -214,7 +210,8 @@ test('the TV and the run page survive a wifi drop', async ({ browser }) => {
   await tv.context().setOffline(false)
   await expect(tv.getByText('No connection')).toBeHidden()
   await expect(host.getByText('Changes cannot be saved')).toBeHidden()
-  await host.getByRole('button', { name: 'Bruno is out' }).click()
+  await knockOut(host, 'Bruno', 'Ana')
+  await expect(host.getByText('1 knockout')).toBeVisible()
   await expect(tv.getByText('2 of 3')).toBeVisible()
 })
 
@@ -281,8 +278,8 @@ test('the last players make a deal by chips', async ({ browser }) => {
   await startClock(host)
   await expect(host.getByRole('button', { name: 'Pause' })).toBeVisible()
   await expect(host.getByRole('button', { name: 'Make a deal' })).toBeHidden()
-  await host.getByRole('button', { name: 'Emma is out' }).click()
-  await host.getByRole('button', { name: 'Dries is out' }).click()
+  await knockOut(host, 'Emma', 'Ana')
+  await knockOut(host, 'Dries', 'Skip')
   await host.getByRole('button', { name: 'Undo: Dries is out' }).waitFor()
   await host.getByRole('button', { name: 'Rebuy for Ana' }).click()
   await host.getByRole('button', { name: /^Rebuy: €10/ }).click()
@@ -337,6 +334,58 @@ test('the last players make a deal by chips', async ({ browser }) => {
   await reopen()
   await expect(tv.getByText('Game over')).toBeHidden()
   await expect(tv.getByText('1st', { exact: true })).toHaveCount(1)
+})
+
+test('a game can be called off and brought back', async ({ browser }) => {
+  const host = await newPerson(browser)
+  await signUp(host, 'host')
+  await host.goto('/tournaments/new')
+  await ready(host)
+  await host.getByLabel('Name', { exact: true }).fill('Snow night')
+  await host.getByText('Tables', { exact: true }).click()
+  const tomorrow = new Date(Date.now() + 24 * 3_600_000)
+    .toISOString()
+    .slice(0, 10)
+  await host.getByLabel('Starts', { exact: true }).fill('2035-01-12T19:00')
+  await host.getByLabel('Sign-up opens').fill(`${tomorrow}T10:00`)
+  await host.getByRole('button', { name: 'Create game' }).click()
+  await expect(host.getByRole('heading', { name: 'Snow night' })).toBeVisible()
+  await expect(host.getByText('Sign-up opens')).toBeVisible()
+  const friend = await newPerson(browser)
+  await signUp(friend, 'friend')
+  await friend.goto(host.url())
+  await ready(friend)
+  await expect(
+    friend.getByRole('button', { name: 'Join this game' }),
+  ).toBeHidden()
+  await shot(friend, 'sign-up-later')
+  await expectNoSidewaysScroll(friend)
+
+  await host.getByRole('link', { name: 'Edit' }).click()
+  const cancel = host.getByRole('button', { name: 'Cancel this game' })
+  await cancel.scrollIntoViewIfNeeded()
+  await shot(host, 'cancel')
+  await cancel.click()
+  await host.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(host.getByText('Canceled', { exact: true })).toBeVisible()
+  await shot(host, 'canceled')
+  await expectNoSidewaysScroll(host)
+  await friend.reload()
+  await expect(friend.getByText('Canceled', { exact: true })).toBeVisible()
+  await host.goto('/tournaments')
+  await expect(host.getByText('Canceled', { exact: true })).toBeVisible()
+  await host.getByRole('link', { name: /Snow night/ }).click()
+  await host.getByRole('button', { name: 'Bring it back' }).click()
+  await expect(host.getByRole('link', { name: 'Run the game' })).toBeVisible()
+
+  await host.goto('/account')
+  await ready(host)
+  const emails = host.getByLabel('Emails about changes')
+  await emails.scrollIntoViewIfNeeded()
+  await emails.uncheck()
+  await shot(host, 'alerts')
+  await host.reload()
+  await expect(emails).not.toBeChecked()
 })
 
 test('a guest turns out to have an account', async ({ browser }) => {

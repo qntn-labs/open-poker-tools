@@ -10,6 +10,7 @@ export default defineConfig({
     tailwindcss(),
     tanstackStart(),
     nitro({
+      plugins: ['./src/wake.ts'],
       compressPublicAssets: { brotli: true, gzip: true },
       routeRules: {
         '/**': {

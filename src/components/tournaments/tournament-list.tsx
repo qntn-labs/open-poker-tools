@@ -4,6 +4,12 @@ import { formatMoney, plural } from '#/lib/format'
 import type { TournamentSummary } from '#/lib/tournaments/manage.server'
 import { cn } from '#/lib/utils'
 
+const STATUS_LABELS = {
+  running: 'Playing now',
+  finished: 'Finished',
+  canceled: 'Canceled',
+}
+
 export function StatusBadge({
   status,
 }: {
@@ -14,10 +20,14 @@ export function StatusBadge({
     <span
       className={cn(
         'text-sm font-medium',
-        status === 'running' ? 'text-primary' : 'text-muted-foreground',
+        status === 'running'
+          ? 'text-primary'
+          : status === 'canceled'
+            ? 'text-danger'
+            : 'text-muted-foreground',
       )}
     >
-      {status === 'running' ? 'Playing now' : 'Finished'}
+      {STATUS_LABELS[status]}
     </span>
   )
 }

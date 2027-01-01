@@ -29,7 +29,15 @@ export async function getHome(db: Db, viewer: Viewer | null) {
   const played = mine
     .filter((game) => game.status === 'finished')
     .slice(0, LATEST)
-  const [next, ...later] = ahead
+  const [next, ...after] = ahead
+  // Called off is news for whoever planned to come.
+  const canceled = mine.filter(
+    (game) =>
+      game.status === 'canceled' && game.startsAt.getTime() > Date.now(),
+  )
+  const later = [...after, ...canceled].toSorted(
+    (a, b) => a.startsAt.getTime() - b.startsAt.getTime(),
+  )
 
   const [manage, joined, scores, mySeries] = await Promise.all([
     next

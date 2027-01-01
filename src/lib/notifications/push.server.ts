@@ -1,13 +1,15 @@
 import '@tanstack/react-start/server-only'
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, notExists } from 'drizzle-orm'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { sendNotification, WebPushError } from 'web-push'
 import type { z } from 'zod'
 import type { Db } from '#/db'
-import { pushSubscriptions } from '#/db/schema'
+import { mutedAlerts, pushSubscriptions } from '#/db/schema'
 import { env } from '#/env'
 import type { Viewer } from '#/lib/auth/viewer'
 import { logger } from '#/lib/logger'
-import type { subscriptionSchema } from './schemas'
+import type { Alert } from './alerts'
+import type { alertSchema, subscriptionSchema } from './schemas'
 
 const HOUR = 3600
 const vapid =
@@ -51,23 +53,62 @@ export async function unsubscribe(db: Db, viewer: Viewer, endpoint: string) {
     )
 }
 
+export function notMuted(db: Db, userId: AnyPgColumn, alert: Alert) {
+  return notExists(
+    db
+      .select({ alert: mutedAlerts.alert })
+      .from(mutedAlerts)
+      .where(and(eq(mutedAlerts.userId, userId), eq(mutedAlerts.alert, alert))),
+  )
+}
+
+export async function getMutedAlerts(db: Db, viewer: Viewer) {
+  const rows = await db
+    .select({ alert: mutedAlerts.alert })
+    .from(mutedAlerts)
+    .where(eq(mutedAlerts.userId, viewer.id))
+  return rows.map((row) => row.alert)
+}
+
+export async function setAlert(
+  db: Db,
+  viewer: Viewer,
+  { alert, on }: z.output<typeof alertSchema>,
+) {
+  const row = { userId: viewer.id, alert }
+  if (on) {
+    await db
+      .delete(mutedAlerts)
+      .where(
+        and(eq(mutedAlerts.userId, viewer.id), eq(mutedAlerts.alert, alert)),
+      )
+  } else await db.insert(mutedAlerts).values(row).onConflictDoNothing()
+}
+
 export async function sendPush(
   db: Db,
   userIds: readonly string[],
   message: PushMessage,
+  /** `alert` skips who turned it off. `ttl` is how long it stays news. */
+  { alert, ttl = 12 * HOUR }: { alert?: Alert; ttl?: number } = {},
 ) {
   if (!vapid || userIds.length === 0) return
   const devices = await db
     .select()
     .from(pushSubscriptions)
-    .where(inArray(pushSubscriptions.userId, [...userIds]))
+    .where(
+      and(
+        inArray(pushSubscriptions.userId, [...userIds]),
+        alert && notMuted(db, pushSubscriptions.userId, alert),
+      ),
+    )
   await Promise.all(
     devices.map(async ({ endpoint, p256dh, auth }) => {
       try {
         await sendNotification(
           { endpoint, keys: { p256dh, auth } },
           JSON.stringify(message),
-          { vapidDetails: vapid, TTL: 12 * HOUR, timeout: 10_000 },
+          { vapidDetails: vapid, TTL: ttl, timeout: 10_000 },
         )
       } catch (error) {
         const status = error instanceof WebPushError ? error.statusCode : null

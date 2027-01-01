@@ -64,6 +64,7 @@ const GROUP_OF: Partial<Record<keyof Values, Group>> = {
   currency: 'prizes',
   maxPlayers: 'tables',
   seatsPerTable: 'tables',
+  signUpOpensAt: 'tables',
   levels: 'blinds',
   description: 'notes',
 }
@@ -97,6 +98,7 @@ function summaries(values: Values): Record<Group, string> {
         ? `Up to ${plural(Number(values.maxPlayers), 'player')}`
         : 'No player limit',
       `${values.seatsPerTable} per table`,
+      values.signUpOpensAt !== '' && 'sign-up opens later',
     ),
     blinds: describeLevels(values.levels),
     notes: values.description.trim() || 'None',
@@ -481,6 +483,10 @@ export function TournamentForm({
                 inputMode: 'numeric',
                 placeholder: 'No limit',
                 hint: 'Later players join a waiting list.',
+              })}
+              {text('signUpOpensAt', 'Sign-up opens', {
+                type: 'datetime-local',
+                hint: 'Empty opens it right away.',
               })}
               {text('seatsPerTable', 'Seats per table', {
                 inputMode: 'numeric',

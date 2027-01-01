@@ -1,0 +1,321 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bd8c1a1a-9d46-46e8-90f0-7ffa0e5e180e",
+  "prevIds": ["30aeba62-2e58-48fd-ac0b-26d4936da90c"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "alert"],
+      "writes": [
+        "s|enum|public.alert",
+        "n|enum|public.alert",
+        "e|enum|public.alert",
+        "n|type|public.alert"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": ["enum", "public", "tournament_status"],
+      "writes": ["s|enum|public.tournament_status"],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "muted_alerts"],
+      "writes": [
+        "s|tbl|public.muted_alerts",
+        "n|tbl|public.muted_alerts",
+        "e|tbl|public.muted_alerts",
+        "n|rel|public.muted_alerts",
+        "n|type|public.muted_alerts",
+        "n|rel|public.muted_alerts_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.alert"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "tournaments", "time_zone"],
+      "writes": [
+        "s|col|public.tournaments.time_zone",
+        "n|col|public.tournaments.time_zone",
+        "e|col|public.tournaments.time_zone"
+      ],
+      "reads": ["n|tbl|public.tournaments", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tournaments",
+        "sign_up_opens_at"
+      ],
+      "writes": [
+        "s|col|public.tournaments.sign_up_opens_at",
+        "n|col|public.tournaments.sign_up_opens_at",
+        "e|col|public.tournaments.sign_up_opens_at"
+      ],
+      "reads": ["n|tbl|public.tournaments", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tournaments",
+        "sign_up_announced_at"
+      ],
+      "writes": [
+        "s|col|public.tournaments.sign_up_announced_at",
+        "n|col|public.tournaments.sign_up_announced_at",
+        "e|col|public.tournaments.sign_up_announced_at"
+      ],
+      "reads": ["n|tbl|public.tournaments", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "tournaments", "day_reminder_at"],
+      "writes": [
+        "s|col|public.tournaments.day_reminder_at",
+        "n|col|public.tournaments.day_reminder_at",
+        "e|col|public.tournaments.day_reminder_at"
+      ],
+      "reads": ["n|tbl|public.tournaments", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tournaments",
+        "hour_reminder_at"
+      ],
+      "writes": [
+        "s|col|public.tournaments.hour_reminder_at",
+        "n|col|public.tournaments.hour_reminder_at",
+        "e|col|public.tournaments.hour_reminder_at"
+      ],
+      "reads": ["n|tbl|public.tournaments", "n|sch|public"]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "muted_alerts"],
+      "writes": [
+        "s|fk|public.muted_alerts.muted_alerts_user_id_user_id_fkey",
+        "n|fk|public.muted_alerts.muted_alerts_user_id_user_id_fkey",
+        "e|fk|public.muted_alerts.muted_alerts_user_id_user_id_fkey",
+        "n|con|public.muted_alerts.muted_alerts_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.muted_alerts",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.muted_alerts.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "muted_alerts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "alert",
+        "values": ["newGames", "reminders", "signUps", "changeEmails"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "muted_alerts",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "muted_alerts",
+        "name": "alert",
+        "type": "alert",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "muted_alerts",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "muted_alerts",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournaments",
+        "name": "time_zone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournaments",
+        "name": "sign_up_opens_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournaments",
+        "name": "sign_up_announced_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournaments",
+        "name": "day_reminder_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tournaments",
+        "name": "hour_reminder_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "muted_alerts",
+        "name": "muted_alerts_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "muted_alerts",
+        "name": "muted_alerts_pkey",
+        "columns": ["user_id", "alert"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"tournament_status\"]",
+      "set": {
+        "values": ["scheduled", "running", "finished", "canceled"]
+      }
+    }
+  ]
+}

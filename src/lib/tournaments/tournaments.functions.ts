@@ -6,10 +6,12 @@ import {
   announceResults,
   announceTournament,
   inBackground,
+  notifyChange,
   notifyInvited,
   notifyLinked,
   notifyPromoted,
   notifySeated,
+  notifySignUp,
 } from '#/lib/notifications/notify.server'
 import { requireViewer, withViewer } from '#/lib/auth/viewer.functions'
 import * as live from './live.server'
@@ -69,8 +71,26 @@ export const saveTournament = createServerFn({ method: 'POST' })
       inBackground(announceTournament(db, context.viewer, created.id))
       return created
     }
-    tellPromoted(await manage.updateTournament(db, context.viewer, id, values))
+    const saved = await manage.updateTournament(db, context.viewer, id, values)
+    tellPromoted(saved)
+    if (saved.moved) inBackground(notifyChange(db, context.viewer, id, 'moved'))
     return { id }
+  })
+
+export const cancelTournament = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(idSchema)
+  .handler(async ({ context, data: { id } }) => {
+    await manage.cancelTournament(db, context.viewer, id)
+    inBackground(notifyChange(db, context.viewer, id, 'canceled'))
+  })
+
+export const restoreTournament = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(idSchema)
+  .handler(async ({ context, data: { id } }) => {
+    await manage.restoreTournament(db, context.viewer, id)
+    inBackground(notifyChange(db, context.viewer, id, 'restored'))
   })
 
 export const deleteTournament = createServerFn({ method: 'POST' })
@@ -83,14 +103,18 @@ export const deleteTournament = createServerFn({ method: 'POST' })
 export const register = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
   .validator(idSchema)
-  .handler(({ context, data }) => manage.register(db, context.viewer, data.id))
+  .handler(async ({ context, data: { id } }) => {
+    const { status } = await manage.register(db, context.viewer, id)
+    inBackground(notifySignUp(db, context.viewer, id, status))
+  })
 
 export const unregister = createServerFn({ method: 'POST' })
   .middleware([requireViewer])
   .validator(idSchema)
-  .handler(async ({ context, data }) =>
-    tellPromoted(await manage.unregister(db, context.viewer, data.id)),
-  )
+  .handler(async ({ context, data: { id } }) => {
+    tellPromoted(await manage.unregister(db, context.viewer, id))
+    inBackground(notifySignUp(db, context.viewer, id, 'left'))
+  })
 
 export const invite = createServerFn({ method: 'POST' })
   .middleware([requireViewer])

@@ -109,7 +109,9 @@ test('series, places and structures can be saved and reused', async ({
   // The result counts for the series at once.
   await page.goto(series)
   await expect(page.getByRole('heading', { name: 'Leaderboard' })).toBeVisible()
-  await expect(page.getByText('1 game · 1 win · won €40')).toBeVisible()
+  await expect(
+    page.getByText('1 game · 1 win · 1 knockout · won €40'),
+  ).toBeVisible()
   await expectNoSidewaysScroll(page)
   await shot(page, 'series')
 })

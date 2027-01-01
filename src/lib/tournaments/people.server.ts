@@ -14,18 +14,14 @@ import { usernameKey } from '#/lib/auth/schemas'
 import type { Viewer } from '#/lib/auth/viewer'
 import { AppError } from '#/lib/errors'
 import {
+  assertOpen,
   loadManaged,
   lockManaged,
   lockManagedPlayer,
   lockVisible,
 } from './access.server'
 import type { Tournament } from './access.server'
-import {
-  addPlayer,
-  assertNotFinished,
-  findUser,
-  promoteWaitlist,
-} from './manage.server'
+import { addPlayer, findUser, promoteWaitlist } from './manage.server'
 import { canManage } from './permissions'
 
 /** The games a viewer organizes, themselves or through the series. */
@@ -128,7 +124,7 @@ export type KnownPerson = Awaited<ReturnType<typeof listKnownPeople>>[number]
 export function addGuest(db: Db, viewer: Viewer, id: string, name: string) {
   return db.transaction(async (tx) => {
     const tournament = await lockManaged(tx, viewer, id)
-    assertNotFinished(tournament)
+    assertOpen(tournament)
     const present = await tx
       .select({
         guestName: tournamentPlayers.guestName,
@@ -163,7 +159,7 @@ export function addKnownPlayer(
 ) {
   return db.transaction(async (tx) => {
     const tournament = await lockManaged(tx, viewer, id)
-    assertNotFinished(tournament)
+    assertOpen(tournament)
     const known = await loadKnown(tx, viewer, tournament)
     if (!known.some((person) => person.userId === userId)) {
       throw new AppError('Invite this person first')

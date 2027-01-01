@@ -1,4 +1,5 @@
 import { formatMoney, ordinal, plural } from '#/lib/format'
+import { isSignUpOpen } from '#/lib/tournaments/permissions'
 
 /** Discord's limit for a message. */
 const MAX_LENGTH = 2000
@@ -16,16 +17,47 @@ export type Announcement = {
   currency: string
 }
 
-export function newGameMessage(game: Announcement) {
-  const start = Math.floor(game.startsAt.getTime() / 1000)
+// Discord shows this in each reader's own time zone.
+const moment = (date: Date) => `<t:${Math.floor(date.getTime() / 1000)}:F>`
+
+const whenAndWhere = (game: Pick<Announcement, 'startsAt' | 'place'>) =>
+  `${moment(game.startsAt)}${game.place ? ` at ${plain(game.place)}` : ''}`
+
+export function newGameMessage(
+  game: Announcement & { signUpOpensAt: Date | null },
+) {
   return [
     `**New game: ${plain(game.name)}**`,
-    // Discord shows this in each reader's own time zone.
-    `<t:${start}:F>${game.place ? ` at ${plain(game.place)}` : ''}`,
+    whenAndWhere(game),
     game.buyInCents > 0
       ? `Buy-in ${formatMoney(game.buyInCents, game.currency)}`
       : 'Free to play',
+    isSignUpOpen(game)
+      ? `Join: ${game.url}`
+      : `Sign-up opens ${moment(game.signUpOpensAt ?? game.startsAt)}: ${game.url}`,
+  ].join('\n')
+}
+
+export function signUpOpenMessage(game: Announcement) {
+  return [
+    `**Sign-up is open: ${plain(game.name)}**`,
+    whenAndWhere(game),
     `Join: ${game.url}`,
+  ].join('\n')
+}
+
+const CHANGES = {
+  moved: 'New time or place',
+  canceled: 'Canceled',
+  restored: 'Back on',
+}
+export type Change = keyof typeof CHANGES
+
+export function changeMessage(change: Change, game: Announcement) {
+  return [
+    `**${CHANGES[change]}: ${plain(game.name)}**`,
+    whenAndWhere(game),
+    game.url,
   ].join('\n')
 }
 

@@ -1,4 +1,5 @@
-import { index, pgTable, text } from 'drizzle-orm/pg-core'
+import { index, pgEnum, pgTable, primaryKey, text } from 'drizzle-orm/pg-core'
+import { ALERTS } from '#/lib/notifications/alerts'
 import { user } from './auth'
 import { timestamps } from './common'
 
@@ -15,4 +16,19 @@ export const pushSubscriptions = pgTable(
     ...timestamps,
   },
   (table) => [index('push_subscriptions_user_idx').on(table.userId)],
+)
+
+export const alertEnum = pgEnum('alert', ALERTS)
+
+/** What someone does not want to hear about. */
+export const mutedAlerts = pgTable(
+  'muted_alerts',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    alert: alertEnum('alert').notNull(),
+    ...timestamps,
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.alert] })],
 )

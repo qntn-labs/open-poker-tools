@@ -14,7 +14,8 @@ TV, knockouts, bounties and payouts. Plus an equity calculator.
   players can make a deal, and split the prizes by chips or evenly.
 - **Series**, saved places and saved blind structures.
 - **Seating**: draws seats, and says when to balance or break a table.
-- **Leaderboards** per series, and **notifications** on phones and in Discord.
+- **Leaderboards** per series, and **notifications** on phones, by email and in
+  Discord: new games, reminders, changes and sign-ups.
 - **Hand tracker**: record a hand with its bets and side pots, replay it, share it.
 - **Equity calculator**: up to eight hands, exact when every hand is known.
 

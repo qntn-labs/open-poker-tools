@@ -87,7 +87,7 @@ export function SeatingControls({ page }: { page: TournamentPage }) {
     players.find((player) => player.id === id)?.name ?? ''
   const draw = () => run(() => drawSeats({ data: { id: tournament.id } }))
 
-  if (tournament.status === 'finished' || page.counts.playing < 2) return null
+  if (!page.can.play || page.counts.playing < 2) return null
   if (seated.length === 0) {
     return (
       <Button
