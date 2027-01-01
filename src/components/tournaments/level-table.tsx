@@ -67,6 +67,11 @@ export function LevelTable({
                   {level.kind === 'break'
                     ? 'Break'
                     : levelNumber(levels, index)}
+                  {level.note && (
+                    <span className="block text-sm font-normal opacity-70">
+                      {level.note}
+                    </span>
+                  )}
                 </td>
                 {antes && (
                   <td className="text-right">

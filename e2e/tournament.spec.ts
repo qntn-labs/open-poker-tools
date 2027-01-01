@@ -177,6 +177,17 @@ test('the TV and the run page survive a wifi drop', async ({ browser }) => {
   await host.goto('/tournaments/new')
   await ready(host)
   await host.getByLabel('Name', { exact: true }).fill('Shaky wifi')
+  await host.getByRole('button', { name: 'Fit the blinds' }).click()
+  await host.getByRole('button', { name: 'Use these blinds' }).click()
+  await expect(host.getByText('Your own blinds')).toBeVisible()
+  await shot(host, 'form-fitted')
+  await host.getByText('More settings').click()
+  await host
+    .getByRole('button', { name: 'Note, add after or remove level 1' })
+    .first()
+    .click()
+  await host.getByLabel('Note', { exact: true }).fill('Pizza is here')
+  await host.getByRole('button', { name: 'Close' }).click()
   await host.getByRole('button', { name: 'Create game' }).click()
   await host.getByRole('link', { name: 'Run the game' }).click()
   for (const guest of ['Ana', 'Bruno', 'Chloe']) {
@@ -192,6 +203,15 @@ test('the TV and the run page survive a wifi drop', async ({ browser }) => {
   })
   await tv.goto(`/tv/${code.trim()}`)
   await ready(tv)
+  await expect(tv.getByText('Pizza is here')).toBeVisible()
+  await expect(host.getByText('Pizza is here')).toBeVisible()
+  await shot(tv, 'tv-note')
+  // Everything fits on the TV at once, with the note too.
+  const tooTall = await tv.evaluate(
+    () => document.documentElement.scrollHeight - window.innerHeight,
+  )
+  expect(tooTall).toBeLessThanOrEqual(0)
+  await shot(host, 'run-note')
 
   await tv.context().setOffline(true)
   await host.context().setOffline(true)
