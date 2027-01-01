@@ -98,6 +98,11 @@
 }
 
 /* The uneven corners of the hand-drawn cards. */
+/* What the thumb needs next, always above the phone's tabs. */
+@utility thumb-bar {
+  @apply sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] -mx-4 border-t-2 border-outline bg-background px-4 py-3 md:bottom-0;
+}
+
 @utility drawn {
   border-width: 2px;
   border-color: var(--outline);

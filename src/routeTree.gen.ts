@@ -24,6 +24,9 @@ import { Route as AppAccountIndexRouteImport } from './routes/_app/account/index
 import { Route as AppAccountPlacesRouteImport } from './routes/_app/account/places'
 import { Route as AppAccountStructuresRouteImport } from './routes/_app/account/structures'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
+import { Route as AppHandsIndexRouteImport } from './routes/_app/hands/index'
+import { Route as AppHandsIdRouteImport } from './routes/_app/hands/$id'
+import { Route as AppHandsNewRouteImport } from './routes/_app/hands/new'
 import { Route as AppSeriesIndexRouteImport } from './routes/_app/series/index'
 import { Route as AppSeriesNewRouteImport } from './routes/_app/series/new'
 import { Route as AppTournamentsIndexRouteImport } from './routes/_app/tournaments/index'
@@ -111,6 +114,21 @@ const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
   path: '/admin/users',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppHandsIndexRoute = AppHandsIndexRouteImport.update({
+  id: '/hands/',
+  path: '/hands/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppHandsIdRoute = AppHandsIdRouteImport.update({
+  id: '/hands/$id',
+  path: '/hands/$id',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppHandsNewRoute = AppHandsNewRouteImport.update({
+  id: '/hands/new',
+  path: '/hands/new',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppSeriesIndexRoute = AppSeriesIndexRouteImport.update({
   id: '/series/',
   path: '/series/',
@@ -186,12 +204,15 @@ export interface FileRoutesByFullPath {
   '/account/places': typeof AppAccountPlacesRoute
   '/account/structures': typeof AppAccountStructuresRoute
   '/admin/users': typeof AppAdminUsersRoute
+  '/hands/$id': typeof AppHandsIdRoute
+  '/hands/new': typeof AppHandsNewRoute
   '/series/new': typeof AppSeriesNewRoute
   '/tournaments/new': typeof AppTournamentsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/avatars/$userId': typeof ApiAvatarsUserIdRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/account/': typeof AppAccountIndexRoute
+  '/hands/': typeof AppHandsIndexRoute
   '/series/': typeof AppSeriesIndexRoute
   '/tournaments/': typeof AppTournamentsIndexRoute
   '/series/$id/edit': typeof AppSeriesIdEditRoute
@@ -213,12 +234,15 @@ export interface FileRoutesByTo {
   '/account/places': typeof AppAccountPlacesRoute
   '/account/structures': typeof AppAccountStructuresRoute
   '/admin/users': typeof AppAdminUsersRoute
+  '/hands/$id': typeof AppHandsIdRoute
+  '/hands/new': typeof AppHandsNewRoute
   '/series/new': typeof AppSeriesNewRoute
   '/tournaments/new': typeof AppTournamentsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/avatars/$userId': typeof ApiAvatarsUserIdRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/account': typeof AppAccountIndexRoute
+  '/hands': typeof AppHandsIndexRoute
   '/series': typeof AppSeriesIndexRoute
   '/tournaments': typeof AppTournamentsIndexRoute
   '/series/$id/edit': typeof AppSeriesIdEditRoute
@@ -243,12 +267,15 @@ export interface FileRoutesById {
   '/_app/account/places': typeof AppAccountPlacesRoute
   '/_app/account/structures': typeof AppAccountStructuresRoute
   '/_app/admin/users': typeof AppAdminUsersRoute
+  '/_app/hands/$id': typeof AppHandsIdRoute
+  '/_app/hands/new': typeof AppHandsNewRoute
   '/_app/series/new': typeof AppSeriesNewRoute
   '/_app/tournaments/new': typeof AppTournamentsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/avatars/$userId': typeof ApiAvatarsUserIdRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/_app/account/': typeof AppAccountIndexRoute
+  '/_app/hands/': typeof AppHandsIndexRoute
   '/_app/series/': typeof AppSeriesIndexRoute
   '/_app/tournaments/': typeof AppTournamentsIndexRoute
   '/_app/series/$id/edit': typeof AppSeriesIdEditRoute
@@ -273,12 +300,15 @@ export interface FileRouteTypes {
     | '/account/places'
     | '/account/structures'
     | '/admin/users'
+    | '/hands/$id'
+    | '/hands/new'
     | '/series/new'
     | '/tournaments/new'
     | '/api/auth/$'
     | '/api/avatars/$userId'
     | '/api/webhooks/resend'
     | '/account/'
+    | '/hands/'
     | '/series/'
     | '/tournaments/'
     | '/series/$id/edit'
@@ -300,12 +330,15 @@ export interface FileRouteTypes {
     | '/account/places'
     | '/account/structures'
     | '/admin/users'
+    | '/hands/$id'
+    | '/hands/new'
     | '/series/new'
     | '/tournaments/new'
     | '/api/auth/$'
     | '/api/avatars/$userId'
     | '/api/webhooks/resend'
     | '/account'
+    | '/hands'
     | '/series'
     | '/tournaments'
     | '/series/$id/edit'
@@ -329,12 +362,15 @@ export interface FileRouteTypes {
     | '/_app/account/places'
     | '/_app/account/structures'
     | '/_app/admin/users'
+    | '/_app/hands/$id'
+    | '/_app/hands/new'
     | '/_app/series/new'
     | '/_app/tournaments/new'
     | '/api/auth/$'
     | '/api/avatars/$userId'
     | '/api/webhooks/resend'
     | '/_app/account/'
+    | '/_app/hands/'
     | '/_app/series/'
     | '/_app/tournaments/'
     | '/_app/series/$id/edit'
@@ -460,6 +496,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminUsersRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/hands/': {
+      id: '/_app/hands/'
+      path: '/hands'
+      fullPath: '/hands/'
+      preLoaderRoute: typeof AppHandsIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/hands/$id': {
+      id: '/_app/hands/$id'
+      path: '/hands/$id'
+      fullPath: '/hands/$id'
+      preLoaderRoute: typeof AppHandsIdRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/hands/new': {
+      id: '/_app/hands/new'
+      path: '/hands/new'
+      fullPath: '/hands/new'
+      preLoaderRoute: typeof AppHandsNewRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/series/': {
       id: '/_app/series/'
       path: '/series'
@@ -573,8 +630,11 @@ interface AppRouteRouteChildren {
   AppTvRoute: typeof AppTvRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAdminUsersRoute: typeof AppAdminUsersRoute
+  AppHandsIdRoute: typeof AppHandsIdRoute
+  AppHandsNewRoute: typeof AppHandsNewRoute
   AppSeriesNewRoute: typeof AppSeriesNewRoute
   AppTournamentsNewRoute: typeof AppTournamentsNewRoute
+  AppHandsIndexRoute: typeof AppHandsIndexRoute
   AppSeriesIndexRoute: typeof AppSeriesIndexRoute
   AppTournamentsIndexRoute: typeof AppTournamentsIndexRoute
   AppSeriesIdEditRoute: typeof AppSeriesIdEditRoute
@@ -594,8 +654,11 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppTvRoute: AppTvRoute,
   AppIndexRoute: AppIndexRoute,
   AppAdminUsersRoute: AppAdminUsersRoute,
+  AppHandsIdRoute: AppHandsIdRoute,
+  AppHandsNewRoute: AppHandsNewRoute,
   AppSeriesNewRoute: AppSeriesNewRoute,
   AppTournamentsNewRoute: AppTournamentsNewRoute,
+  AppHandsIndexRoute: AppHandsIndexRoute,
   AppSeriesIndexRoute: AppSeriesIndexRoute,
   AppTournamentsIndexRoute: AppTournamentsIndexRoute,
   AppSeriesIdEditRoute: AppSeriesIdEditRoute,

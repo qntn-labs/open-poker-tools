@@ -1,13 +1,13 @@
 import { Link, getRouteApi, useLocation } from '@tanstack/react-router'
-import { Check, Copy, MapPin, Pencil, Play, Tv, X } from 'lucide-react'
+import { Check, MapPin, Pencil, Play, Tv, X } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { sileo } from 'sileo'
 import { useViewer } from '#/components/layout/app-shell'
 import { Avatar } from '#/components/ui/avatar'
 import { Button } from '#/components/ui/button'
 import { inputClass } from '#/components/ui/field'
 import { LocalTime } from '#/components/ui/local-time'
+import { CopyLinkButton } from '#/components/ui/copy-link-button'
 import { Empty, Section } from '#/components/ui/section'
 import { useAction } from '#/hooks/use-action'
 import { useClock } from '#/hooks/use-clock'
@@ -390,18 +390,7 @@ function OrganizerPanel({ page }: { page: Page }) {
       {tournament.status !== 'finished' && (
         <Section title="Invite players">
           <div className="grid gap-3">
-            <Button
-              variant="outline"
-              onClick={() => {
-                const url = `${window.location.origin}/tournaments/${id}`
-                void navigator.clipboard
-                  .writeText(url)
-                  .then(() => sileo.success({ title: 'Link copied' }))
-                  .catch(() => sileo.info({ title: url }))
-              }}
-            >
-              <Copy /> Copy the link
-            </Button>
+            <CopyLinkButton path={`/tournaments/${id}`} />
             {tournament.visibility === 'private' && (
               <p className="text-sm text-muted-foreground">
                 This tournament is private: the link only works for people you

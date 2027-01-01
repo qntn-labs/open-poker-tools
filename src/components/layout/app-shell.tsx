@@ -1,5 +1,5 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
-import { CircleUser, Layers, Percent, Trophy } from 'lucide-react'
+import { CircleUser, Layers, Percent, Spade, Trophy } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '#/components/ui/button'
 import { Avatar } from '#/components/ui/avatar'
@@ -14,11 +14,12 @@ export function useViewer() {
 const NAV = [
   { to: '/tournaments', label: 'Tournaments', Icon: Trophy },
   { to: '/series', label: 'Series', Icon: Layers },
+  { to: '/hands', label: 'Hands', Icon: Spade },
   { to: '/equity', label: 'Equity', Icon: Percent },
 ] as const
 
 const tab =
-  'flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium text-muted-foreground aria-[current=page]:text-primary'
+  'flex flex-1 flex-col items-center gap-0.5 py-2 text-[0.6875rem] font-medium text-muted-foreground aria-[current=page]:text-primary'
 
 export function AppShell({ children }: { children: ReactNode }) {
   const viewer = useViewer()
