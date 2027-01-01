@@ -269,6 +269,54 @@ export function TournamentForm({
               inputMode: 'numeric',
               hint: 'Allowed while late sign-up is open.',
             })}
+            {text('maxRebuys', 'Rebuys per player', {
+              inputMode: 'numeric',
+              hint: 'More chips without going out, while late sign-up is open. 0 for none.',
+            })}
+            {values.maxRebuys.trim() !== '0' && (
+              <>
+                {text('rebuyPrice', 'Rebuy price', {
+                  inputMode: 'decimal',
+                  prefix: symbol,
+                  placeholder: values.buyIn || '0',
+                  hint:
+                    values.bountyType === 'none'
+                      ? undefined
+                      : 'All of it goes to the prize pool, none to the bounty.',
+                })}
+                {text('rebuyChips', 'Rebuy chips', {
+                  inputMode: 'numeric',
+                  placeholder: values.startingStack,
+                })}
+              </>
+            )}
+            <SelectField
+              label="Add-on"
+              value={values.addOn}
+              onChange={(event) =>
+                form.setFieldValue(
+                  'addOn',
+                  event.target.value as Values['addOn'],
+                )
+              }
+              hint="Extra chips, until one level after late sign-up closes."
+            >
+              <option value="none">No add-on</option>
+              <option value="once">One per player</option>
+            </SelectField>
+            {values.addOn === 'once' && (
+              <>
+                {text('addOnPrice', 'Add-on price', {
+                  inputMode: 'decimal',
+                  prefix: symbol,
+                  placeholder: values.buyIn || '0',
+                })}
+                {text('addOnChips', 'Add-on chips', {
+                  inputMode: 'numeric',
+                  placeholder: values.startingStack,
+                })}
+              </>
+            )}
             {text('seatsPerTable', 'Seats per table', { inputMode: 'numeric' })}
             <SelectField
               label="Currency"

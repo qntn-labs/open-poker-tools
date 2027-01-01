@@ -6,8 +6,8 @@ TV, knockouts, bounties and payouts. Plus an equity calculator.
 ## Features
 
 - **Tournaments**: public, unlisted or private, with a waiting list, late
-  registration, re-entries, fixed or progressive bounties, and guests who have
-  no account.
+  registration, re-entries, rebuys, an add-on, fixed or progressive bounties,
+  and guests who have no account.
 - **Clock**: runs on the server, so every phone and TV shows the same time. Open
   `/tv` on any screen and type the tournament's code. No account needed.
 - **Payouts**: follow the number of entries, or your own percentages.

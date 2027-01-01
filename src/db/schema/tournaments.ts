@@ -18,6 +18,7 @@ import {
   TOURNAMENT_STATUSES,
   VISIBILITIES,
 } from '#/lib/tournaments/permissions'
+import { PURCHASE_KINDS } from '#/lib/tournaments/purchases'
 import { user } from './auth'
 import { timestamps } from './common'
 
@@ -36,6 +37,7 @@ export const playerStatusEnum = pgEnum('player_status', [
   'registered',
   'waitlisted',
 ])
+export const purchaseKindEnum = pgEnum('purchase_kind', PURCHASE_KINDS)
 
 const instant = (name: string) => timestamp(name, { withTimezone: true })
 
@@ -127,6 +129,13 @@ export const tournaments = pgTable(
     /** Levels during which players can still join or buy back in. */
     lateRegLevels: integer('late_reg_levels').notNull().default(0),
     maxReentries: integer('max_reentries').notNull().default(0),
+    /** 0 means no rebuys. */
+    maxRebuys: integer('max_rebuys').notNull().default(0),
+    rebuyCents: integer('rebuy_cents').notNull().default(0),
+    rebuyChips: integer('rebuy_chips').notNull().default(0),
+    addOnCents: integer('add_on_cents').notNull().default(0),
+    /** 0 means no add-on. */
+    addOnChips: integer('add_on_chips').notNull().default(0),
     maxPlayers: integer('max_players'),
     seatsPerTable: integer('seats_per_table').notNull().default(9),
     /** Null follows the number of entries. */
@@ -238,6 +247,30 @@ export const entries = pgTable(
       'entries_whole_seat',
       sql`num_nulls(${table.tableNumber}, ${table.seatNumber}) in (0, 2)`,
     ),
+  ],
+)
+
+/** A rebuy or an add-on: more chips for an entry that is still in play. */
+export const chipPurchases = pgTable(
+  'chip_purchases',
+  {
+    /** Also the order in which they were bought. */
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    tournamentId: uuid('tournament_id')
+      .notNull()
+      .references(() => tournaments.id, { onDelete: 'cascade' }),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => entries.id, { onDelete: 'cascade' }),
+    kind: purchaseKindEnum('kind').notNull(),
+    /** Copies, so a new price never changes what someone already paid. */
+    cents: integer('cents').notNull(),
+    chips: integer('chips').notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    index('chip_purchases_tournament_idx').on(table.tournamentId),
+    index('chip_purchases_entry_idx').on(table.entryId),
   ],
 )
 

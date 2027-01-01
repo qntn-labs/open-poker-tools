@@ -15,6 +15,7 @@ import * as live from './live.server'
 import * as seating from './seating.server'
 import * as manage from './manage.server'
 import {
+  buyChipsSchema,
   clockActionSchema,
   eliminateSchema,
   guestSchema,
@@ -22,6 +23,7 @@ import {
   moveSchema,
   playerSchema,
   tournamentSchema,
+  undoBuyChipsSchema,
   usernameInput,
 } from './schemas'
 import * as view from './view.server'
@@ -155,6 +157,20 @@ export const undoBuyIn = createServerFn({ method: 'POST' })
   .validator(playerSchema)
   .handler(({ context, data }) =>
     live.undoBuyIn(db, context.viewer, data.playerId),
+  )
+
+export const buyChips = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(buyChipsSchema)
+  .handler(({ context, data }) =>
+    live.buyChips(db, context.viewer, data.playerId, data.kind, data.already),
+  )
+
+export const undoBuyChips = createServerFn({ method: 'POST' })
+  .middleware([requireViewer])
+  .validator(undoBuyChipsSchema)
+  .handler(({ context, data }) =>
+    live.undoBuyChips(db, context.viewer, data.playerId, data.purchaseId),
   )
 
 export const eliminate = createServerFn({ method: 'POST' })

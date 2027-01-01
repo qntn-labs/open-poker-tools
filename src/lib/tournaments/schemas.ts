@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { levelsSchema } from './levels'
 import { FULL_SHARE } from './payouts'
 import { VISIBILITIES } from './permissions'
+import { PURCHASE_KINDS } from './purchases'
 
 export const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'AUD'] as const
 
@@ -24,6 +25,12 @@ const cents = z
   .int()
   .min(0, 'Enter an amount of 0 or more')
   .max(100_000_00, 'Enter a lower amount')
+
+const extraChips = z
+  .number('Enter a number of chips')
+  .int()
+  .min(0, 'Enter a number of chips')
+  .max(100_000_000)
 
 const payoutSharesSchema = z
   .array(z.number().int().min(1, 'Every paid place needs a share'))
@@ -59,6 +66,11 @@ export const tournamentSchema = z
     levels: levelsSchema,
     lateRegLevels: z.number('Enter a number').int().min(0).max(100),
     maxReentries: z.number('Enter a number').int().min(0).max(20),
+    maxRebuys: z.number('Enter a number').int().min(0).max(20),
+    rebuyCents: cents,
+    rebuyChips: extraChips,
+    addOnCents: cents,
+    addOnChips: extraChips,
     maxPlayers: z
       .number('Enter a number')
       .int()
@@ -84,6 +96,14 @@ export const tournamentSchema = z
       path: ['bountyCents'],
     },
   )
+  .refine((value) => value.maxRebuys === 0 || value.lateRegLevels > 0, {
+    message: 'Rebuys need late sign-up of at least 1 level',
+    path: ['maxRebuys'],
+  })
+  .refine((value) => value.maxRebuys === 0 || value.rebuyChips > 0, {
+    message: 'Enter a number of chips',
+    path: ['rebuyChips'],
+  })
   .transform((value) => ({
     ...value,
     bountyCents: value.bountyType === 'none' ? 0 : value.bountyCents,
@@ -96,6 +116,15 @@ export const playerSchema = z.object({ playerId: z.uuid() })
 export const eliminateSchema = z.object({
   playerId: z.uuid(),
   byPlayerId: z.uuid().nullable(),
+})
+export const buyChipsSchema = z.object({
+  playerId: z.uuid(),
+  kind: z.enum(PURCHASE_KINDS),
+  already: z.number().int().min(0),
+})
+export const undoBuyChipsSchema = z.object({
+  playerId: z.uuid(),
+  purchaseId: z.number().int(),
 })
 export const moveSchema = z.object({
   playerId: z.uuid(),
